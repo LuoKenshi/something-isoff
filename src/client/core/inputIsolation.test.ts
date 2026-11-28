@@ -35,7 +35,7 @@ void describe('Input isolation, 40s/90s/30s finalisation lock & natural-language
     );
   });
 
-  await it('enforces 40s orientation, 90s exploration, and 30s frozen finalizing_deductions window', () => {
+  await it('enforces 40s orientation, 150s exploration, and 30s frozen finalizing_deductions window', () => {
     const engine = new AnomalyEngine(BEDROOM_ROOM);
     const manager = new InvestigationSessionManager(
       SESSION_STANDARD_THREE,
@@ -56,7 +56,7 @@ void describe('Input isolation, 40s/90s/30s finalisation lock & natural-language
       if (manager.getState() === 'investigating') break;
     }
     assert.equal(manager.getState(), 'investigating');
-    assert.equal(manager.getSnapshot().realityRemainingSeconds, 90);
+    assert.equal(manager.getSnapshot().realityRemainingSeconds, 150);
 
     // Observe A04 lamp shadow before exploration expires
     engine.update({
@@ -73,8 +73,8 @@ void describe('Input isolation, 40s/90s/30s finalisation lock & natural-language
       tvChannel: 'weather',
     });
 
-    // Advance 90s exploration to expiration -> must enter finalizing_deductions with 30s countdown
-    for (let i = 0; i < 905; i += 1) {
+    // Advance 150s exploration to expiration -> must enter finalizing_deductions with 30s countdown
+    for (let i = 0; i < 1550; i += 1) {
       manager.tick(0.1, engine);
       if (manager.getState() === 'finalizing_deductions') break;
     }

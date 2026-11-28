@@ -4,7 +4,7 @@
 
 **Something isoff** is a daily psychological mystery and environmental anomaly investigation game built for **Reddit Devvit Web**. Explore seemingly ordinary 2.5D rooms, interact with everyday objects, uncover reactive and subtle anomalies, record deductions across shifting realities, and piece together how reality is misbehaving.
 
-**Current Status:** **Phase 4.1 (`feat/phase-4-1-intelligent-deductions`)** — Natural-language anomaly reporting (free-text reports + optional related objects), hybrid deterministic/AI-ready evaluation pipeline, 40s orientation -> 90s investigation -> 30s frozen deduction finalisation (`"Nothing seems out of place."`), restrained minimalist HUD, Phaser 4 WebGL filter-mask reflection clipping, and 0–1000 provisional scoring (`docs/NL_DEDUCTION_ARCHITECTURE.md`). Authoritative daily seeds, Redis persistence, and ranked scoring follow in Phase 5.
+**Current Status:** **Phase 4.1.1 (`feat/phase-4-1-intelligent-deductions`)** — Improved hybrid natural-language reporting with selected-object pronoun/implicit subject resolution, relational matching & compound symptom aggregation, 40s orientation -> 150s investigation -> 30s frozen deduction finalisation, clearer Channel Zero dual-figure rendering, simplified 0–1000 provisional scoring (`score-v2`, `-20` penalty), and bounded scrollable reality-by-reality Investigation Review (`docs/NL_DEDUCTION_ARCHITECTURE.md`). Authoritative daily seeds, Redis persistence, and ranked scoring follow in Phase 5.
 
 ---
 
@@ -126,7 +126,7 @@ All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automaticall
 - [x] **Phase 2:** Contextual interaction system, live mirror reflection, inspection modals, sound cues & observation notebook
 - [x] **Phase 3:** Modular `AnomalyEngine` (`A01`–`A12`), seeded scenarios, structured deduction validation & paginated log
 - [x] **Phase 4 (`v0.4.0`):** Session state machine, start menu, guided tutorial, orientation period, 3-reality progression, draft/stable submissions, transitions & results breakdown
-- [x] **Phase 4.1:** Natural-language anomaly deduction pipeline, hybrid deterministic/AI-ready evaluator, 40s/90s/30s finalisation lock, minimalist HUD & WebGL filter masks
+- [x] **Phase 4.1 / 4.1.1:** Natural-language anomaly deduction pipeline, contextual pronoun resolution, compound symptom aggregation, 40s/150s/30s finalisation lock, clearer Channel Zero visuals, simplified `score-v2` results & scrollable review UI
 - [ ] **Phase 5:** Authoritative Daily Challenges (UTC seeded manifests), Redis persistence, server deduction verification & ranked scoring
 - [ ] **Phase 6:** Community discoveries, Echo system, daily Reddit post automation & final polish
 

@@ -265,8 +265,8 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
     // Re-submitting before transition finishes or twice is blocked; reality already moved to 1
     assert.equal(manager.getSnapshot().currentRealityIndex, 1);
 
-    // Reality 2 (A01 + A03): let exploration (90s) + finalisation (30s) expire with NO assessment
-    for (let i = 0; i < 950; i += 1) {
+    // Reality 2 (A01 + A03): let exploration (150s) + finalisation (30s) expire with NO assessment
+    for (let i = 0; i < 1550; i += 1) {
       manager.tick(0.1, engine);
       if (manager.getState() === 'finalizing_deductions') break;
     }

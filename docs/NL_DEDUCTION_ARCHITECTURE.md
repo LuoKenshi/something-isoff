@@ -1,37 +1,43 @@
-# Natural-Language Deduction & Phase 4.1 Architecture
+# Natural-Language Deduction & Phase 4.1.1 Architecture
 
 ## Overview
 
-Phase 4.1 replaces predetermined multiple-choice anomaly lists with a spoiler-free, natural-language deduction system evaluated through a modular **hybrid deterministic + AI-assisted pipeline** paired with **independent gameplay evidence verification**.
+Phase 4.1 & 4.1.1 implement a spoiler-free natural-language deduction system evaluated through a modular **hybrid deterministic + AI-ready pipeline** paired with **independent gameplay evidence verification**, balanced provisional scoring, 150-second reality windows, and a scrollable investigation review.
 
 ## Core Modules
 
-1. **Normalization & Sanitization (`src/client/core/textNormalization.ts`)**
-   - NFKC Unicode canonicalization, control/zero-width character stripping, HTML tag removal, max `300`-character truncation (`MAX_REPORT_LENGTH`), prompt-injection/adversarial detection, contraction expansion preserving explicit negations (`wasn't -> was not`), domain phrase normalization, and conservative bounded typo correction.
+1. **Normalization & Contextual Resolution (`src/client/core/textNormalization.ts`)**
+   - NFKC canonicalization, control/zero-width character stripping, max `300`-character limit (`MAX_REPORT_LENGTH`), prompt-injection detection, contraction expansion preserving explicit negations (`wasn't -> was not`, `its -> it is`), domain aliases, conservative typo correction (including e.g. `entinty -> entity`), and `resolveContextualPronouns()` mapping pronouns (`it`, `this object`, `towards it`) safely to the player's selected subject without overriding unrelated nouns.
 
 2. **Semantic Concept & Relation Extraction (`src/client/core/semanticConcepts.ts`)**
-   - Extracts subject tags (`reflection_subject`, `clock_subject`, `tv_subject`, `shadow_subject`, etc.), behavioral/relational concepts (`not_copying`, `time_backward`, `second_figure`, `shadow_toward_light`, `nested_interior`, `door_loops_room`, `upside_down`, `note_changes`, `moved_position`, `unobserved`, `unexplained_entry`, `action_reverted`, `causal_link`), clause-scoped negations, direct contradictions, and multi-claim shotgun attempts (`unrelatedAnomalyClaimCount >= 3`).
+   - Uses `selectedObjectId` context as implicit default subject when players omit repeating the selected object's name (e.g., Wardrobe: `"it closed on its own"`, Clock: `"going backwards"`).
+   - Extracts subject tags, relational behaviors (`shadow_toward_light` regardless of object-name omission or indirect wording, `shows_bedroom` + `second_figure`, `action_reverted` + `autonomous_state_revert`, `causal_link`), clause-scoped negations, direct contradictions, and multi-claim shotgun attempts.
 
 3. **Versioned Knowledge Base (`src/client/core/anomalyKnowledgeBase.ts`)**
-   - Stores authored definitions (`ANOMALY_KNOWLEDGE_VERSION = 'kb-v1.0'`) for all 12 anomalies (`A01`–`A12`), separating canonical behavior, grounded player explanations, observable evidence criteria, concept match rules, supporting concepts, and disconfirming/wrong-behavior concepts. Never leaked to player UI during active exploration.
+   - Stores authored definitions (`ANOMALY_KNOWLEDGE_VERSION = 'kb-v1.0'`) for all 12 anomalies (`A01`–`A12`), separating canonical behaviors, grounded player explanations, observable evidence criteria, full/partial rules with symptom tags, and disconfirming concepts. Never leaked during active exploration.
 
-4. **Rule & Semantic Evaluators (`ruleBasedEvaluator.ts`, `semanticEvaluator.ts`)**
-   - Scores candidate rules within the selected object scope (`'room'` allows cross-room reports), filters vagueness (`"the mirror is weird"` -> `too_vague`), disconfirming contradictions (`"clock runs backwards and is frozen"` / `"clock is frozen"` -> `contradicted`), wrong behaviors (`"reflection disappeared"` -> `no_supported_match`), and identifies ambiguous multi-candidate interpretations.
+4. **Hybrid Routing & Evaluator (`ruleBasedEvaluator.ts`, `semanticEvaluator.ts`, `hybridDeductionEvaluator.ts`)**
+   - Evaluator version: `nl-eval-v2`.
+   - Categorizes submissions into five explicit routing buckets:
+     1. `clear_match` (deterministic full or partial match)
+     2. `clear_rejection` (contradiction, negation, too vague, wrong interpretation, cross-object mismatch, or shotgun claim)
+     3. `potentially_meaningful_unmatched` (routable to AI assistance when enabled)
+     4. `ambiguous` (routable to AI assistance when enabled)
+     5. `gibberish_or_abusive`
+   - Distinguishes active clock-reversal evidence (`active: true`) from completed time-infection reverts (`observable: true`) and aggregates distinct `A12` partial symptoms (`clock-backward`, `auto-revert:wardrobe`, `auto-revert:lamp`) without duplicate inflation or rejecting newly discovered symptoms.
 
-5. **AI Provider Abstraction (`aiEvaluationProvider.ts`) & Hybrid Orchestrator (`hybridDeductionEvaluator.ts`)**
-   - `AiEvaluationProvider` defines a provider-agnostic async interface (`NullAiEvaluationProvider` offline default, `MockAiEvaluationProvider` test double).
-   - `buildAiEvaluationRequest` strips personal identifiers and omits active scenario truth so hidden anomalies cannot leak.
-   - `validateAiEvaluationResponse` enforces strict runtime schema checking without TypeScript casts; invalid responses or service outages fall back seamlessly (`fallback_deterministic` / `pending_retry`) without crashing or unfairly penalizing the player.
-   - Independent gameplay evidence verification checks `RealityEvidenceSnapshot` (`observable: true`) so correct text without in-world observation returns `insufficient_evidence`.
+5. **AI Provider Investigation & Boundaries (`aiEvaluationProvider.ts`)**
+   - **Devvit Web Compatibility Audit:** `@devvit/web/server` exposes `@devvit/external-endpoints/server` and `@devvit/settings`. Reddit's global HTTP Fetch allowlist permits server-side calls to Google Gemini (`generativelanguage.googleapis.com`) and OpenAI (`api.openai.com`) with secrets stored via `devvit secret set` / `@devvit/settings` (never exposed to browser clients).
+   - **Current Local Phase 4.1.1 Status:** No live AI API key or paid billing service is configured in this repository. Offline deterministic evaluation (`NullAiEvaluationProvider`) handles all players identically without API cost or network dependency, while `MockAiEvaluationProvider` validates the `/api/` boundary, strict JSON schema validation, prompt-injection stripping, and non-penalising `technical_failure` / `pending_retry` handling.
 
 ## Timing, Freezing & Scoring (`src/shared/scoring.ts`, `sessionManager.ts`)
 
 - **Orientation:** `40s` baseline bedroom exploration (`Skip / BEGIN` available).
-- **Investigation:** `90s` per reality with live exploration.
-- **Finalisation (`finalizing_deductions`):** `30s` window once exploration ends; movement, object interactions, close inspection, zoom, fictional clock, and anomaly simulation freeze against a captured evidence snapshot while the player creates, edits, or deletes notes, toggles `"Nothing seems out of place."`, or submits early.
-- **Provisional Scoring (`score-v1`, `0..1000`):** Full anomaly discovery / confirmed compound / correct stable claim = `+100` raw pts; partial compound = `+50` raw pts (capped at `100` max per compound); incorrect / insufficient evidence / wrong stable claim = `-50` raw pts; semantic duplicates = `0` pts.
-- **Simplified Results Metrics:** Score (`0–1000`), Accuracy (`%` or `N/A` when no evaluable deductions were submitted), Correct Deductions, Incorrect Deductions, Missed Anomalies, and Time Spent, paired with a personalized reality review displaying the player's own written words and grounded explanations.
+- **Investigation:** **`150s`** per reality (`R1`–`R3`), plus optional early submission.
+- **Finalisation (`finalizing_deductions`):** `30s` window once exploration ends (max combined duration: **9m 40s** excluding transitions). Character movement, interactions, inspection, zoom, fictional clock, and anomaly simulation freeze against captured evidence; active `<textarea>` drafts are preserved live in-place so unfinished typing is never discarded when time expires.
+- **Provisional Scoring (`score-v2`, `0..1000`):** Full anomaly discovery / confirmed compound / correct stable claim = `+100` raw pts; partial compound = `+50` raw pts (capped at `50` partial or `100` max per compound anomaly); incorrect / insufficient evidence / wrong stable claim = **`-20` raw pts** (rebalanced from `-50` in `score-v1`); duplicates & missed = `0` pts; technical evaluation failures are excluded from penalties and accuracy.
+- **Primary Results Metrics:** Final Score (`0–1000`), Accuracy (`%` or `N/A`), Correct Deductions, Incorrect Deductions, Missed Anomalies (plus Daily Leaderboard Position reserved for Phase 5).
 
 ## Phase 5 Preparation
 
-- Deterministic rules (`RULES_VERSION_PHASE_4 = '0.4.1'`), scoring (`SCORE_RULES_VERSION = 'score-v1'`), evaluator (`nl-eval-v1`), and KB versions (`kb-v1.0`) sit cleanly in shared/pure TS modules ready for Phase 5 server-side daily seeding, Redis persistence, and authoritative verification.
+- Future Phase 5 server-side daily manifests, Redis persistence, and authoritative verification will inherit `RULES_VERSION_PHASE_4 = '0.4.1.1'`, `SCORE_RULES_VERSION = 'score-v2'`, `EVALUATOR_VERSION = 'nl-eval-v2'`, `150s` exploration windows, `40s` orientation, `30s` frozen finalisation, and optional server-side AI assistance behind `/api/` with stored Devvit secrets.
