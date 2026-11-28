@@ -4,6 +4,7 @@ import type {
   ScenarioManifest,
 } from './anomalyTypes.ts';
 import type { DeductionValidationStatus } from './deduction.ts';
+import type { RejectionReasonCategory } from './naturalLanguageTypes.ts';
 
 export type SessionState =
   | 'ready'
@@ -79,6 +80,7 @@ export type LockedDeductionOutcome = {
   readonly status: DeductionValidationStatus;
   readonly matchedAnomalyId: string | null;
   readonly feedbackMessage: string;
+  readonly rejectionCategory?: RejectionReasonCategory;
   readonly suppressedDuplicateCredit: boolean;
   readonly evaluationMethod?:
     'deterministic' | 'ai-assisted' | 'deterministic-fallback';

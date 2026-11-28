@@ -14,7 +14,7 @@ import {
 } from './scenarios.ts';
 import type { RealityConfig, SessionManifest } from './sessionTypes.ts';
 
-export const RULES_VERSION_PHASE_4 = '0.4.1';
+export const RULES_VERSION_PHASE_4 = '0.4.1.1';
 
 /**
  * Validates a complete SessionManifest including timings, deduction caps,
@@ -141,14 +141,14 @@ const SCENARIO_STANDARD_R3: ScenarioManifest = {
 
 /**
  * Authored 3-reality local investigation:
- * 40s normal orientation -> three 90s realities each followed by a 30s
+ * 40s normal orientation -> three 150s realities each followed by a 30s
  * frozen deduction-finalisation phase.
  */
 export const SESSION_STANDARD_THREE: SessionManifest = {
   id: 'standard-three-realities',
   label: 'Standard Investigation (3 Realities)',
   description:
-    '40s orientation followed by three 90s realities and 30s finalisation windows.',
+    '40s orientation followed by three 150s realities and 30s finalisation windows.',
   mode: 'standard',
   environmentId: 'bedroom-01',
   seed: 'local-standard-v4',
@@ -164,19 +164,19 @@ export const SESSION_STANDARD_THREE: SessionManifest = {
       index: 0,
       label: 'Reality 01',
       scenario: SCENARIO_STANDARD_R1,
-      durationSeconds: 90,
+      durationSeconds: 150,
     },
     {
       index: 1,
       label: 'Reality 02',
       scenario: SCENARIO_STANDARD_R2,
-      durationSeconds: 90,
+      durationSeconds: 150,
     },
     {
       index: 2,
       label: 'Reality 03',
       scenario: SCENARIO_STANDARD_R3,
-      durationSeconds: 90,
+      durationSeconds: 150,
     },
   ],
 };
@@ -222,14 +222,14 @@ export function createSeededMixedSession(
     index: idx,
     label: `Reality 0${idx + 1}`,
     scenario: sc,
-    durationSeconds: 90,
+    durationSeconds: 150,
   }));
 
   return {
     id: `mixed-${seed}`,
     label: 'Seeded Unpredictable Investigation',
     description:
-      '40s orientation and three 90s realities where a normal room may occur in any slot.',
+      '40s orientation and three 150s realities where a normal room may occur in any slot.',
     mode: 'standard',
     environmentId: 'bedroom-01',
     seed,

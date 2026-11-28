@@ -13,6 +13,7 @@ import {
   type HybridDeductionEvaluation,
   type RealityEvidenceSnapshot,
 } from './hybridDeductionEvaluator.ts';
+import type { RejectionReasonCategory } from './naturalLanguageTypes.ts';
 import type {
   DraftDeduction,
   LockedDeductionOutcome,
@@ -48,12 +49,14 @@ export type DeductionValidationStatus =
   | 'insufficient-evidence'
   | 'duplicate'
   | 'partial-compound'
-  | 'confirmed-compound';
+  | 'confirmed-compound'
+  | 'technical-failure';
 
 export type DeductionValidationResult = {
   readonly status: DeductionValidationStatus;
   readonly matchedAnomalyId: string | null;
   readonly feedbackMessage: string;
+  readonly rejectionCategory?: RejectionReasonCategory;
 };
 
 export const REPORTABLE_OBJECTS: readonly ReportableObjectOption[] = [
@@ -424,6 +427,8 @@ export function buildEvidenceSnapshot(
         anomalyId: snap.id,
         deductionId: def?.acceptableDeductionId ?? `${snap.id}:unknown`,
         observable: snap.symptomVisible || snap.lifecycle === 'resolved',
+        active:
+          snap.lifecycle !== 'configured' && snap.lifecycle !== 'deactivated',
         ...(def !== undefined ? { linkedObjectIds: def.targetObjectIds } : {}),
       };
     }),
@@ -433,6 +438,8 @@ export function buildEvidenceSnapshot(
 function mapHybridOutcomeToValidation(
   hybrid: HybridDeductionEvaluation,
   resolvedIds: ReadonlySet<string>,
+  compoundSymptomTags: Set<string>,
+  reportedObjectId: string,
   snapshots: readonly AnomalyRuntimeSnapshot[]
 ): DeductionValidationResult {
   const matchedId = hybrid.matchedAnomalyId;
@@ -442,15 +449,42 @@ function mapHybridOutcomeToValidation(
     matchedId !== null &&
     (resolvedIds.has(matchedId) || matchedSnap?.lifecycle === 'resolved');
 
-  if (
-    alreadyResolved &&
-    (hybrid.outcome === 'full' || hybrid.outcome === 'partial_compound')
-  ) {
+  if (hybrid.outcome === 'technical_failure') {
+    return {
+      status: 'technical-failure',
+      matchedAnomalyId: null,
+      feedbackMessage: hybrid.groundedExplanation,
+      rejectionCategory: 'technical_failure',
+    };
+  }
+
+  if (alreadyResolved && hybrid.outcome === 'full') {
     return {
       status: 'duplicate',
       matchedAnomalyId: matchedId,
-      feedbackMessage:
-        'You already submitted a deduction covering this anomaly.',
+      feedbackMessage: 'You already reported this abnormality.',
+      rejectionCategory: 'duplicate',
+    };
+  }
+
+  if (hybrid.outcome === 'partial_compound' && matchedId !== null) {
+    const symptomKey =
+      hybrid.matchedSymptomTag === 'clock-backward'
+        ? 'clock-backward'
+        : `auto-revert:${reportedObjectId}`;
+    if (alreadyResolved || compoundSymptomTags.has(symptomKey)) {
+      return {
+        status: 'duplicate',
+        matchedAnomalyId: matchedId,
+        feedbackMessage: 'You already reported this abnormality.',
+        rejectionCategory: 'duplicate',
+      };
+    }
+    compoundSymptomTags.add(symptomKey);
+    return {
+      status: 'partial-compound',
+      matchedAnomalyId: matchedId,
+      feedbackMessage: hybrid.groundedExplanation,
     };
   }
 
@@ -472,6 +506,7 @@ function mapHybridOutcomeToValidation(
         status: 'insufficient-evidence',
         matchedAnomalyId: matchedId,
         feedbackMessage: hybrid.groundedExplanation,
+        rejectionCategory: 'insufficient_evidence',
       };
     case 'too_vague':
     case 'contradicted':
@@ -480,6 +515,9 @@ function mapHybridOutcomeToValidation(
         status: 'incorrect',
         matchedAnomalyId: null,
         feedbackMessage: hybrid.groundedExplanation,
+        ...(hybrid.rejectionCategory !== undefined
+          ? { rejectionCategory: hybrid.rejectionCategory }
+          : {}),
       };
   }
 }
@@ -582,6 +620,7 @@ export function evaluateRealitySubmission(
 
   const resolvedIds = new Set<string>();
   const partialIds = new Set<string>();
+  const compoundSymptomTags = new Set<string>();
   const insufficientIds = new Set<string>();
   const lockedDeductions: LockedDeductionOutcome[] = [];
 
@@ -610,6 +649,8 @@ export function evaluateRealitySubmission(
       res = mapHybridOutcomeToValidation(
         hybrid,
         resolvedIds,
+        compoundSymptomTags,
+        draft.objectId,
         input.anomalySnapshots
       );
       resolvedDeductionId = hybrid.canonicalDeductionId ?? draft.deductionId;
@@ -678,6 +719,9 @@ export function evaluateRealitySubmission(
       status: res.status,
       matchedAnomalyId: res.matchedAnomalyId,
       feedbackMessage: res.feedbackMessage,
+      ...(res.rejectionCategory !== undefined
+        ? { rejectionCategory: res.rejectionCategory }
+        : {}),
       suppressedDuplicateCredit,
       ...(evaluationMethod !== undefined ? { evaluationMethod } : {}),
       ...(evaluationState !== undefined ? { evaluationState } : {}),
@@ -757,6 +801,7 @@ export function aggregateSessionEvaluation(params: {
   let incorrectStableDeclarations = 0;
   let noAssessmentCount = 0;
 
+  let technicalFailures = 0;
   for (const r of params.realityResults) {
     correctDiscoveries += r.discoveredCount;
     incorrectDeductions += r.incorrectCount;
@@ -764,6 +809,11 @@ export function aggregateSessionEvaluation(params: {
     partialCompounds += r.partialCompoundCount;
     confirmedCompounds += r.confirmedCompoundCount;
     missedAnomalies += r.missedCount;
+    for (const d of r.lockedDeductions) {
+      if (d.status === 'technical-failure') {
+        technicalFailures += 1;
+      }
+    }
 
     if (r.stableOutcome === 'correct-stable') {
       correctStableDeclarations += 1;
@@ -792,19 +842,12 @@ export function aggregateSessionEvaluation(params: {
       insufficientEvidenceSubmissions: insufficientEvidenceDeductions,
       incorrectStableRealities: incorrectStableDeclarations,
       maxPossibleOpportunities,
+      technicalFailures,
     },
     missedAnomalies
   );
 
-  const hits = correctDiscoveries + correctStableDeclarations;
-  const missesAndErrors =
-    missedAnomalies +
-    incorrectDeductions +
-    insufficientEvidenceDeductions +
-    incorrectStableDeclarations;
-  const totalDenominator = hits + missesAndErrors;
-  const accuracyPercent =
-    totalDenominator === 0 ? 0 : Math.round((hits / totalDenominator) * 100);
+  const accuracyPercent = provisionalMetrics.accuracyPercent ?? 0;
 
   return {
     sessionId: params.sessionId,

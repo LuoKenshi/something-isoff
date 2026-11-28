@@ -219,7 +219,7 @@ export class StartMenuOverlay {
           'HOW TO INVESTIGATE',
           '',
           '• Orient for 40s in the baseline bedroom (or begin early).',
-          '• Reality shifts across 3 rounds (90s investigation each).',
+          '• Reality shifts across 3 rounds (150s investigation each).',
           '• Interact with and inspect objects closely to gather evidence.',
           '• When exploration locks, you have 30s to finalise notes.',
           '• Describe anomalies in your own words, or choose',
