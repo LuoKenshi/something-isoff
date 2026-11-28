@@ -52,6 +52,7 @@ export type ScoringBreakdownInput = {
   readonly fullDiscoveries: number;
   readonly partialCompounds: number;
   readonly correctStableRealities: number;
+  readonly acceptedDeductionReports?: number;
   readonly incorrectSubmissions: number;
   readonly insufficientEvidenceSubmissions: number;
   readonly incorrectStableRealities: number;
@@ -75,11 +76,13 @@ export type SimplifiedResultsMetrics = {
  * Computes raw and normalized 0..1000 provisional score plus the core
  * player-facing primary metrics.
  *
- * - Evaluable correct deductions = fullDiscoveries + partialCompounds + correctStableRealities
+ * - Points award unique discoveries (+100 full / confirmed compound / correct stable,
+ *   +50 partial compound capped at 100 max per compound anomaly).
+ * - Evaluable correct deductions = (acceptedDeductionReports ?? fullDiscoveries + partialCompounds) + correctStableRealities
  * - Evaluable incorrect deductions = incorrectSubmissions + insufficientEvidenceSubmissions + incorrectStableRealities
- * - Duplicates contribute 0 points and do not inflate accuracy.
+ * - Duplicates contribute 0 points and do not inflate accuracy or correctDeductions.
+ * - Missed anomalies incur 0 penalty and do not count as incorrect submissions.
  * - Technical evaluator failures are excluded from score penalties and accuracy until resolved.
- * - Compound anomalies never exceed 100 pts total (partial + confirmed never yields 150).
  * - When zero evaluable submissions exist, accuracyPercent is `null` rather than 100%.
  */
 export function computeProvisionalMetrics(
@@ -110,8 +113,8 @@ export function computeProvisionalMetrics(
   const provisionalScore = Math.max(0, Math.min(SCORE_SCALE_MAX, normalized));
 
   const correctDeductions =
-    input.fullDiscoveries +
-    input.partialCompounds +
+    (input.acceptedDeductionReports ??
+      input.fullDiscoveries + input.partialCompounds) +
     input.correctStableRealities;
   const incorrectDeductions =
     input.incorrectSubmissions +

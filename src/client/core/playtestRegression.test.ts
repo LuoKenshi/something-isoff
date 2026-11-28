@@ -9,7 +9,11 @@ import {
   SCORE_WEIGHTS_V1,
 } from '../../shared/scoring.ts';
 import { MockAiEvaluationProvider } from './aiEvaluationProvider.ts';
-import { evaluateRealitySubmission } from './deduction.ts';
+import {
+  aggregateSessionEvaluation,
+  evaluateRealitySubmission,
+} from './deduction.ts';
+import type { AnomalyRuntimeSnapshot } from './anomalyTypes.ts';
 import {
   evaluateHybridReportAsync,
   evaluateHybridReportSync,
@@ -314,11 +318,12 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
     assert.equal(SCORE_RULES_VERSION, 'score-v2');
     assert.equal(SCORE_RULES_VERSION_V1, 'score-v1');
 
-    // Original playtest: 2 correct, 5 incorrect, 4 missed (across 6 max anomalies)
+    // Original playtest: 1 full discovery (+100) + 1 partial compound (+50),
+    // 5 incorrect submissions, 4 missed anomalies (across 6 max anomalies in 3 realities)
     const v1Playtest = computeProvisionalMetrics(
       {
-        fullDiscoveries: 2,
-        partialCompounds: 0,
+        fullDiscoveries: 1,
+        partialCompounds: 1,
         correctStableRealities: 0,
         incorrectSubmissions: 5,
         insufficientEvidenceSubmissions: 0,
@@ -328,15 +333,19 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
       4,
       SCORE_WEIGHTS_V1
     );
-    assert.equal(v1Playtest.rawPoints, -50);
+    assert.equal(v1Playtest.rawPoints, -100);
     assert.equal(v1Playtest.provisionalScore, 0);
     assert.equal(v1Playtest.accuracyPercent, 29);
+    assert.equal(v1Playtest.correctDeductions, 2);
+    assert.equal(v1Playtest.incorrectDeductions, 5);
+    assert.equal(v1Playtest.missedAnomalies, 4);
 
-    // Same counts under revised score-v2 (-20 penalty): +200 - 100 = +100 raw (167 / 1000)
+    // Same actual playtest outcomes under revised score-v2 (-20 penalty):
+    // 100 + 50 + 5*(-20) = +50 raw -> Math.round((50 / 600) * 1000) = 83 / 1000
     const v2SameCounts = computeProvisionalMetrics(
       {
-        fullDiscoveries: 2,
-        partialCompounds: 0,
+        fullDiscoveries: 1,
+        partialCompounds: 1,
         correctStableRealities: 0,
         incorrectSubmissions: 5,
         insufficientEvidenceSubmissions: 0,
@@ -346,16 +355,19 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
       4,
       SCORE_WEIGHTS
     );
-    assert.equal(v2SameCounts.rawPoints, 100);
-    assert.equal(v2SameCounts.provisionalScore, 167);
+    assert.equal(v2SameCounts.rawPoints, 50);
+    assert.equal(v2SameCounts.provisionalScore, 83);
     assert.equal(v2SameCounts.accuracyPercent, 29);
+    assert.equal(v2SameCounts.correctDeductions, 2);
+    assert.equal(v2SameCounts.incorrectDeductions, 5);
+    assert.equal(v2SameCounts.missedAnomalies, 4);
 
-    // If the 4 falsely rejected observable reports (Cases 1, 2/4/5, 3) were credited cleanly:
-    // e.g. 5 correct, 1 remaining incorrect -> 5*100 - 20 = 480 raw -> 800 / 1000, 83% accuracy
+    // When the falsely rejected observable reports are credited cleanly alongside 1 remaining wrong report:
+    // e.g. 4 full + 1 partial compound + 1 incorrect -> 400 + 50 - 20 = 430 raw -> 717 / 1000, 83% accuracy
     const v2Corrected = computeProvisionalMetrics(
       {
-        fullDiscoveries: 5,
-        partialCompounds: 0,
+        fullDiscoveries: 4,
+        partialCompounds: 1,
         correctStableRealities: 0,
         incorrectSubmissions: 1,
         insufficientEvidenceSubmissions: 0,
@@ -364,8 +376,8 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
       },
       1
     );
-    assert.equal(v2Corrected.rawPoints, 480);
-    assert.equal(v2Corrected.provisionalScore, 800);
+    assert.equal(v2Corrected.rawPoints, 430);
+    assert.equal(v2Corrected.provisionalScore, 717);
     assert.equal(v2Corrected.accuracyPercent, 83);
 
     // All incorrect clamps cleanly at 0
@@ -649,5 +661,376 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
       text: 'mirror is weird',
     });
     assert.equal(gibberish.needsAiAssistance, false);
+  });
+
+  await it('reproduces the actual 3-reality human playtest end-to-end and enforces compound caps & deduction vs discovery separation', () => {
+    const makeSnap = (
+      id: string,
+      internalName: string,
+      primaryObjectId: string,
+      targetObjectIds: readonly string[],
+      symptomVisible = true
+    ): AnomalyRuntimeSnapshot => ({
+      id,
+      internalName,
+      lifecycle: symptomVisible ? 'observable' : 'configured',
+      targetObjectIds,
+      primaryObjectId,
+      elapsedActiveSeconds: 20,
+      interactionCount: 1,
+      symptomVisible,
+      debugDetail: '',
+    });
+
+    const r1Scenario = {
+      ...SCENARIO_NORMAL,
+      id: 'playtest-r1',
+      anomalies: [{ anomalyId: 'A04' }, { anomalyId: 'A05' }],
+    };
+    const r2Scenario = {
+      ...SCENARIO_NORMAL,
+      id: 'playtest-r2',
+      anomalies: [{ anomalyId: 'A01' }, { anomalyId: 'A03' }],
+    };
+    const r3Scenario = {
+      ...SCENARIO_NORMAL,
+      id: 'playtest-r3',
+      anomalies: [{ anomalyId: 'A12' }, { anomalyId: 'A11' }],
+    };
+
+    const r1Snaps = [
+      makeSnap('A04', 'Wrong-Direction Shadow', 'lamp', ['lamp']),
+      makeSnap('A05', 'The Painting Knows', 'painting', ['painting']),
+    ];
+    const r2Snaps = [
+      makeSnap('A01', 'The Disobedient Reflection', 'mirror', ['mirror']),
+      makeSnap('A03', 'Channel Zero', 'tv', ['tv']),
+    ];
+    const r3Snaps = [
+      makeSnap('A12', 'Time Infection', 'clock', ['clock', 'lamp', 'wardrobe']),
+      makeSnap('A11', 'Gravity Disagrees', 'chair', ['chair', 'lamp']),
+    ];
+
+    // Reproduce original playtest outcomes:
+    // R1: 2 incorrect reports, 2 missed (A04, A05)
+    // R2: 1 full discovery (A01 mirror, +100), 1 incorrect report, 1 missed (A03)
+    // R3: 1 partial compound discovery (A12 clock backwards, +50), 2 incorrect reports, 1 missed (A11)
+    const origR1 = evaluateRealitySubmission({
+      realityIndex: 0,
+      realityLabel: 'R1',
+      scenario: r1Scenario,
+      durationUsedSeconds: 120,
+      timedOut: false,
+      declaredStable: false,
+      drafts: [
+        {
+          id: 'orig-r1-1',
+          objectId: 'bed',
+          reportText: 'bed sheets changed color',
+          deductionId: '',
+          createdAtSeconds: 10,
+          updatedAtSeconds: 10,
+        },
+        {
+          id: 'orig-r1-2',
+          objectId: 'mirror',
+          reportText: 'mirror seems cracked',
+          deductionId: '',
+          createdAtSeconds: 20,
+          updatedAtSeconds: 20,
+        },
+      ],
+      anomalySnapshots: r1Snaps,
+    });
+
+    const origR2 = evaluateRealitySubmission({
+      realityIndex: 1,
+      realityLabel: 'R2',
+      scenario: r2Scenario,
+      durationUsedSeconds: 120,
+      timedOut: false,
+      declaredStable: false,
+      drafts: [
+        {
+          id: 'orig-r2-1',
+          objectId: 'mirror',
+          reportText: 'reflection moved on its own without me',
+          deductionId: '',
+          createdAtSeconds: 15,
+          updatedAtSeconds: 15,
+        },
+        {
+          id: 'orig-r2-2',
+          objectId: 'clock',
+          reportText: 'clock is ticking faster than normal',
+          deductionId: '',
+          createdAtSeconds: 30,
+          updatedAtSeconds: 30,
+        },
+      ],
+      anomalySnapshots: r2Snaps,
+    });
+
+    const origR3 = evaluateRealitySubmission({
+      realityIndex: 2,
+      realityLabel: 'R3',
+      scenario: r3Scenario,
+      durationUsedSeconds: 120,
+      timedOut: false,
+      declaredStable: false,
+      drafts: [
+        {
+          id: 'orig-r3-1',
+          objectId: 'clock',
+          reportText: 'the clock is going backwards',
+          deductionId: '',
+          createdAtSeconds: 12,
+          updatedAtSeconds: 12,
+        },
+        {
+          id: 'orig-r3-2',
+          objectId: 'bed',
+          reportText: 'pillow disappeared from the bed',
+          deductionId: '',
+          createdAtSeconds: 25,
+          updatedAtSeconds: 25,
+        },
+        {
+          id: 'orig-r3-3',
+          objectId: 'tv',
+          reportText: 'television turned pink and quiet',
+          deductionId: '',
+          createdAtSeconds: 40,
+          updatedAtSeconds: 40,
+        },
+      ],
+      anomalySnapshots: r3Snaps,
+    });
+
+    assert.equal(origR1.discoveredCount, 0);
+    assert.equal(origR1.incorrectCount, 2);
+    assert.equal(origR1.missedCount, 2);
+    assert.equal(origR2.discoveredCount, 1);
+    assert.equal(origR2.incorrectCount, 1);
+    assert.equal(origR2.missedCount, 1);
+    assert.equal(origR3.discoveredCount, 0);
+    assert.equal(origR3.partialCompoundCount, 1);
+    assert.equal(origR3.incorrectCount, 2);
+    assert.equal(origR3.missedCount, 1);
+
+    const origV1 = aggregateSessionEvaluation({
+      sessionId: 'playtest-orig-v1',
+      sessionLabel: 'Original Playtest V1',
+      mode: 'standard',
+      status: 'completed',
+      totalRealities: 3,
+      totalInvestigationSeconds: 360,
+      realityResults: [origR1, origR2, origR3],
+      weights: SCORE_WEIGHTS_V1,
+    });
+    assert.equal(origV1.correctDiscoveries, 1);
+    assert.equal(origV1.partialCompounds, 1);
+    assert.equal(origV1.provisionalMetrics.correctDeductions, 2);
+    assert.equal(origV1.provisionalMetrics.incorrectDeductions, 5);
+    assert.equal(origV1.provisionalMetrics.missedAnomalies, 4);
+    assert.equal(origV1.provisionalMetrics.rawPoints, -100);
+    assert.equal(origV1.provisionalMetrics.provisionalScore, 0);
+    assert.equal(origV1.provisionalMetrics.accuracyPercent, 29);
+
+    const origV2 = aggregateSessionEvaluation({
+      sessionId: 'playtest-orig-v2',
+      sessionLabel: 'Original Playtest V2',
+      mode: 'standard',
+      status: 'completed',
+      totalRealities: 3,
+      totalInvestigationSeconds: 360,
+      realityResults: [origR1, origR2, origR3],
+      weights: SCORE_WEIGHTS,
+    });
+    assert.equal(origV2.correctDiscoveries, 1);
+    assert.equal(origV2.partialCompounds, 1);
+    assert.equal(origV2.provisionalMetrics.correctDeductions, 2);
+    assert.equal(origV2.provisionalMetrics.incorrectDeductions, 5);
+    assert.equal(origV2.provisionalMetrics.missedAnomalies, 4);
+    assert.equal(origV2.provisionalMetrics.rawPoints, 50);
+    assert.equal(origV2.provisionalMetrics.maxRawPoints, 600);
+    assert.equal(origV2.provisionalMetrics.provisionalScore, 83);
+    assert.equal(origV2.provisionalMetrics.accuracyPercent, 29);
+
+    // Verify multiple distinct A12 partials award only +50 pts total while
+    // keeping correctDeductions (2) distinct from anomaly discovery counts (0 full, 1 partial)
+    const multiPartialR3 = evaluateRealitySubmission({
+      realityIndex: 2,
+      realityLabel: 'R3',
+      scenario: r3Scenario,
+      durationUsedSeconds: 120,
+      timedOut: false,
+      declaredStable: false,
+      drafts: [
+        {
+          id: 'mp-1',
+          objectId: 'wardrobe',
+          reportText: 'it closed on its own',
+          deductionId: '',
+          createdAtSeconds: 10,
+          updatedAtSeconds: 10,
+        },
+        {
+          id: 'mp-2',
+          objectId: 'clock',
+          reportText: 'clock is running backwards',
+          deductionId: '',
+          createdAtSeconds: 20,
+          updatedAtSeconds: 20,
+        },
+        {
+          id: 'mp-3',
+          objectId: 'tv',
+          reportText: 'tv screen turned green',
+          deductionId: '',
+          createdAtSeconds: 30,
+          updatedAtSeconds: 30,
+        },
+      ],
+      anomalySnapshots: r3Snaps,
+    });
+    assert.equal(multiPartialR3.correctDeductionCount, 2);
+    assert.equal(multiPartialR3.partialCompoundCount, 1);
+    assert.equal(multiPartialR3.discoveredCount, 0);
+    assert.equal(multiPartialR3.missedCount, 1); // A11 missed; A12 partially discovered
+
+    const multiPartialSummary = aggregateSessionEvaluation({
+      sessionId: 'multi-partial-a12',
+      sessionLabel: 'Multi-Partial A12',
+      mode: 'standard',
+      status: 'completed',
+      totalRealities: 1,
+      totalInvestigationSeconds: 120,
+      realityResults: [multiPartialR3],
+    });
+    // +50 partial A12 - 20 incorrect = +30 raw (max 200 -> 150 / 1000)
+    // Accuracy is computed from evaluable submitted deductions: 2 / (2 + 1) = 67%
+    assert.equal(multiPartialSummary.partialCompounds, 1);
+    assert.equal(multiPartialSummary.correctDiscoveries, 0);
+    assert.equal(multiPartialSummary.provisionalMetrics.correctDeductions, 2);
+    assert.equal(multiPartialSummary.provisionalMetrics.incorrectDeductions, 1);
+    assert.equal(multiPartialSummary.provisionalMetrics.missedAnomalies, 1);
+    assert.equal(multiPartialSummary.provisionalMetrics.rawPoints, 30);
+    assert.equal(multiPartialSummary.provisionalMetrics.provisionalScore, 150);
+    assert.equal(multiPartialSummary.provisionalMetrics.accuracyPercent, 67);
+
+    // Verify 2 partials + 1 causal confirmation on A12 never exceeds 100 pts total,
+    // ignores subsequent duplicate reports, and keeps correctDeductions = 3
+    const confirmedR3 = evaluateRealitySubmission({
+      realityIndex: 2,
+      realityLabel: 'R3',
+      scenario: r3Scenario,
+      durationUsedSeconds: 120,
+      timedOut: false,
+      declaredStable: false,
+      drafts: [
+        {
+          id: 'cf-1',
+          objectId: 'wardrobe',
+          reportText: 'it closed on its own',
+          deductionId: '',
+          createdAtSeconds: 10,
+          updatedAtSeconds: 10,
+        },
+        {
+          id: 'cf-2',
+          objectId: 'clock',
+          reportText: 'clock is going backwards',
+          deductionId: '',
+          createdAtSeconds: 20,
+          updatedAtSeconds: 20,
+        },
+        {
+          id: 'cf-3',
+          objectId: 'lamp',
+          reportText: 'time reversing turned off the lamp',
+          deductionId: '',
+          createdAtSeconds: 30,
+          updatedAtSeconds: 30,
+        },
+        {
+          id: 'cf-4',
+          objectId: 'lamp',
+          reportText: 'time going backwards shut off the lamp again',
+          deductionId: '',
+          createdAtSeconds: 40,
+          updatedAtSeconds: 40,
+        },
+      ],
+      anomalySnapshots: r3Snaps,
+    });
+    assert.equal(confirmedR3.lockedDeductions[0]?.status, 'partial-compound');
+    assert.equal(confirmedR3.lockedDeductions[1]?.status, 'partial-compound');
+    assert.equal(confirmedR3.lockedDeductions[2]?.status, 'confirmed-compound');
+    assert.equal(confirmedR3.lockedDeductions[3]?.status, 'duplicate');
+    assert.equal(
+      confirmedR3.lockedDeductions[3]?.suppressedDuplicateCredit,
+      true
+    );
+    assert.equal(confirmedR3.correctDeductionCount, 3);
+    assert.equal(confirmedR3.discoveredCount, 1);
+    assert.equal(confirmedR3.partialCompoundCount, 0);
+    assert.equal(confirmedR3.confirmedCompoundCount, 1);
+
+    const confirmedSummary = aggregateSessionEvaluation({
+      sessionId: 'confirmed-a12',
+      sessionLabel: 'Confirmed A12',
+      mode: 'standard',
+      status: 'completed',
+      totalRealities: 1,
+      totalInvestigationSeconds: 120,
+      realityResults: [confirmedR3],
+    });
+    // Capped at +100 for A12 despite 3 distinct accepted deductions!
+    assert.equal(confirmedSummary.correctDiscoveries, 1);
+    assert.equal(confirmedSummary.partialCompounds, 0);
+    assert.equal(confirmedSummary.confirmedCompounds, 1);
+    assert.equal(confirmedSummary.provisionalMetrics.correctDeductions, 3);
+    assert.equal(confirmedSummary.provisionalMetrics.incorrectDeductions, 0);
+    assert.equal(confirmedSummary.provisionalMetrics.missedAnomalies, 1);
+    assert.equal(confirmedSummary.provisionalMetrics.rawPoints, 100);
+    assert.equal(confirmedSummary.provisionalMetrics.maxRawPoints, 200);
+    assert.equal(confirmedSummary.provisionalMetrics.provisionalScore, 500);
+    assert.equal(confirmedSummary.provisionalMetrics.accuracyPercent, 100);
+
+    // Missed anomalies never count as incorrect submissions or reduce evaluable accuracy
+    const cleanSubsetR1 = evaluateRealitySubmission({
+      realityIndex: 0,
+      realityLabel: 'R1',
+      scenario: r1Scenario,
+      durationUsedSeconds: 90,
+      timedOut: false,
+      declaredStable: false,
+      drafts: [
+        {
+          id: 'sub-1',
+          objectId: 'lamp',
+          reportText: 'shadow is pointing toward the lamp instead of away',
+          deductionId: '',
+          createdAtSeconds: 15,
+          updatedAtSeconds: 15,
+        },
+      ],
+      anomalySnapshots: r1Snaps,
+    });
+    const missedOnlySummary = aggregateSessionEvaluation({
+      sessionId: 'missed-no-penalty',
+      sessionLabel: 'Missed No Penalty',
+      mode: 'standard',
+      status: 'completed',
+      totalRealities: 1,
+      totalInvestigationSeconds: 90,
+      realityResults: [cleanSubsetR1],
+    });
+    assert.equal(missedOnlySummary.provisionalMetrics.correctDeductions, 1);
+    assert.equal(missedOnlySummary.provisionalMetrics.incorrectDeductions, 0);
+    assert.equal(missedOnlySummary.provisionalMetrics.missedAnomalies, 1);
+    assert.equal(missedOnlySummary.provisionalMetrics.rawPoints, 100);
+    assert.equal(missedOnlySummary.provisionalMetrics.accuracyPercent, 100);
   });
 });

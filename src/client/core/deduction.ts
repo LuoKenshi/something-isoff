@@ -1,4 +1,7 @@
-import { computeProvisionalMetrics } from '../../shared/scoring.ts';
+import {
+  computeProvisionalMetrics,
+  type ScoreWeights,
+} from '../../shared/scoring.ts';
 import type { AnomalyEngine } from './anomalyEngine.ts';
 import {
   AnomalyRegistry,
@@ -570,6 +573,7 @@ export function evaluateRealitySubmission(
       wasActuallyStable,
       lockedDeductions: [],
       anomalyBreakdown,
+      correctDeductionCount: 0,
       discoveredCount: 0,
       partialCompoundCount: 0,
       confirmedCompoundCount: 0,
@@ -609,6 +613,7 @@ export function evaluateRealitySubmission(
       wasActuallyStable,
       lockedDeductions: [],
       anomalyBreakdown,
+      correctDeductionCount: 0,
       discoveredCount: 0,
       partialCompoundCount: 0,
       confirmedCompoundCount: 0,
@@ -628,6 +633,7 @@ export function evaluateRealitySubmission(
   let insufficientEvidenceCount = 0;
   let confirmedCompoundCount = 0;
   let discoveredCount = 0;
+  let correctDeductionCount = 0;
 
   for (const draft of input.drafts) {
     let res: DeductionValidationResult;
@@ -677,6 +683,7 @@ export function evaluateRealitySubmission(
     if (res.status === 'correct' && res.matchedAnomalyId !== null) {
       resolvedIds.add(res.matchedAnomalyId);
       discoveredCount += 1;
+      correctDeductionCount += 1;
     } else if (
       res.status === 'confirmed-compound' &&
       res.matchedAnomalyId !== null
@@ -684,11 +691,13 @@ export function evaluateRealitySubmission(
       resolvedIds.add(res.matchedAnomalyId);
       confirmedCompoundCount += 1;
       discoveredCount += 1;
+      correctDeductionCount += 1;
     } else if (
       res.status === 'partial-compound' &&
       res.matchedAnomalyId !== null
     ) {
       partialIds.add(res.matchedAnomalyId);
+      correctDeductionCount += 1;
     } else if (res.status === 'insufficient-evidence') {
       insufficientEvidenceCount += 1;
       if (res.matchedAnomalyId !== null) {
@@ -770,6 +779,7 @@ export function evaluateRealitySubmission(
     wasActuallyStable,
     lockedDeductions,
     anomalyBreakdown,
+    correctDeductionCount,
     discoveredCount,
     partialCompoundCount,
     confirmedCompoundCount,
@@ -790,8 +800,10 @@ export function aggregateSessionEvaluation(params: {
   readonly totalRealities: number;
   readonly totalInvestigationSeconds: number;
   readonly realityResults: readonly RealityEvaluationResult[];
+  readonly weights?: ScoreWeights;
 }): SessionEvaluationSummary {
   let correctDiscoveries = 0;
+  let correctDeductionReports = 0;
   let incorrectDeductions = 0;
   let insufficientEvidenceDeductions = 0;
   let partialCompounds = 0;
@@ -804,6 +816,7 @@ export function aggregateSessionEvaluation(params: {
   let technicalFailures = 0;
   for (const r of params.realityResults) {
     correctDiscoveries += r.discoveredCount;
+    correctDeductionReports += r.correctDeductionCount;
     incorrectDeductions += r.incorrectCount;
     insufficientEvidenceDeductions += r.insufficientEvidenceCount;
     partialCompounds += r.partialCompoundCount;
@@ -838,13 +851,15 @@ export function aggregateSessionEvaluation(params: {
       fullDiscoveries: correctDiscoveries,
       partialCompounds,
       correctStableRealities: correctStableDeclarations,
+      acceptedDeductionReports: correctDeductionReports,
       incorrectSubmissions: incorrectDeductions,
       insufficientEvidenceSubmissions: insufficientEvidenceDeductions,
       incorrectStableRealities: incorrectStableDeclarations,
       maxPossibleOpportunities,
       technicalFailures,
     },
-    missedAnomalies
+    missedAnomalies,
+    params.weights
   );
 
   const accuracyPercent = provisionalMetrics.accuracyPercent ?? 0;

@@ -112,6 +112,7 @@ export type RealityEvaluationResult = {
   readonly wasActuallyStable: boolean;
   readonly lockedDeductions: readonly LockedDeductionOutcome[];
   readonly anomalyBreakdown: readonly RealityAnomalyBreakdown[];
+  readonly correctDeductionCount: number;
   readonly discoveredCount: number;
   readonly partialCompoundCount: number;
   readonly confirmedCompoundCount: number;
