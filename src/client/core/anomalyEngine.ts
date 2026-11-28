@@ -1,0 +1,764 @@
+import {
+  AnomalyRegistry,
+  CHAIR_WANDER_SPOTS,
+  DEFAULT_ANOMALY_REGISTRY,
+  FICTIONAL_NOTEBOOK_TEXT,
+  PILLOW_NOTE_SEQUENCE,
+} from './anomalyDefinitions.ts';
+import type {
+  ActivationCondition,
+  AnomalyDefinition,
+  AnomalyLifecycleState,
+  AnomalyRuntimeSnapshot,
+  AnomalyVisualOverrides,
+  ScenarioManifest,
+} from './anomalyTypes.ts';
+import type { FacingDirection } from './movement.ts';
+import { DEFAULT_CLOCK_START_SECONDS } from './objectState.ts';
+import { BEDROOM_MIRROR_CONFIG } from './reflection.ts';
+import type { Point2D, Rect, RoomDefinition } from './roomTypes.ts';
+import { footprintToWorldRect, rectsOverlap } from './roomValidation.ts';
+import { SCENARIO_NORMAL } from './scenarios.ts';
+
+export type PendingStateRevert = {
+  readonly objectId: string;
+  readonly targetIsOn?: boolean;
+  readonly targetIsOpen?: boolean;
+};
+
+type InstanceRuntime = {
+  readonly def: AnomalyDefinition;
+  readonly activation: ActivationCondition;
+  lifecycle: AnomalyLifecycleState;
+  elapsedActiveSeconds: number;
+  interactionCount: number;
+  dwellSeconds: number;
+  lookAwaySeconds: number;
+  cooldownSeconds: number;
+  inObservationZone: boolean;
+  lingerSeconds: number;
+  wardrobeDepth: number;
+  pillowCycleCount: number;
+  deskArrangement: 0 | 1 | 2;
+  chairSpotIndex: number;
+  tvChannelCyclingCount: number;
+  fictionalNoteEmitted: boolean;
+  pendingRevert: {
+    readonly objectId: string;
+    readonly executeAtElapsed: number;
+    readonly revertToIsOn?: boolean;
+    readonly revertToIsOpen?: boolean;
+  } | null;
+  timeInfectionLastTarget: string | null;
+  timeInfectionHasReverted: boolean;
+  reflectionPhase: number;
+  debugDetail: string;
+};
+
+export type AnomalyTickContext = {
+  readonly dt: number;
+  readonly playerGround: Point2D;
+  readonly playerFacing: FacingDirection;
+  readonly playerIsMoving: boolean;
+  readonly activeInspectionObjectId: string | null;
+  readonly lampIsOn: boolean;
+  readonly wardrobeIsOpen: boolean;
+  readonly doorIsOpen: boolean;
+  readonly pillowLifted: boolean;
+  readonly tvIsOn: boolean;
+  readonly tvChannel: string;
+};
+
+/**
+ * Pure-TypeScript deterministic anomaly runtime engine.
+ * Tracks investigation-relative time, activation/reveal conditions,
+ * compound history, and non-destructive visual/behavioral overrides.
+ */
+export class AnomalyEngine {
+  private readonly room: RoomDefinition;
+  private readonly registry: AnomalyRegistry;
+  private scenario: ScenarioManifest = SCENARIO_NORMAL;
+  private instances = new Map<string, InstanceRuntime>();
+
+  private elapsedSeconds = 0;
+  private effectiveClockSeconds = DEFAULT_CLOCK_START_SECONDS;
+  private readyReverts: PendingStateRevert[] = [];
+  private pendingFictionalNote: string | null = null;
+  private pendingChairRelocation: Point2D | null = null;
+
+  constructor(
+    room: RoomDefinition,
+    registry: AnomalyRegistry = DEFAULT_ANOMALY_REGISTRY
+  ) {
+    this.room = room;
+    this.registry = registry;
+    this.loadScenario(SCENARIO_NORMAL);
+  }
+
+  loadScenario(manifest: ScenarioManifest): void {
+    this.scenario = manifest;
+    this.reset();
+  }
+
+  getScenario(): ScenarioManifest {
+    return this.scenario;
+  }
+
+  reset(): void {
+    this.instances.clear();
+    this.elapsedSeconds = 0;
+    this.effectiveClockSeconds = DEFAULT_CLOCK_START_SECONDS;
+    this.readyReverts = [];
+    this.pendingFictionalNote = null;
+    this.pendingChairRelocation = null;
+
+    for (const entry of this.scenario.anomalies) {
+      const def = this.registry.get(entry.anomalyId);
+      if (def === undefined) continue;
+
+      const activation = entry.activationOverride ?? def.activation;
+      const startsActive = activation.type === 'immediate';
+      this.instances.set(def.id, {
+        def,
+        activation,
+        lifecycle: startsActive ? 'active' : 'configured',
+        elapsedActiveSeconds: 0,
+        interactionCount: 0,
+        dwellSeconds: 0,
+        lookAwaySeconds: 0,
+        cooldownSeconds: 0,
+        inObservationZone: false,
+        lingerSeconds: 0,
+        wardrobeDepth: 0,
+        pillowCycleCount: 0,
+        deskArrangement: 0,
+        chairSpotIndex: 0,
+        tvChannelCyclingCount: 0,
+        fictionalNoteEmitted: false,
+        pendingRevert: null,
+        timeInfectionLastTarget: null,
+        timeInfectionHasReverted: false,
+        reflectionPhase: 0,
+        debugDetail: startsActive ? 'active (immediate)' : 'waiting trigger',
+      });
+    }
+  }
+
+  getEffectiveClockSeconds(): number {
+    return this.effectiveClockSeconds;
+  }
+
+  getElapsedSeconds(): number {
+    return this.elapsedSeconds;
+  }
+
+  getSnapshots(): readonly AnomalyRuntimeSnapshot[] {
+    return [...this.instances.values()].map((inst) => ({
+      id: inst.def.id,
+      internalName: inst.def.internalName,
+      lifecycle: inst.lifecycle,
+      targetObjectIds: inst.def.targetObjectIds,
+      primaryObjectId: inst.def.primaryObjectId,
+      elapsedActiveSeconds: inst.elapsedActiveSeconds,
+      interactionCount: inst.interactionCount,
+      symptomVisible:
+        inst.lifecycle === 'observable' || inst.lifecycle === 'resolved',
+      debugDetail: inst.debugDetail,
+    }));
+  }
+
+  getInstance(anomalyId: string): AnomalyRuntimeSnapshot | undefined {
+    const inst = this.instances.get(anomalyId);
+    if (inst === undefined) return undefined;
+    return {
+      id: inst.def.id,
+      internalName: inst.def.internalName,
+      lifecycle: inst.lifecycle,
+      targetObjectIds: inst.def.targetObjectIds,
+      primaryObjectId: inst.def.primaryObjectId,
+      elapsedActiveSeconds: inst.elapsedActiveSeconds,
+      interactionCount: inst.interactionCount,
+      symptomVisible:
+        inst.lifecycle === 'observable' || inst.lifecycle === 'resolved',
+      debugDetail: inst.debugDetail,
+    };
+  }
+
+  markResolved(anomalyId: string): void {
+    const inst = this.instances.get(anomalyId);
+    if (inst !== undefined) {
+      inst.lifecycle = 'resolved';
+    }
+  }
+
+  consumePendingReverts(): readonly PendingStateRevert[] {
+    if (this.readyReverts.length === 0) return [];
+    const copy = [...this.readyReverts];
+    this.readyReverts = [];
+    return copy;
+  }
+
+  consumePendingFictionalNote(): string | null {
+    const note = this.pendingFictionalNote;
+    this.pendingFictionalNote = null;
+    return note;
+  }
+
+  consumePendingChairRelocation(): Point2D | null {
+    const pos = this.pendingChairRelocation;
+    this.pendingChairRelocation = null;
+    return pos;
+  }
+
+  notifyObjectInspected(objectId: string): void {
+    for (const inst of this.instances.values()) {
+      if (inst.lifecycle === 'deactivated') continue;
+
+      if (inst.def.id === 'A01' && objectId === 'mirror') {
+        inst.interactionCount += 1;
+        if (inst.lifecycle === 'configured') {
+          inst.lifecycle = 'active';
+        }
+        inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+      }
+
+      if (inst.def.id === 'A07' && objectId === 'window') {
+        inst.interactionCount += 1;
+        inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+      }
+
+      if (inst.def.id === 'A02' && objectId === 'clock') {
+        inst.interactionCount += 1;
+        if (inst.lifecycle === 'active') {
+          inst.lifecycle = 'observable';
+        }
+      }
+
+      if (inst.def.id === 'A08' && objectId === 'bed') {
+        if (inst.pillowCycleCount >= 1) {
+          inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+        }
+      }
+    }
+  }
+
+  notifyObjectAction(
+    objectId: string,
+    actionId: string,
+    nextIsOn: boolean,
+    nextIsOpen: boolean,
+    origin: 'player' | 'anomaly' = 'player'
+  ): void {
+    // Guard against recursive loops caused by anomaly-originated state reverts
+    if (origin === 'anomaly') {
+      return;
+    }
+
+    for (const inst of this.instances.values()) {
+      if (inst.lifecycle === 'deactivated') continue;
+
+      switch (inst.def.id) {
+        case 'A03': {
+          if (objectId === 'television' && actionId === 'next_channel') {
+            inst.tvChannelCyclingCount += 1;
+            inst.interactionCount = inst.tvChannelCyclingCount;
+            if (inst.tvChannelCyclingCount >= 3) {
+              if (inst.lifecycle === 'configured') {
+                inst.lifecycle = 'active';
+              }
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail = 'Channel 0 unlocked';
+            } else {
+              inst.debugDetail = `channels cycled: ${inst.tvChannelCyclingCount}/3`;
+            }
+          }
+          break;
+        }
+        case 'A05': {
+          if (objectId === 'wardrobe' && actionId === 'primary') {
+            inst.interactionCount += 1;
+            if (nextIsOpen) {
+              inst.wardrobeDepth = Math.min(3, inst.wardrobeDepth + 1);
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail = `nested depth: ${inst.wardrobeDepth}`;
+            }
+          }
+          break;
+        }
+        case 'A06': {
+          if (objectId === 'door' && actionId === 'primary') {
+            inst.interactionCount += 1;
+            if (nextIsOpen) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail = 'doorway loops to room';
+            }
+          }
+          break;
+        }
+        case 'A08': {
+          if (objectId === 'bed' && actionId === 'primary') {
+            inst.pillowCycleCount += 1;
+            inst.interactionCount = inst.pillowCycleCount;
+            if (inst.pillowCycleCount >= 2) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            } else if (inst.lifecycle === 'configured') {
+              inst.lifecycle = 'active';
+            }
+            const noteIdx =
+              (inst.pillowCycleCount - 1) % PILLOW_NOTE_SEQUENCE.length;
+            inst.debugDetail = `note #${noteIdx + 1}: "${PILLOW_NOTE_SEQUENCE[noteIdx] ?? ''}"`;
+          }
+          break;
+        }
+        case 'A12': {
+          if (
+            (inst.lifecycle === 'active' ||
+              inst.lifecycle === 'observable' ||
+              inst.lifecycle === 'resolved') &&
+            (objectId === 'lamp' || objectId === 'wardrobe') &&
+            actionId === 'primary'
+          ) {
+            inst.interactionCount += 1;
+            inst.timeInfectionLastTarget = objectId;
+            inst.pendingRevert = {
+              objectId,
+              executeAtElapsed: this.elapsedSeconds + 3.0,
+              ...(objectId === 'lamp' ? { revertToIsOn: !nextIsOn } : {}),
+              ...(objectId === 'wardrobe'
+                ? { revertToIsOpen: !nextIsOpen }
+                : {}),
+            };
+            inst.debugDetail = `queued revert on ${objectId} (+3.0s)`;
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  update(ctx: AnomalyTickContext): AnomalyVisualOverrides {
+    const dt = Math.max(0, Math.min(ctx.dt, 0.1));
+    this.elapsedSeconds += dt;
+
+    let clockDirection: 1 | -1 = 1;
+    let clockSpeed = 1;
+
+    for (const inst of this.instances.values()) {
+      if (inst.lifecycle === 'deactivated') continue;
+
+      if (inst.cooldownSeconds > 0) {
+        inst.cooldownSeconds = Math.max(0, inst.cooldownSeconds - dt);
+      }
+
+      // Check elapsed activation conditions
+      if (
+        inst.lifecycle === 'configured' &&
+        inst.activation.type === 'elapsed' &&
+        this.elapsedSeconds >= inst.activation.seconds
+      ) {
+        inst.lifecycle = 'active';
+      }
+
+      if (
+        inst.lifecycle === 'active' ||
+        inst.lifecycle === 'observable' ||
+        inst.lifecycle === 'resolved'
+      ) {
+        inst.elapsedActiveSeconds += dt;
+      }
+
+      switch (inst.def.id) {
+        case 'A01':
+          this.updateA01Mirror(inst, ctx, dt);
+          break;
+        case 'A02':
+          if (
+            inst.lifecycle === 'active' ||
+            inst.lifecycle === 'observable' ||
+            inst.lifecycle === 'resolved'
+          ) {
+            clockDirection = -1;
+            clockSpeed = 1;
+            if (inst.elapsedActiveSeconds >= 1.5) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            }
+            inst.debugDetail = 'clock reversed (-1x)';
+          }
+          break;
+        case 'A03':
+          if (ctx.tvIsOn && ctx.tvChannel === 'channel-zero') {
+            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+          }
+          break;
+        case 'A04':
+          if (ctx.lampIsOn) {
+            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            inst.debugDetail = 'lamp ON -> wrong shadow active';
+          } else {
+            inst.debugDetail = 'lamp OFF -> shadow absent';
+          }
+          break;
+        case 'A07': {
+          const nearWindow =
+            Math.hypot(ctx.playerGround.x - 368, ctx.playerGround.y - 205) <
+            110;
+          if (nearWindow || ctx.activeInspectionObjectId === 'window') {
+            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+          }
+          inst.debugDetail = 'exterior inverted';
+          break;
+        }
+        case 'A09':
+          this.updateA09Desk(inst, ctx, dt);
+          break;
+        case 'A10':
+          this.updateA10Chair(inst, ctx, dt);
+          break;
+        case 'A11':
+          if (
+            (inst.lifecycle === 'active' ||
+              inst.lifecycle === 'observable' ||
+              inst.lifecycle === 'resolved') &&
+            !inst.fictionalNoteEmitted
+          ) {
+            inst.fictionalNoteEmitted = true;
+            this.pendingFictionalNote = FICTIONAL_NOTEBOOK_TEXT;
+            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            inst.debugDetail = 'fictional note inserted';
+          }
+          break;
+        case 'A12':
+          if (
+            inst.lifecycle === 'active' ||
+            inst.lifecycle === 'observable' ||
+            inst.lifecycle === 'resolved'
+          ) {
+            clockDirection = -1;
+            clockSpeed = 1;
+            if (
+              inst.pendingRevert !== null &&
+              this.elapsedSeconds >= inst.pendingRevert.executeAtElapsed
+            ) {
+              const rev = inst.pendingRevert;
+              inst.pendingRevert = null;
+              inst.timeInfectionHasReverted = true;
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail = `reverted ${rev.objectId}`;
+              this.readyReverts.push({
+                objectId: rev.objectId,
+                ...(rev.revertToIsOn !== undefined
+                  ? { targetIsOn: rev.revertToIsOn }
+                  : {}),
+                ...(rev.revertToIsOpen !== undefined
+                  ? { targetIsOpen: rev.revertToIsOpen }
+                  : {}),
+              });
+            }
+          }
+          break;
+        default:
+          break;
+      }
+    }
+
+    // Continuous deterministic progression (never jumps on activation)
+    this.effectiveClockSeconds += dt * clockDirection * clockSpeed;
+
+    return this.buildVisualOverrides(ctx, clockDirection, clockSpeed);
+  }
+
+  private updateA01Mirror(
+    inst: InstanceRuntime,
+    ctx: AnomalyTickContext,
+    dt: number
+  ): void {
+    const zone = BEDROOM_MIRROR_CONFIG.observationZone;
+    const inZone =
+      (ctx.playerGround.x >= zone.x &&
+        ctx.playerGround.x <= zone.x + zone.width &&
+        ctx.playerGround.y >= zone.y &&
+        ctx.playerGround.y <= zone.y + zone.height) ||
+      ctx.activeInspectionObjectId === 'mirror';
+
+    if (inZone) {
+      inst.inObservationZone = true;
+      inst.dwellSeconds += dt;
+      inst.lingerSeconds = 2.6;
+      const threshold =
+        inst.activation.type === 'observation_zone'
+          ? (inst.activation.dwellSeconds ?? 1.8)
+          : 1.8;
+
+      if (inst.dwellSeconds >= threshold) {
+        if (inst.lifecycle === 'configured') {
+          inst.lifecycle = 'active';
+        }
+        inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+      }
+    } else {
+      inst.inObservationZone = false;
+      if (inst.lingerSeconds > 0) {
+        inst.lingerSeconds = Math.max(0, inst.lingerSeconds - dt);
+      }
+    }
+
+    if (
+      inst.lifecycle === 'active' ||
+      inst.lifecycle === 'observable' ||
+      inst.lifecycle === 'resolved'
+    ) {
+      inst.reflectionPhase += dt * 1.9;
+      inst.debugDetail = inZone
+        ? 'reflection acting independently'
+        : inst.lingerSeconds > 0
+          ? 'reflection lingering after exit'
+          : 'armed (awaiting observation)';
+    } else {
+      inst.debugDetail = `mirror dwell ${inst.dwellSeconds.toFixed(1)}s`;
+    }
+  }
+
+  private updateA09Desk(
+    inst: InstanceRuntime,
+    ctx: AnomalyTickContext,
+    dt: number
+  ): void {
+    const deskX = 368;
+    const deskY = 238;
+    const dist = Math.hypot(
+      ctx.playerGround.x - deskX,
+      ctx.playerGround.y - deskY
+    );
+    const lookingNorthAtDesk =
+      dist < 105 &&
+      (ctx.playerFacing === 'n' ||
+        ctx.playerFacing === 'ne' ||
+        ctx.playerFacing === 'nw');
+    const isInspectingDesk = ctx.activeInspectionObjectId === 'desk';
+
+    if (lookingNorthAtDesk || isInspectingDesk) {
+      inst.lookAwaySeconds = 0;
+      return;
+    }
+
+    const threshold =
+      inst.activation.type === 'look_away'
+        ? inst.activation.durationSeconds
+        : 2.0;
+
+    inst.lookAwaySeconds += dt;
+    if (inst.lookAwaySeconds >= threshold && inst.cooldownSeconds <= 0) {
+      inst.lookAwaySeconds = 0;
+      inst.cooldownSeconds = 4.5;
+      inst.deskArrangement =
+        inst.deskArrangement === 0 ? 1 : inst.deskArrangement === 1 ? 2 : 0;
+      inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+      inst.debugDetail = `desk arrangement #${inst.deskArrangement}`;
+    }
+  }
+
+  private updateA10Chair(
+    inst: InstanceRuntime,
+    ctx: AnomalyTickContext,
+    dt: number
+  ): void {
+    const currentSpot =
+      CHAIR_WANDER_SPOTS[inst.chairSpotIndex] ?? CHAIR_WANDER_SPOTS[0];
+    if (currentSpot === undefined) return;
+
+    const dist = Math.hypot(
+      ctx.playerGround.x - currentSpot.x,
+      ctx.playerGround.y - currentSpot.y
+    );
+    const facingTowardChair =
+      (ctx.playerGround.y > currentSpot.y &&
+        (ctx.playerFacing === 'n' ||
+          ctx.playerFacing === 'ne' ||
+          ctx.playerFacing === 'nw')) ||
+      (ctx.playerGround.y < currentSpot.y &&
+        (ctx.playerFacing === 's' ||
+          ctx.playerFacing === 'se' ||
+          ctx.playerFacing === 'sw'));
+
+    if (dist < 140 || facingTowardChair) {
+      inst.lookAwaySeconds = 0;
+      return;
+    }
+
+    const threshold =
+      inst.activation.type === 'look_away'
+        ? inst.activation.durationSeconds
+        : 2.8;
+    inst.lookAwaySeconds += dt;
+
+    if (inst.lookAwaySeconds >= threshold && inst.cooldownSeconds <= 0) {
+      const nextIndex = (inst.chairSpotIndex + 1) % CHAIR_WANDER_SPOTS.length;
+      const candidateSpot = CHAIR_WANDER_SPOTS[nextIndex];
+      if (
+        candidateSpot !== undefined &&
+        this.isChairSpotSafe(candidateSpot, ctx.playerGround)
+      ) {
+        inst.chairSpotIndex = nextIndex;
+        inst.lookAwaySeconds = 0;
+        inst.cooldownSeconds = 6.0;
+        inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+        this.pendingChairRelocation = candidateSpot;
+        inst.debugDetail = `chair moved to (${candidateSpot.x}, ${candidateSpot.y})`;
+      }
+    }
+  }
+
+  private isChairSpotSafe(spot: Point2D, playerGround: Point2D): boolean {
+    const chairRect: Rect = {
+      x: spot.x - 20,
+      y: spot.y - 32,
+      width: 40,
+      height: 32,
+    };
+    const playerRect: Rect = {
+      x: playerGround.x - 16,
+      y: playerGround.y - 18,
+      width: 32,
+      height: 20,
+    };
+    if (rectsOverlap(chairRect, playerRect)) {
+      return false;
+    }
+
+    const floor = this.room.dimensions.floorBounds;
+    if (
+      chairRect.x < floor.x ||
+      chairRect.y < floor.y ||
+      chairRect.x + chairRect.width > floor.x + floor.width ||
+      chairRect.y + chairRect.height > floor.y + floor.height
+    ) {
+      return false;
+    }
+
+    for (const obj of this.room.objects) {
+      if (obj.id === 'chair' || obj.footprint === null) continue;
+      const otherRect = footprintToWorldRect(
+        obj.groundPosition.x,
+        obj.groundPosition.y,
+        obj.footprint
+      );
+      if (rectsOverlap(chairRect, otherRect)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  private buildVisualOverrides(
+    ctx: AnomalyTickContext,
+    clockDirection: 1 | -1,
+    clockSpeed: number
+  ): AnomalyVisualOverrides {
+    const a01 = this.instances.get('A01');
+    let reflectionOverride: AnomalyVisualOverrides['reflectionOverride'];
+    if (
+      a01 !== undefined &&
+      (a01.lifecycle === 'observable' || a01.lifecycle === 'resolved') &&
+      (a01.inObservationZone || a01.lingerSeconds > 0)
+    ) {
+      const wave = Math.sin(a01.reflectionPhase);
+      const glass = BEDROOM_MIRROR_CONFIG.glassRect;
+      // Distinct divergence: walks sideways & turns east/west + waves arm even while player is still!
+      const independentX = glass.x + glass.width / 2 + wave * 9;
+      const facingIndep: FacingDirection =
+        wave > 0.25 ? 'e' : wave < -0.25 ? 'w' : 'n';
+
+      reflectionOverride = {
+        visible: true,
+        worldX: independentX,
+        facing: facingIndep,
+        isMoving: Math.abs(Math.cos(a01.reflectionPhase)) > 0.35,
+        armWaveAngle: -2.2 + Math.sin(a01.reflectionPhase * 3.1) * 0.45,
+        alpha: a01.inObservationZone ? 0.78 : 0.55,
+      };
+    }
+
+    const a03 = this.instances.get('A03');
+    const tvHiddenChannelUnlocked =
+      a03 !== undefined &&
+      (a03.lifecycle === 'active' ||
+        a03.lifecycle === 'observable' ||
+        a03.lifecycle === 'resolved') &&
+      a03.tvChannelCyclingCount >= 3;
+
+    const a04 = this.instances.get('A04');
+    const lampWrongShadowActive =
+      a04 !== undefined && a04.lifecycle !== 'deactivated' && ctx.lampIsOn;
+
+    const a05 = this.instances.get('A05');
+    const wardrobeNestedDepth =
+      a05 !== undefined && a05.wardrobeDepth > 0 ? a05.wardrobeDepth : 0;
+
+    const a06 = this.instances.get('A06');
+    const doorImpossibleView =
+      a06 !== undefined && a06.lifecycle !== 'deactivated';
+
+    const a07 = this.instances.get('A07');
+    const windowInverted = a07 !== undefined && a07.lifecycle !== 'deactivated';
+
+    const a08 = this.instances.get('A08');
+    let pillowNote: AnomalyVisualOverrides['pillowNote'] = null;
+    if (a08 !== undefined && a08.pillowCycleCount > 0 && ctx.pillowLifted) {
+      const idx = (a08.pillowCycleCount - 1) % PILLOW_NOTE_SEQUENCE.length;
+      pillowNote = {
+        visible: true,
+        text: PILLOW_NOTE_SEQUENCE[idx] ?? 'You found it.',
+        cycleIndex: idx,
+      };
+    }
+
+    const a09 = this.instances.get('A09');
+    const deskArrangement = a09 !== undefined ? a09.deskArrangement : 0;
+
+    const a10 = this.instances.get('A10');
+    const chairPosition =
+      a10 !== undefined && a10.chairSpotIndex > 0
+        ? (CHAIR_WANDER_SPOTS[a10.chairSpotIndex] ?? null)
+        : null;
+
+    const a11 = this.instances.get('A11');
+    const fictionalNotebookEntry =
+      a11 !== undefined && a11.fictionalNoteEmitted
+        ? FICTIONAL_NOTEBOOK_TEXT
+        : null;
+
+    const a12 = this.instances.get('A12');
+    const timeInfectionTargetId =
+      a12 !== undefined ? a12.timeInfectionLastTarget : null;
+
+    return {
+      ...(reflectionOverride !== undefined ? { reflectionOverride } : {}),
+      clockDirection,
+      clockSpeed,
+      tvHiddenChannelUnlocked,
+      tvChannelZeroActive: ctx.tvIsOn && ctx.tvChannel === 'channel-zero',
+      lampWrongShadowActive,
+      lampShadowSourceId: lampWrongShadowActive ? 'chair' : null,
+      wardrobeNestedDepth,
+      doorImpossibleView,
+      windowInverted,
+      pillowNote,
+      deskArrangement,
+      chairPosition,
+      fictionalNotebookEntry,
+      timeInfectionTargetId,
+    };
+  }
+
+  private promoteToObservable(
+    lifecycle: AnomalyLifecycleState
+  ): AnomalyLifecycleState {
+    if (lifecycle === 'resolved' || lifecycle === 'deactivated') {
+      return lifecycle;
+    }
+    return 'observable';
+  }
+}

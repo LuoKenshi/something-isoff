@@ -1,0 +1,136 @@
+# Something isoff
+
+> *"Everything seems normal. That doesn't mean it is."*
+
+**Something isoff** is a daily psychological mystery and environmental anomaly investigation game built for **Reddit Devvit Web**. Explore seemingly ordinary 2.5D rooms, interact with everyday objects, uncover reactive and subtle anomalies, record deductions across shifting realities, and piece together how reality is misbehaving.
+
+**Current Status:** **Phase 4 Complete (`v0.4.0`)** — Standalone playable multi-reality investigation loop (start screen, optional guided tutorial, normal orientation period, 3 shifting realities with independent countdown, draft deductions, mutually exclusive stability claims, reality transitions, practice mode, and end-of-investigation report). Authoritative daily seeds, Redis persistence, and ranked scoring follow in Phase 5.
+
+---
+
+## Tech Stack
+
+- **Frontend / Engine:** [Phaser](https://phaser.io/) `4.2.1` (WebGL-first, procedural 2.5D rendering), TypeScript `6.0.3`, Vite `8.3.7`
+- **Devvit Platform:** `@devvit/web` `0.15.6` (`client` & `server`), `devvit` CLI `0.15.6`
+- **Backend:** [Hono](https://hono.dev/) `4.13.17` on Node.js (`>=24.0.0`, `.nvmrc`: `24.18.0`)
+- **Quality & Testing:** Node.js built-in test runner (`node --test`), `tsc --build`, ESLint `10.x`, Prettier `3.x`
+
+---
+
+## Project Architecture
+
+```text
+src/
+├── client/
+│   ├── audio/          # Web Audio procedural sound cue synthesizer
+│   ├── core/           # Pure TS game logic (anomalies, session state machine, deduction validation, camera layout, movement, occlusion, PRNG)
+│   ├── input/          # Keyboard/mouse controller & responsive mobile virtual joystick
+│   ├── render/         # Procedural 2.5D room shell, cached object textures & character/reflection renderers
+│   ├── scenes/         # Thin Phaser scene adapters (Boot, BedroomScene)
+│   ├── ui/             # Screen-space HUD, Start Menu, Tutorial, Inspection, Notebook, Draft/Review, Transitions & Results UI
+│   ├── splash.html/ts  # Lightweight inline Reddit feed card entrypoint
+│   └── game.html/ts    # Expanded Devvit WebView Phaser entrypoint
+├── server/
+│   ├── core/           # Server domain helpers (Devvit post creation)
+│   ├── routes/         # Hono /api/* and /internal/* handlers
+│   └── index.ts        # Serverless Hono entrypoint
+├── shared/             # Pure shared contracts (client & server)
+public/                 # Static assets copied to dist/client/
+tools/                  # Split TypeScript configs (base, client, server, shared, test, vite)
+```
+
+For architectural rules and coding conventions (strict TypeScript, zero `as` casts, Phaser 4 API guidelines, Devvit Web restrictions), see [AGENTS.md](AGENTS.md).
+
+---
+
+## Prerequisites & Setup
+
+- **Node.js:** `>=24.0.0` (recommended: `24.18.0` via `.nvmrc`)
+- **npm:** `>=10.x` (bundled with Node 24)
+- **Git:** Installed and configured (`user.name`, `user.email`)
+
+### Clone & Install Dependencies
+
+```bash
+git clone https://github.com/<your-username>/something-isoff.git
+cd "Something isoff"
+npm ci
+```
+
+> **Windows PowerShell Note:** If script execution policy blocks `npm.ps1`, run `npm.cmd` and `npx.cmd` instead (for example `npm.cmd ci` and `npm.cmd run test:unit`).
+
+---
+
+## Local Development & Devvit Playtest
+
+1. **Authenticate Devvit CLI (first time):**
+   ```bash
+   npm run login
+   ```
+2. **Start live Reddit playtest on the test subreddit (`r/something_isoff_dev`):**
+   ```bash
+   npm run dev
+   ```
+   This runs `devvit playtest`, watching and bundling client (`dist/client/`) and server (`dist/server/index.cjs`) changes live into Reddit.
+3. **Production build (without uploading):**
+   ```bash
+   npm run build
+   ```
+
+> Collaborators must have access to the Devvit app (`something-isoff`) or configure their own test subreddit in a local branch/environment without committing private credentials or tokens.
+
+---
+
+## Automated Verification Commands
+
+```bash
+npm run test:types   # TypeScript composite build check (tsc --build)
+npm run lint         # ESLint across src/**/*.{ts,tsx}
+npm run test:unit    # 53 unit tests across 14 pure TS & rendering suites
+npm run build        # Vite client + server production bundle
+npm run prettier     # Format all files with Prettier
+```
+
+All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automatically on pushes and pull requests to `main` via `.github/workflows/ci.yaml`.
+
+---
+
+## Controls (Desktop & Mobile)
+
+| Action | Desktop | Mobile / Touch |
+| --- | --- | --- |
+| Move character | `WASD` or Arrow keys | Lower-left Virtual Joystick |
+| Interact / Inspect object | `E` or Left-click nearby object | Tap object or `ACT` button |
+| Read pillow note (when exposed) | `V` or Prompt chip | Tap `Read Note` chip |
+| Record deduction | `F` or `REPORT` HUD pill | `REPORT` pill (above `ACT` or HUD) |
+| Review / Submit reality / End Orientation | `SUBMIT` / `BEGIN` HUD pill | `SUBMIT` / `BEGIN` HUD pill |
+| Open Investigation Log | `N` or `LOG` HUD pill | `LOG` HUD pill |
+| Inspection Zoom / Reset Overview | Mouse wheel / `+` / `-`, `0` or `R` | `+` / `−` / `FIT` pill (top-right) |
+| Toggle touch controls on desktop | `T` | Enabled automatically on touch devices |
+| Developer overlay / Reset *(Practice/Dev)* | `F3` or `` ` ``, `F9` reset | Configurable via `DEV_CONTROLS_ENABLED` |
+
+---
+
+## Two-Developer Git Workflow
+
+- **`main`:** Protected stable checkpoint branch — always kept green (`test:types`, `lint`, `test:unit`, `build`).
+- **Feature Branches:** Branch from `main` using `feat/<area>-<topic>` or `fix/<topic>`.
+- **Pull Requests:** Partition work cleanly (e.g., Simulation/Session vs. 2.5D Rendering vs. Devvit Server/API), agree on `src/shared/` contracts first, and merge only after all checks pass and code review completes.
+
+---
+
+## Development Roadmap
+
+- [x] **Phase 0 & 0.5:** Devvit Web baseline & toolchain setup
+- [x] **Phase 1 & 1.1:** Playable 2.5D bedroom diorama, humanoid character, collisions, occlusion & responsive overview/inspection camera
+- [x] **Phase 2:** Contextual interaction system, live mirror reflection, inspection modals, sound cues & observation notebook
+- [x] **Phase 3:** Modular `AnomalyEngine` (`A01`–`A12`), seeded scenarios, structured deduction validation & paginated log
+- [x] **Phase 4 (`v0.4.0`):** Session state machine, start menu, guided tutorial, orientation period, 3-reality progression, draft/stable submissions, transitions & results breakdown
+- [ ] **Phase 5:** Authoritative Daily Challenges (UTC seeded manifests), Redis persistence, server deduction verification & ranked scoring
+- [ ] **Phase 6:** Community discoveries, Echo system, daily Reddit post automation & final polish
+
+---
+
+## License
+
+See [LICENSE](LICENSE).

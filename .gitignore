@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build outputs & Vite / TypeScript caches
+dist/
+coverage/
+.vite/
+.vite-temp/
+*.tsbuildinfo
+
+# Devvit local state & logs
+.devvit/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local environment files, tokens & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.devvitrc
+*credentials*.json
+
+# Temporary & OS artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+*.swp
+tmp/
+
+# Personal IDE configs (keep shared .vscode/settings.json)
+.idea/
+*.code-workspace
+.vscode/*.local.*
+.vscode/launch.json
