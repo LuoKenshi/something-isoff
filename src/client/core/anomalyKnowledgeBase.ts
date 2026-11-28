@@ -108,6 +108,11 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
         matchType: 'full',
         anyOfGroups: [['tv_subject'], ['shows_bedroom'], ['channel_zero_ref']],
       },
+      {
+        canonicalDeductionId: 'television:impossible-room',
+        matchType: 'full',
+        anyOfGroups: [['tv_subject'], ['second_figure']],
+      },
     ],
     supportingConcepts: ['channel_zero_ref', 'shows_bedroom', 'second_figure'],
     disconfirmingConcepts: [],
@@ -410,28 +415,32 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
       {
         canonicalDeductionId: 'compound:time-infection',
         matchType: 'full',
+        symptomTag: 'causal-infection',
         anyOfGroups: [['time_backward'], ['action_reverted']],
       },
       {
         canonicalDeductionId: 'compound:time-infection',
         matchType: 'full',
+        symptomTag: 'causal-infection',
         anyOfGroups: [['action_reverted'], ['causal_link']],
       },
       {
         canonicalDeductionId: 'clock:running-backwards',
         matchType: 'partial',
+        symptomTag: 'clock-backward',
         partialReason:
-          'Recognized reversed time, without linking the reverted object actions.',
+          'You identified the reversed clock behaviour. Reversed time was also causing other objects to undo your actions.',
         anyOfGroups: [['clock_subject'], ['time_backward']],
       },
       {
         canonicalDeductionId: 'compound:time-infection',
         matchType: 'partial',
+        symptomTag: 'auto-revert',
         partialReason:
-          'Recognized objects undoing player actions, without connecting reversed time.',
+          'You noticed this object reverting on its own. Reversed time was causing your actions on the lamp and wardrobe to undo themselves.',
         anyOfGroups: [
           ['lamp_subject', 'wardrobe_subject'],
-          ['action_reverted'],
+          ['action_reverted', 'autonomous_state_revert'],
         ],
       },
     ],

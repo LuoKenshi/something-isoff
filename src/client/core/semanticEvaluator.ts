@@ -33,6 +33,7 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'unobserved',
   'unexplained_entry',
   'action_reverted',
+  'autonomous_state_revert',
   'causal_link',
   'reflection_missing',
   'mirror_frame_subject',
@@ -144,12 +145,14 @@ export function evaluateReportSemantics(input: {
       rankedCandidates: candidates,
       result: {
         status: 'no_supported_match',
+        routingCategory: 'gibberish_or_abusive',
+        rejectionCategory: 'unrecognizable',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
         missingConcepts: [],
         contradictions: [
-          'Report contained unusable noise or prompt-like text.',
+          'Your report did not contain a recognisable observation.',
         ],
         alternativeInterpretations: [],
         confidence: 0,
@@ -168,12 +171,14 @@ export function evaluateReportSemantics(input: {
       rankedCandidates: candidates,
       result: {
         status: 'no_supported_match',
+        routingCategory: 'clear_rejection',
+        rejectionCategory: 'unrecognizable',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
         missingConcepts: [],
         contradictions: [
-          'Report packed too many unrelated anomaly claims into a single deduction.',
+          'Your report combined multiple unrelated claims into a single deduction.',
         ],
         alternativeInterpretations: [],
         confidence: 0.1,
@@ -195,7 +200,7 @@ export function evaluateReportSemantics(input: {
       extraction.contradictionReasons.length > 0
         ? extraction.contradictionReasons
         : negatedTargetConcepts.map(
-            (c) => `Report explicitly negated key behavior (${c}).`
+            (c) => `Your report explicitly negated key behaviour (${c}).`
           );
 
     return {
@@ -203,6 +208,8 @@ export function evaluateReportSemantics(input: {
       rankedCandidates: candidates,
       result: {
         status: 'contradicted',
+        routingCategory: 'clear_rejection',
+        rejectionCategory: 'contradicted',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
@@ -233,6 +240,11 @@ export function evaluateReportSemantics(input: {
           topCandidate.disconfirmingHits.length > 0
             ? 'contradicted'
             : 'no_supported_match',
+        routingCategory: 'clear_rejection',
+        rejectionCategory:
+          topCandidate.disconfirmingHits.length > 0
+            ? 'contradicted'
+            : 'incorrect_interpretation',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: topCandidate.matchedConcepts,
@@ -240,7 +252,7 @@ export function evaluateReportSemantics(input: {
         contradictions:
           topCandidate.disconfirmingHits.length > 0
             ? [
-                `Described state (${topCandidate.disconfirmingHits.join(', ')}) contradicts this anomaly.`,
+                "Your report contained conflicting descriptions of the object's behaviour.",
               ]
             : [],
         alternativeInterpretations: [],
@@ -266,6 +278,8 @@ export function evaluateReportSemantics(input: {
       rankedCandidates: candidates,
       result: {
         status: 'too_vague',
+        routingCategory: 'clear_rejection',
+        rejectionCategory: 'too_vague',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
@@ -305,7 +319,6 @@ export function evaluateReportSemantics(input: {
   const best = enriched[0];
   if (best === undefined || best.missingConcepts.length > 0) {
     // Check if an unmentioned object is clearly described on the wrong selected object
-    // -> no_supported_match rather than matching wrong object
     const anyCrossObjectHint = ANOMALY_KNOWLEDGE_BASE.find((entry) =>
       entry.matchRules.some((rule) =>
         rule.anyOfGroups.every((group) =>
@@ -314,16 +327,27 @@ export function evaluateReportSemantics(input: {
       )
     );
 
-    const needsAiAssistance =
-      best !== undefined &&
-      best.score >= 0.45 &&
+    const hasSpecificConcept = extraction.concepts.some((c) =>
+      SPECIFIC_BEHAVIOR_CONCEPTS.has(c)
+    );
+    const looksMeaningful =
+      extraction.tokens.length >= 3 &&
+      (hasSpecificConcept ||
+        !VAGUE_DESCRIPTOR_RE.test(extraction.normalizedText)) &&
       anyCrossObjectHint === undefined;
 
     return {
-      needsAiAssistance,
+      needsAiAssistance: looksMeaningful,
       rankedCandidates: enriched,
       result: {
         status: 'no_supported_match',
+        routingCategory: looksMeaningful
+          ? 'potentially_meaningful_unmatched'
+          : 'clear_rejection',
+        rejectionCategory:
+          anyCrossObjectHint !== undefined
+            ? 'not_in_reality'
+            : 'unrecognizable',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: best?.matchedConcepts ?? extraction.concepts,
@@ -372,6 +396,8 @@ export function evaluateReportSemantics(input: {
       rankedCandidates: enriched,
       result: {
         status: 'ambiguous',
+        routingCategory: 'ambiguous',
+        rejectionCategory: 'too_vague',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: best.matchedConcepts,
@@ -400,8 +426,10 @@ export function evaluateReportSemantics(input: {
     rankedCandidates: enriched,
     result: {
       status: partialCompoundOnly ? 'partially_matched' : 'matched',
+      routingCategory: 'clear_match',
       canonicalDeductionId: best.canonicalDeductionId,
       matchedAnomalyId: best.anomalyId,
+      matchedSymptomTag: best.symptomTag ?? null,
       matchedConcepts: best.matchedConcepts,
       missingConcepts: best.missingConcepts,
       contradictions: [],

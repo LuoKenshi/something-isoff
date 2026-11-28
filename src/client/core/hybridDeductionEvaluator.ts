@@ -10,6 +10,7 @@ import {
 import type {
   AiEvaluationProvider,
   LanguageEvaluationResult,
+  RejectionReasonCategory,
 } from './naturalLanguageTypes.ts';
 import { evaluateReportSemantics } from './semanticEvaluator.ts';
 
@@ -17,6 +18,7 @@ export type EvidenceSnapshotEntry = {
   readonly anomalyId: string;
   readonly deductionId: string;
   readonly observable: boolean;
+  readonly active?: boolean;
   readonly linkedObjectIds?: readonly string[];
 };
 
@@ -31,13 +33,16 @@ export type HybridDeductionOutcome =
   | 'incorrect'
   | 'insufficient_evidence'
   | 'too_vague'
-  | 'contradicted';
+  | 'contradicted'
+  | 'technical_failure';
 
 export type HybridDeductionEvaluation = {
   readonly languageResult: LanguageEvaluationResult;
   readonly outcome: HybridDeductionOutcome;
   readonly matchedAnomalyId: string | null;
   readonly canonicalDeductionId: string | null;
+  readonly matchedSymptomTag?: string | null;
+  readonly rejectionCategory?: RejectionReasonCategory;
   readonly evaluationState:
     'evaluated' | 'fallback_deterministic' | 'pending_retry';
   readonly failureReason?: string;
@@ -47,6 +52,28 @@ export type HybridDeductionEvaluation = {
 const ALL_KB_ANOMALY_IDS = new Set<string>(
   ANOMALY_KNOWLEDGE_BASE.map((entry) => entry.anomalyId)
 );
+
+function buildIncorrectInterpretationExplanation(
+  evidence: RealityEvidenceSnapshot,
+  reportedObjectId: string
+): string {
+  const actualOnSelected = evidence.activeAnomalies.find((item) => {
+    const kb = KNOWLEDGE_BY_ANOMALY_ID.get(item.anomalyId);
+    return (
+      kb !== undefined &&
+      (kb.primaryObjectIds.includes(reportedObjectId) ||
+        (kb.optionalLinkedObjectIds?.includes(reportedObjectId) ?? false))
+    );
+  });
+
+  if (actualOnSelected !== undefined) {
+    const kb = KNOWLEDGE_BY_ANOMALY_ID.get(actualOnSelected.anomalyId);
+    if (kb !== undefined) {
+      return `Actually occurred instead: ${kb.playerExplanation}`;
+    }
+  }
+  return 'The behaviour you described did not occur in this reality.';
+}
 
 function mapLanguageResultToEvidenceOutcome(
   languageResult: LanguageEvaluationResult,
@@ -59,8 +86,9 @@ function mapLanguageResultToEvidenceOutcome(
       outcome: 'too_vague',
       matchedAnomalyId: null,
       canonicalDeductionId: null,
+      rejectionCategory: 'too_vague',
       groundedExplanation:
-        'Description was too vague. Specify which object behaved unexpectedly and what exactly happened.',
+        'Your description did not identify a specific unusual behaviour.',
     };
   }
 
@@ -70,9 +98,9 @@ function mapLanguageResultToEvidenceOutcome(
       outcome: 'contradicted',
       matchedAnomalyId: null,
       canonicalDeductionId: null,
+      rejectionCategory: 'contradicted',
       groundedExplanation:
-        languageResult.contradictions[0] ??
-        'The description contradicted itself or described an opposite behavior.',
+        "Your report contained conflicting descriptions of the object's behaviour.",
     };
   }
 
@@ -81,13 +109,32 @@ function mapLanguageResultToEvidenceOutcome(
     languageResult.status === 'ambiguous' ||
     languageResult.status === 'no_supported_match'
   ) {
+    if (languageResult.rejectionCategory === 'incorrect_interpretation') {
+      return {
+        languageResult,
+        outcome: 'incorrect',
+        matchedAnomalyId: null,
+        canonicalDeductionId: null,
+        rejectionCategory: 'incorrect_interpretation',
+        groundedExplanation: buildIncorrectInterpretationExplanation(
+          evidence,
+          reportedObjectId
+        ),
+      };
+    }
+
+    const isUnrecognizable =
+      languageResult.routingCategory === 'gibberish_or_abusive' ||
+      languageResult.rejectionCategory === 'unrecognizable';
     return {
       languageResult,
       outcome: 'incorrect',
       matchedAnomalyId: null,
       canonicalDeductionId: null,
-      groundedExplanation:
-        'This description did not correspond to an active anomaly observed in this reality.',
+      rejectionCategory: isUnrecognizable ? 'unrecognizable' : 'not_in_reality',
+      groundedExplanation: isUnrecognizable
+        ? 'Your report did not contain a recognisable observation.'
+        : 'The behaviour you described did not occur in this reality.',
     };
   }
 
@@ -97,8 +144,9 @@ function mapLanguageResultToEvidenceOutcome(
       outcome: 'incorrect',
       matchedAnomalyId: null,
       canonicalDeductionId: null,
+      rejectionCategory: 'not_in_reality',
       groundedExplanation:
-        'No anomaly was actually occurring in this reality; the room was stable.',
+        'The behaviour you described did not occur in this reality.',
     };
   }
 
@@ -125,19 +173,9 @@ function mapLanguageResultToEvidenceOutcome(
       outcome: 'incorrect',
       matchedAnomalyId: null,
       canonicalDeductionId: null,
-      groundedExplanation: 'That phenomenon was not active in this reality.',
-    };
-  }
-
-  // Independent gameplay evidence gate: must have observed/triggered it
-  if (!resolvedActive.observable) {
-    return {
-      languageResult,
-      outcome: 'insufficient_evidence',
-      matchedAnomalyId: resolvedActive.anomalyId,
-      canonicalDeductionId: candidateId,
+      rejectionCategory: 'not_in_reality',
       groundedExplanation:
-        'Insufficient direct evidence gathered before locking in this deduction.',
+        'The behaviour you described did not occur in this reality.',
     };
   }
 
@@ -154,6 +192,7 @@ function mapLanguageResultToEvidenceOutcome(
       outcome: 'incorrect',
       matchedAnomalyId: null,
       canonicalDeductionId: null,
+      rejectionCategory: 'not_in_reality',
       groundedExplanation:
         'The selected object did not exhibit the anomaly described.',
     };
@@ -164,14 +203,38 @@ function mapLanguageResultToEvidenceOutcome(
       (languageResult.partialCompoundOnly || isPartialClockOnA12)) ||
     languageResult.status === 'partially_matched';
 
+  // Independent gameplay evidence gate:
+  // Partial clock-backwards on A12 is observable as soon as A12 is active (clock reversing);
+  // auto-reverts and full causal compound require time-infection revert evidence (observable).
+  const hasRequiredEvidence = isPartialClockOnA12
+    ? resolvedActive.observable || resolvedActive.active === true
+    : resolvedActive.observable;
+
+  if (!hasRequiredEvidence) {
+    return {
+      languageResult,
+      outcome: 'insufficient_evidence',
+      matchedAnomalyId: resolvedActive.anomalyId,
+      canonicalDeductionId: candidateId,
+      rejectionCategory: 'insufficient_evidence',
+      groundedExplanation:
+        'The game did not record the reported behaviour becoming observable during your investigation.',
+    };
+  }
+
   if (isPartialCompound) {
+    const partialMsg = isPartialClockOnA12
+      ? 'You identified the reversed clock behaviour. Reversed time was also causing other objects to undo your actions.'
+      : 'You noticed an object reverting on its own. Reversed time was also causing your actions on the lamp and wardrobe to undo themselves.';
     return {
       languageResult,
       outcome: 'partial_compound',
       matchedAnomalyId: resolvedActive.anomalyId,
       canonicalDeductionId: candidateId,
-      groundedExplanation:
-        'You identified part of the time-infection anomaly, without linking all affected objects.',
+      matchedSymptomTag:
+        languageResult.matchedSymptomTag ??
+        (isPartialClockOnA12 ? 'clock-backward' : 'auto-revert'),
+      groundedExplanation: partialMsg,
     };
   }
 
@@ -180,6 +243,7 @@ function mapLanguageResultToEvidenceOutcome(
     outcome: 'full',
     matchedAnomalyId: resolvedActive.anomalyId,
     canonicalDeductionId: resolvedActive.deductionId,
+    matchedSymptomTag: languageResult.matchedSymptomTag ?? 'full',
     groundedExplanation:
       kb?.playerExplanation ??
       'Accurate deduction supported by direct observation.',
@@ -312,18 +376,18 @@ export async function evaluateHybridReportAsync(input: {
       evaluationState: 'evaluated',
     };
   } catch (err) {
-    const mapped = mapLanguageResultToEvidenceOutcome(
-      semantic.result,
-      input.evidence,
-      input.objectId
-    );
+    const msg =
+      err instanceof Error ? err.message : 'AI evaluation service unavailable.';
     return {
-      ...mapped,
+      languageResult: semantic.result,
+      outcome: 'technical_failure',
+      matchedAnomalyId: null,
+      canonicalDeductionId: null,
+      rejectionCategory: 'technical_failure',
       evaluationState: 'pending_retry',
-      failureReason:
-        err instanceof Error
-          ? err.message
-          : 'AI evaluation service unavailable.',
+      failureReason: msg,
+      groundedExplanation:
+        'Evaluation service could not complete this request and will not penalise your score.',
     };
   }
 }

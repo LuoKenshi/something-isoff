@@ -1,5 +1,8 @@
 import type { SemanticExtractionResult } from './naturalLanguageTypes.ts';
-import { normalizeReportText } from './textNormalization.ts';
+import {
+  normalizeReportText,
+  resolveContextualPronouns,
+} from './textNormalization.ts';
 
 type ConceptPatternRule = {
   readonly concept: string;
@@ -120,11 +123,12 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     patterns: [
       /\bmug\b/,
       /\bcup\b/,
-      /\bdesk\s+(?:items|objects|things|notebook|mug|cup)\b/,
-      /\b(?:items|objects|things)\s+(?:on|atop)\s+(?:the\s+|top\s+of\s+the\s+)?desk\b/,
+      /\bdesk\s+(?:items|objects|things|stuff|notebook|mug|cup)\b/,
+      /\b(?:items|objects|things|stuff)\s+(?:on|atop)\s+(?:the\s+|top\s+of\s+the\s+)?desk\b/,
       /\bnotebook\s+and\s+(?:mug|cup)\b|\b(?:mug|cup)\s+and\s+notebook\b/,
       /\bobjects?\s+rearrang(?:e|ed|es|ing)\b/,
       /\bitems?\s+swap(?:s|ped|ping)?\b/,
+      /\bstuff\b.{0,20}\b(?:desk|switched|swapped|rearranged)\b/,
     ],
   },
   {
@@ -207,7 +211,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'time_backward',
     patterns: [
       /\bbackwards\b/,
-      /\breverse(?:d|s|ing)?\b/,
+      /\brevers(?:e|ed|es|ing)\b/,
       /\bcounting\s+down\b/,
       /\bgoing\s+back\b/,
       /\brunning\s+back\b/,
@@ -257,29 +261,31 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'shows_bedroom',
     patterns: [
-      /\b(?:same|this|the|my|our)\s+(?:very\s+|exact\s+|own\s+)?(?:bedroom|room)\b/,
+      /\b(?:a|an|same|this|the|my|our|identical|exact|familiar)\s+(?:very\s+|exact\s+|own\s+|same\s+)?(?:bedroom|room|interior)\b/,
       /\bbedroom\s+itself\b/,
       /\blooks?\s+back\s+(?:in|into|at)\s+(?:the\s+)?(?:bedroom|room)\b/,
-      /\binside\s+this\s+(?:very\s+)?room\b/,
+      /\binside\s+(?:a|this|the|my|our)\s+(?:very\s+)?room\b/,
       /\bcamera\s+(?:in|of|inside)\s+(?:the\s+)?(?:room|bedroom)\b/,
       /\bview\s+(?:of|back\s+into)\s+(?:the\s+|this\s+)?(?:bedroom|room)\b/,
-      /\bshows?\s+(?:the\s+|this\s+|our\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
+      /\bshows?\s+(?:a\s+|an\s+|the\s+|this\s+|our\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
+      /\bshowing\s+(?:a|the|this|my|our)\s+(?:bedroom|room)\b/,
     ],
   },
   {
     concept: 'second_figure',
     patterns: [
-      /\bsecond\s+(?:figure|person|character|man|woman|silhouette|one)\b/,
-      /\banother\s+(?:person|figure|character|man|woman|silhouette|guy)\b/,
-      /\bother\s+(?:person|figure|character|guy)\b/,
+      /\bsecond\s+(?:figure|person|character|entity|human|being|man|woman|silhouette|one)\b/,
+      /\banother\s+(?:person|figure|character|entity|human|being|creature|man|woman|silhouette|guy|one|version|body)\b/,
+      /\bother\s+(?:person|figure|character|entity|guy)\b/,
       /\bsomeone\s+else\b/,
       /\bsomebody\s+else\b/,
-      /\bdark\s+(?:figure|person|silhouette)\b/,
-      /\bshadow\s+(?:person|figure|man)\b/,
+      /\bdark\s+(?:figure|person|entity|silhouette)\b/,
+      /\bshadow\s+(?:person|figure|entity|man)\b/,
       /\bintruder\b/,
       /\bstranger\b/,
-      /\btwo\s+(?:people|figures|persons|characters)\b/,
-      /\bextra\s+(?:person|figure|character)\b/,
+      /\bversion\s+of\s+me\b|\bduplicate\s+(?:player|person|character)\b/,
+      /\btwo\s+(?:people|figures|persons|entities|characters)\b/,
+      /\bextra\s+(?:person|figure|entity|human|character)\b/,
       /\bsomeone\s+(?:standing|watching|near)\b/,
     ],
   },
@@ -297,13 +303,14 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'shadow_toward_light',
     patterns: [
-      /\btowards?\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
-      /\b(?:points?|pointed|pointing|aims?|aimed|aiming|faces?|facing|leans?|leaning|stretches?|stretching|falls?|falling|directed)\s+(?:straight\s+|directly\s+|right\s+|back\s+)?(?:at|to|toward|towards|into)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
-      /\bfaces?\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light)\b/,
+      /\btowards?\s+(?:the\s+)?(?:direction\s+of\s+(?:the\s+)?)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
+      /\bfac(?:e|es|ing)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source)\b/,
+      /\b(?:points?|pointed|pointing|aims?|aimed|aiming|faces?|facing|leans?|leaning|stretches?|stretching|falls?|falling|goes|going|directed|cast|casting)\b.{0,28}\b(?:at|to|toward|towards|into|direction\s+of|side\s+of)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
+      /\bshadow\b.{0,30}\b(?:wrong\s+(?:way|direction|side|angle)|opposite\s+(?:way|direction|side)|on\s+the\s+wrong\s+side|direction\s+of\s+(?:the\s+)?(?:lamp|light|bulb|source)|toward(?:s)?\s+(?:the\s+)?(?:lamp|light|bulb|source))\b/,
+      /\b(?:light|lamp)\s+and\s+shadow\b.{0,25}\b(?:opposite|reversed?|wrong\s+way)\b/,
       /\bwrong\s+(?:way|direction|angle|side)\b/,
       /\bopposite\s+(?:way|direction)\b/,
       /\binto\s+(?:the\s+)?(?:table\s+)?(?:lamp|light|bulb)\b/,
-      /\bcast\s+(?:at|toward|towards|to)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light)\b/,
     ],
     negatable: true,
   },
@@ -347,6 +354,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bloops?\b/,
       /\bno\s+hallway\b/,
       /\binstead\s+of\s+(?:a\s+|the\s+)?hallway\b/,
+      /\b(?:leads?|goes?|opens?)\s+back\s+(?:here|in)\b/,
       /\bleads?\s+(?:back\s+)?(?:to|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
       /\bopens?\s+(?:to|onto|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
       /\bthrough\s+(?:the\s+)?(?:open\s+)?doorway\s+(?:is|sits|lies)\s+(?:this|the|same)\b/,
@@ -418,7 +426,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\btrade\s+(?:places|spots|positions|sides)\b/,
       /\bswitched\s+(?:places|spots|positions|sides)\b/,
       /\brearrang(?:e|ed|es|ing)\b/,
-      /\bchanged\s+(?:places|spots|positions|locations?)\b/,
+      /\bchang(?:e|es|ed|ing)\s+(?:places?|spots?|positions?|locations?)\b/,
       /\bdifferent\s+(?:spot|spots|place|places|position|positions|location|locations|corner|corners|side|sides|part)\b/,
       /\banother\s+(?:spot|place|position|corner|part)\b/,
       /\bnot\s+where\s+(?:i\s+left|it\s+was)\b/,
@@ -465,14 +473,25 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     patterns: [
       /\bund(?:o|oes|id|oing)\b/,
       /\brevert(?:s|ed|ing)?\b/,
+      /\brevers(?:e|ed|es|ing)\s+(?:one\s+of\s+)?(?:my\s+|the\s+|player\s+)?(?:actions?|interactions?|changes?|steps?)\b/,
+      /\b(?:time|clock)\b.{0,24}\brevers(?:e|ed|es|ing)\b.{0,24}\b(?:turned?\s+(?:off|on)|switched?\s+(?:off|on)|closed?|opened?|reset)/,
+      /\b(?:turned?\s+(?:off|on)|switched?\s+(?:off|on)|closed?|opened?|reset)\b.{0,24}\b(?:from|because\s+of|due\s+to|by)\s+(?:time|clock|reversing)/,
       /\breset(?:s|ting)?\s+(?:itself|themselves|back|the|lamp|wardrobe|what|objects?)\b/,
       /\bswitch(?:es|ed|ing)?\s+(?:itself\s+)?back\b/,
       /\bturn(?:s|ed|ing)?\s+(?:itself\s+)?back\s+(?:off|on)\b/,
       /\bclos(?:e|es|ed|ing)\s+(?:itself\s+)?(?:back|again)\b/,
       /\bopen(?:s|ed|ing)?\s+(?:itself\s+)?back\b/,
       /\bafter\s+i\s+(?:opened|closed|turned|switched|altered)\b/,
-      /\bgoes?\s+back\s+to\s+(?:how\s+it\s+was|off|closed)\b/,
+      /\bgoes?\s+back\s+to\s+(?:how\s+it\s+was|off|closed|previous|before)\b/,
+      /\breturns?\s+to\s+(?:previous|original|before|off|closed)\b/,
       /\bputs?\s+(?:it|things)\s+back\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'autonomous_state_revert',
+    patterns: [
+      /\b(?:closed?|shut|opened?|turned\s+(?:off|on)|switched?\s+(?:off|on)|reset)\b.{0,18}\b(?:independently|alone|by\s+itself|without\s+me)\b/,
     ],
     negatable: true,
   },
@@ -526,17 +545,38 @@ function isClauseNegatedForPattern(
   );
 }
 
+const OBJECT_ID_TO_SUBJECT_CONCEPT: Readonly<Record<string, string>> = {
+  mirror: 'mirror_subject',
+  clock: 'clock_subject',
+  television: 'tv_subject',
+  lamp: 'lamp_subject',
+  wardrobe: 'wardrobe_subject',
+  door: 'door_subject',
+  window: 'window_subject',
+  bed: 'pillow_subject',
+  desk: 'desk_items_subject',
+  chair: 'chair_subject',
+  notebook: 'notebook_subject',
+};
+
 /**
  * Extracts semantic concepts, clause-scoped negations, object mentions,
- * contradictions, and guesswork counts from player text.
+ * contradictions, and guesswork counts from player text, using optional
+ * selected-object context for pronouns and implicit subjects.
  */
 export function extractSemanticConcepts(
-  rawText: string
+  rawText: string,
+  options?: { readonly selectedObjectId?: string }
 ): SemanticExtractionResult {
   const { sanitizedText, normalizedText, tokens, isAdversarial } =
     normalizeReportText(rawText);
 
-  const clauses = normalizedText
+  const contextual = resolveContextualPronouns(
+    normalizedText,
+    options?.selectedObjectId
+  );
+
+  const clauses = contextual.text
     .split(/[.!?;]+/)
     .map((c) => c.trim())
     .filter((c) => c.length > 0);
@@ -577,8 +617,24 @@ export function extractSemanticConcepts(
 
   const mentionedObjectIds: string[] = [];
   for (const [objId, pat] of OBJECT_MENTION_PATTERNS) {
-    if (pat.test(normalizedText)) {
+    if (pat.test(contextual.text)) {
       mentionedObjectIds.push(objId);
+    }
+  }
+
+  // Inject selected object as implicit default subject only when the player
+  // did not unambiguously talk exclusively about a different object.
+  let resolvedObjectContext = contextual.resolvedContext;
+  const selObj = options?.selectedObjectId;
+  if (
+    selObj !== undefined &&
+    selObj !== 'room' &&
+    (mentionedObjectIds.length === 0 || mentionedObjectIds.includes(selObj))
+  ) {
+    const subjConcept = OBJECT_ID_TO_SUBJECT_CONCEPT[selObj];
+    if (subjConcept !== undefined && !concepts.has(subjConcept)) {
+      concepts.add(subjConcept);
+      resolvedObjectContext = true;
     }
   }
 
@@ -600,7 +656,7 @@ export function extractSemanticConcepts(
 
   return {
     sanitizedText,
-    normalizedText,
+    normalizedText: contextual.text,
     tokens,
     concepts: [...concepts],
     negatedConcepts: [...negatedConcepts],
@@ -609,5 +665,6 @@ export function extractSemanticConcepts(
     isAdversarialOrNoise:
       isAdversarial || sanitizedText.length === 0 || tokens.length === 0,
     unrelatedAnomalyClaimCount,
+    resolvedObjectContext,
   };
 }

@@ -11,6 +11,7 @@ export type RuleCandidateMatch = {
   readonly canonicalDeductionId: string;
   readonly matchType: 'full' | 'partial';
   readonly partialReason?: string;
+  readonly symptomTag?: string;
   readonly matchedConcepts: readonly string[];
   readonly missingConcepts: readonly string[];
   readonly disconfirmingHits: readonly string[];
@@ -108,7 +109,9 @@ export function evaluateReportRules(input: {
   readonly additionalObjectIds?: readonly string[];
   readonly text: string;
 }): RuleEvaluationOutput {
-  const extraction = extractSemanticConcepts(input.text);
+  const extraction = extractSemanticConcepts(input.text, {
+    selectedObjectId: input.objectId,
+  });
   const conceptSet = new Set(extraction.concepts);
   const negatedSet = new Set(extraction.negatedConcepts);
   const additional = input.additionalObjectIds ?? [];
@@ -188,6 +191,9 @@ export function evaluateReportRules(input: {
         matchType: rule.matchType,
         ...(rule.partialReason !== undefined
           ? { partialReason: rule.partialReason }
+          : {}),
+        ...(rule.symptomTag !== undefined
+          ? { symptomTag: rule.symptomTag }
           : {}),
         matchedConcepts: ruleEval.matchedConcepts,
         missingConcepts: ruleEval.missingConcepts,

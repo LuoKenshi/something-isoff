@@ -114,6 +114,17 @@ const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
   strang: 'strange',
   wierd: 'weird',
   weired: 'weird',
+  entinty: 'entity',
+  entitiy: 'entity',
+  entiy: 'entity',
+  figre: 'figure',
+  persn: 'person',
+  humna: 'human',
+  strngr: 'stranger',
+  shaddows: 'shadows',
+  clossing: 'closing',
+  closd: 'closed',
+  turnd: 'turned',
 };
 
 const SAFE_FUZZY_LEXICON: readonly string[] = [
@@ -123,6 +134,7 @@ const SAFE_FUZZY_LEXICON: readonly string[] = [
   'independently',
   'backwards',
   'reversed',
+  'reversing',
   'counterclockwise',
   'television',
   'channel',
@@ -145,6 +157,19 @@ const SAFE_FUZZY_LEXICON: readonly string[] = [
   'smaller',
   'nested',
   'another',
+  'entity',
+  'figure',
+  'person',
+  'human',
+  'showing',
+  'pointing',
+  'facing',
+  'direction',
+  'towards',
+  'closed',
+  'opened',
+  'turned',
+  'switched',
 ];
 
 const PROTECTED_NEGATIONS = new Set([
@@ -173,7 +198,11 @@ const CONTRACTION_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
   [/\b(?:wouldn't|wouldnt)\b/g, 'would not'],
   [/\b(?:hasn't|hasnt)\b/g, 'has not'],
   [/\b(?:haven't|havent)\b/g, 'have not'],
-  [/\b(?:it's|its)\b/g, 'it is'],
+  [/\b(?:it's)\b/g, 'it is'],
+  [
+    /\bits\s+(?=(?:showing|moving|going|running|pointing|facing|looking|doing|acting|closing|turning|opening|staying|sitting|standing|still|not|been|got|a\s+room)\b)/g,
+    'it is ',
+  ],
   [/\b(?:that's|thats)\b/g, 'that is'],
   [/\b(?:there's|theres)\b/g, 'there is'],
   [/\b(?:i'm|im)\b/g, 'i am'],
@@ -277,6 +306,65 @@ export function detectAdversarialPrompt(text: string): boolean {
   return ADVERSARIAL_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+const CONTEXT_OBJECT_WORDS: Readonly<Record<string, string>> = {
+  mirror: 'mirror',
+  clock: 'clock',
+  television: 'television',
+  lamp: 'lamp',
+  wardrobe: 'wardrobe',
+  door: 'door',
+  window: 'window',
+  bed: 'bed',
+  desk: 'desk',
+  chair: 'chair',
+  notebook: 'notebook',
+};
+
+/**
+ * Resolves explicit/implicit selected-object pronouns ("it", "this object",
+ * "towards it") cleanly without overriding unrelated object nouns.
+ */
+export function resolveContextualPronouns(
+  normalizedText: string,
+  selectedObjectId?: string
+): { readonly text: string; readonly resolvedContext: boolean } {
+  if (selectedObjectId === undefined || selectedObjectId === 'room') {
+    return { text: normalizedText, resolvedContext: false };
+  }
+  const objWord = CONTEXT_OBJECT_WORDS[selectedObjectId];
+  if (objWord === undefined) {
+    return { text: normalizedText, resolvedContext: false };
+  }
+
+  let updated = normalizedText;
+  let resolved = false;
+
+  // Resolve prepositional references such as "pointing towards it", "facing toward it"
+  // Never replace demonstrative determiners ("into this bedroom").
+  const prepRe =
+    /\b(towards?|into|onto|at|to|inside)\s+(?:it|this\s+(?:object|thing))\b/g;
+  updated = updated.replace(prepRe, (_m, prep: string) => {
+    resolved = true;
+    return `${prep} ${objWord}`;
+  });
+
+  // Resolve clause-initial pronoun subject ("it closed independently", "this object moved")
+  const leadRe = /(^|[.!?;]\s*)(?:it|this\s+(?:object|thing)|the\s+object)\b/g;
+  updated = updated.replace(leadRe, (_m, sep: string) => {
+    resolved = true;
+    return `${sep}${objWord}`;
+  });
+
+  // Resolve possessive "its" only when not part of a fixed phrase
+  const itsRe = /(^|[.!?;]\s*|of\s+)its\b/g;
+  updated = updated.replace(itsRe, (_m, sep: string) => {
+    resolved = true;
+    return `${sep}${objWord}'s`;
+  });
+
+  return { text: updated, resolvedContext: resolved };
+}
+
 /**
  * Deterministic text normalization preserving negations, resolving contractions,
  * common informal shorthand, object aliases, and conservative typo corrections.
@@ -294,11 +382,11 @@ export function normalizeReportText(rawText: string): {
   working = working.replace(/[’‘`]/g, "'");
   working = working.replace(/[“”"]/g, ' ');
 
-  for (const [pattern, replacement] of CONTRACTION_REPLACEMENTS) {
+  for (const [pattern, replacement] of PHRASE_REPLACEMENTS) {
     working = working.replace(pattern, replacement);
   }
 
-  for (const [pattern, replacement] of PHRASE_REPLACEMENTS) {
+  for (const [pattern, replacement] of CONTRACTION_REPLACEMENTS) {
     working = working.replace(pattern, replacement);
   }
 

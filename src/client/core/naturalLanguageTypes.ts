@@ -1,5 +1,5 @@
 export const MAX_REPORT_LENGTH = 300;
-export const EVALUATOR_VERSION = 'nl-eval-v1';
+export const EVALUATOR_VERSION = 'nl-eval-v2';
 
 export type LanguageMatchOutcome =
   | 'matched'
@@ -8,6 +8,23 @@ export type LanguageMatchOutcome =
   | 'too_vague'
   | 'ambiguous'
   | 'no_supported_match';
+
+export type HybridRoutingCategory =
+  | 'clear_match'
+  | 'clear_rejection'
+  | 'potentially_meaningful_unmatched'
+  | 'ambiguous'
+  | 'gibberish_or_abusive';
+
+export type RejectionReasonCategory =
+  | 'too_vague'
+  | 'not_in_reality'
+  | 'incorrect_interpretation'
+  | 'insufficient_evidence'
+  | 'unrecognizable'
+  | 'contradicted'
+  | 'duplicate'
+  | 'technical_failure';
 
 export type SemanticExtractionResult = {
   readonly sanitizedText: string;
@@ -19,6 +36,7 @@ export type SemanticExtractionResult = {
   readonly mentionedObjectIds: readonly string[];
   readonly isAdversarialOrNoise: boolean;
   readonly unrelatedAnomalyClaimCount: number;
+  readonly resolvedObjectContext: boolean;
 };
 
 export type KnowledgeConceptRequirement = {
@@ -27,6 +45,7 @@ export type KnowledgeConceptRequirement = {
   readonly canonicalDeductionId: string;
   readonly matchType: 'full' | 'partial';
   readonly partialReason?: string;
+  readonly symptomTag?: string;
 };
 
 export type AnomalyKnowledgeEntry = {
@@ -60,8 +79,11 @@ export type AlternativeInterpretation = {
 
 export type LanguageEvaluationResult = {
   readonly status: LanguageMatchOutcome;
+  readonly routingCategory?: HybridRoutingCategory;
+  readonly rejectionCategory?: RejectionReasonCategory;
   readonly canonicalDeductionId: string | null;
   readonly matchedAnomalyId: string | null;
+  readonly matchedSymptomTag?: string | null;
   readonly matchedConcepts: readonly string[];
   readonly missingConcepts: readonly string[];
   readonly contradictions: readonly string[];
