@@ -1,0 +1,613 @@
+import type { SemanticExtractionResult } from './naturalLanguageTypes.ts';
+import { normalizeReportText } from './textNormalization.ts';
+
+type ConceptPatternRule = {
+  readonly concept: string;
+  readonly patterns: readonly RegExp[];
+  readonly negatable?: boolean;
+};
+
+const OBJECT_MENTION_PATTERNS: readonly (readonly [string, RegExp])[] = [
+  ['mirror', /\bmirror\b|\breflection\b/],
+  ['clock', /\bclock\b|\bwall clock\b|\bhands?\b|\btimepiece\b/],
+  [
+    'television',
+    /\btelevision\b|\bchannel_zero\b|\bchannel\b|\bscreen\b|\bbroadcast\b/,
+  ],
+  ['lamp', /\blamp\b|\blight\b|\bbulb\b/],
+  ['wardrobe', /\bwardrobe\b/],
+  ['door', /\bdoor\b|\bdoorway\b|\bhallway\b/],
+  ['window', /\bwindow\b|\bhills?\b|\brooftops?\b|\bsky\b|\boutside\b/],
+  ['bed', /\bbed\b|\bpillow\b/],
+  ['desk', /\bdesk\b|\bmug\b|\bcup\b/],
+  ['chair', /\bchair\b/],
+  ['notebook', /\bnotebook\b|\blog\b|\bentries\b|\bentry\b/],
+];
+
+const CONCEPT_RULES: readonly ConceptPatternRule[] = [
+  // Subjects
+  {
+    concept: 'reflection_subject',
+    patterns: [
+      /\breflection\b/,
+      /\bmirror\s+(?:image|person|man|guy|woman|girl|figure|self|me|double|clone|copy)\b/,
+      /\b(?:guy|person|man|woman|figure|double|clone|someone)\s+in\s+(?:the\s+)?mirror\b/,
+      /\bother\s+(?:me|you|self|guy|person)\b/,
+      /\bmy\s+(?:image|double|copy)\b/,
+    ],
+  },
+  {
+    concept: 'mirror_frame_subject',
+    patterns: [
+      /\bmirror\s+frame\b/,
+      /\bframe\s+of\s+(?:the\s+)?mirror\b/,
+      /\bwhole\s+mirror\b/,
+      /\bmirror\s+(?:slid|shifted|moved)\s+(?:across|along|on|off)\s+(?:the\s+)?wall\b/,
+    ],
+  },
+  { concept: 'mirror_subject', patterns: [/\bmirror\b/] },
+  {
+    concept: 'clock_subject',
+    patterns: [
+      /\bclock\b/,
+      /\btimepiece\b/,
+      /\bdial\b/,
+      /\bsecond\s+hand\b/,
+      /\bminute\s+hand\b/,
+      /\bhour\s+hand\b/,
+      /\bhands\b/,
+      /\btime\b/,
+    ],
+  },
+  {
+    concept: 'tv_subject',
+    patterns: [
+      /\btelevision\b/,
+      /\bscreen\b/,
+      /\bbroadcast\b/,
+      /\bfeed\b/,
+      /\bchannel\b/,
+      /\bchannel_zero\b/,
+    ],
+  },
+  {
+    concept: 'lamp_subject',
+    patterns: [/\blamp\b/, /\blight\s*source\b/, /\bbulb\b/],
+  },
+  { concept: 'shadow_subject', patterns: [/\bshadow\b/, /\bshadows\b/] },
+  { concept: 'wardrobe_subject', patterns: [/\bwardrobe\b/] },
+  {
+    concept: 'door_subject',
+    patterns: [/\bdoor\b/, /\bdoorway\b/, /\bhallway\b/, /\bthreshold\b/],
+  },
+  {
+    concept: 'window_subject',
+    patterns: [
+      /\bwindow\b/,
+      /\bhills?\b/,
+      /\brooftops?\b/,
+      /\bsky\b/,
+      /\boutside\b/,
+      /\bworld\b/,
+      /\blands?cape\b/,
+      /\bbuildings?\b/,
+      /\bground\b/,
+    ],
+  },
+  {
+    concept: 'pillow_subject',
+    patterns: [
+      /\bpillow\b/,
+      /\bbed\b/,
+      /\bunder\s+(?:the\s+)?pillow\b/,
+      /\bunderneath\b/,
+    ],
+  },
+  {
+    concept: 'note_subject',
+    patterns: [
+      /\bnote\b/,
+      /\bmessage\b/,
+      /\bpaper\b/,
+      /\bletter\b/,
+      /\bwriting\b/,
+      /\bwords\b/,
+      /\btext\b/,
+    ],
+  },
+  {
+    concept: 'desk_items_subject',
+    patterns: [
+      /\bmug\b/,
+      /\bcup\b/,
+      /\bdesk\s+(?:items|objects|things|notebook|mug|cup)\b/,
+      /\b(?:items|objects|things)\s+(?:on|atop)\s+(?:the\s+|top\s+of\s+the\s+)?desk\b/,
+      /\bnotebook\s+and\s+(?:mug|cup)\b|\b(?:mug|cup)\s+and\s+notebook\b/,
+      /\bobjects?\s+rearrang(?:e|ed|es|ing)\b/,
+      /\bitems?\s+swap(?:s|ped|ping)?\b/,
+    ],
+  },
+  {
+    concept: 'desk_whole_moved',
+    patterns: [/\b(?:the\s+)?desk\s+moved\b/],
+  },
+  { concept: 'chair_subject', patterns: [/\bchair\b/] },
+  {
+    concept: 'notebook_subject',
+    patterns: [
+      /\bnotebook\b/,
+      /\blog\b/,
+      /\bentry\b/,
+      /\bentries\b/,
+      /\brecord\b/,
+      /\bnote\b/,
+    ],
+  },
+
+  // Relational & behavioral concepts
+  {
+    concept: 'not_copying',
+    patterns: [
+      /\bnot\s+(?:copy|copying|mimic|mimicking|mirroring|mirror|matching|following)\b/,
+      /\bstopped\s+(?:copying|following|mirroring|mimicking)\b/,
+      /\bdoes\s+not\s+(?:copy|follow|mimic|match|mirror)\b/,
+      /\bdid\s+not\s+(?:copy|follow|mimic|match|mirror)\b/,
+      /\brefused\s+to\s+(?:copy|follow|mimic|mirror)\b/,
+      /\bbroke\s+synchronization\b|\bout\s+of\s+sync\b|\bnot\s+in\s+sync\b/,
+      /\bdoing\s+(?:something\s+different|its\s+own\s+thing|his\s+own\s+thing)\b/,
+      /\b(?:acted|acts|moved|moves)\s+differently\b|\bdifferently\s+from\b/,
+      /\bopposite\s+of\s+(?:me|what\s+i)\b/,
+      /\bmismatch\b/,
+    ],
+  },
+  {
+    concept: 'independent_action',
+    patterns: [
+      /\bindependent(?:ly)?\b/,
+      /\bact(?:s|ed|ing)?\s+(?:independently|alone)\b/,
+      /\bmoves?\s+(?:alone|independently)\b/,
+      /\bmoved\s+(?:alone|independently)\b/,
+      /\bkept\s+(?:moving|going)\b/,
+      /\bstill\s+moving\b/,
+      /\bwaving\b/,
+      /\bwaved\b/,
+      /\bwave\b/,
+      /\braised\s+(?:(?:an?|its|his|her)\s+)?(?:arm|hand)\b/,
+      /\blifted\s+(?:(?:an?|its|his|her)\s+)?(?:arm|hand)\b/,
+      /\bwalk(?:ed|s|ing)?\s+(?:around|away|alone|independently)\b/,
+      /\bmoved\s+(?:without\s+me|when\s+i\s+was\s+not|while\s+i\s+stood)\b/,
+      /\bwithout\s+me\s+(?:moving|doing)\b/,
+      /\btakes?\s+steps\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'player_still',
+    patterns: [
+      /\bi\s+stopped\b/,
+      /\bwhen\s+i\s+(?:was\s+)?still\b/,
+      /\bstanding\s+still\b/,
+      /\bstood\s+still\b/,
+      /\bi\s+(?:was|am|did)\s+not\s+mov(?:e|ing)\b/,
+      /\bwithout\s+me\s+moving\b/,
+    ],
+  },
+  {
+    concept: 'reflection_missing',
+    patterns: [
+      /\bno\s+reflection\b/,
+      /\bdisappeared?\s+from\s+(?:the\s+)?mirror\b/,
+      /\bmissing\s+reflection\b/,
+      /\binvisible\b/,
+      /\bempty\s+mirror\b/,
+      /\bnot\s+in\s+(?:the\s+)?mirror\b/,
+    ],
+  },
+  {
+    concept: 'time_backward',
+    patterns: [
+      /\bbackwards\b/,
+      /\breverse(?:d|s|ing)?\b/,
+      /\bcounting\s+down\b/,
+      /\bgoing\s+back\b/,
+      /\brunning\s+back\b/,
+      /\bticking\s+back\b/,
+      /\bturns?\s+left\b/,
+      /\bgoing\s+left\b/,
+      /\bearlier\s+and\s+earlier\b/,
+      /\brewinding\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'time_forward',
+    patterns: [/\bforwards?\b/, /\bnormal\s+direction\b/, /\bclockwise\b/],
+  },
+  {
+    concept: 'time_frozen',
+    patterns: [
+      /\bfrozen\b/,
+      /\bstuck\b/,
+      /\bstopped\s+ticking\b/,
+      /\bnot\s+ticking\b/,
+      /\bhands\s+(?:are\s+)?(?:not\s+moving|stopped|still|frozen)\b/,
+    ],
+  },
+  {
+    concept: 'time_fast_or_slow',
+    patterns: [
+      /\btoo\s+(?:fast|quick|quickly|slow|slowly)\b/,
+      /\bspinning\s+fast\b/,
+      /\bspeeding\s+up\b/,
+      /\bslowing\s+down\b/,
+      /\baccelerates?\b/,
+      /\brace(?:s|d|ing)\b/,
+    ],
+  },
+  {
+    concept: 'channel_zero_ref',
+    patterns: [
+      /\bchannel_zero\b/,
+      /\bunlisted\b/,
+      /\bextra\s+feed\b/,
+      /\bhidden\s+feed\b/,
+      /\bcycled\b/,
+    ],
+  },
+  {
+    concept: 'shows_bedroom',
+    patterns: [
+      /\b(?:same|this|the|my|our)\s+(?:very\s+|exact\s+|own\s+)?(?:bedroom|room)\b/,
+      /\bbedroom\s+itself\b/,
+      /\blooks?\s+back\s+(?:in|into|at)\s+(?:the\s+)?(?:bedroom|room)\b/,
+      /\binside\s+this\s+(?:very\s+)?room\b/,
+      /\bcamera\s+(?:in|of|inside)\s+(?:the\s+)?(?:room|bedroom)\b/,
+      /\bview\s+(?:of|back\s+into)\s+(?:the\s+|this\s+)?(?:bedroom|room)\b/,
+      /\bshows?\s+(?:the\s+|this\s+|our\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
+    ],
+  },
+  {
+    concept: 'second_figure',
+    patterns: [
+      /\bsecond\s+(?:figure|person|character|man|woman|silhouette|one)\b/,
+      /\banother\s+(?:person|figure|character|man|woman|silhouette|guy)\b/,
+      /\bother\s+(?:person|figure|character|guy)\b/,
+      /\bsomeone\s+else\b/,
+      /\bsomebody\s+else\b/,
+      /\bdark\s+(?:figure|person|silhouette)\b/,
+      /\bshadow\s+(?:person|figure|man)\b/,
+      /\bintruder\b/,
+      /\bstranger\b/,
+      /\btwo\s+(?:people|figures|persons|characters)\b/,
+      /\bextra\s+(?:person|figure|character)\b/,
+      /\bsomeone\s+(?:standing|watching|near)\b/,
+    ],
+  },
+  {
+    concept: 'tv_future_or_power',
+    patterns: [
+      /\bfuture\b/,
+      /\btomorrow\b/,
+      /\bturns?\s+(?:itself\s+)?on\b/,
+      /\bwont\s+turn\s+off\b/,
+      /\bcan\s+not\s+turn\s+off\b/,
+      /\brefuses\s+to\s+turn\s+off\b/,
+    ],
+  },
+  {
+    concept: 'shadow_toward_light',
+    patterns: [
+      /\btowards?\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
+      /\b(?:points?|pointed|pointing|aims?|aimed|aiming|faces?|facing|leans?|leaning|stretches?|stretching|falls?|falling|directed)\s+(?:straight\s+|directly\s+|right\s+|back\s+)?(?:at|to|toward|towards|into)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
+      /\bfaces?\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light)\b/,
+      /\bwrong\s+(?:way|direction|angle|side)\b/,
+      /\bopposite\s+(?:way|direction)\b/,
+      /\binto\s+(?:the\s+)?(?:table\s+)?(?:lamp|light|bulb)\b/,
+      /\bcast\s+(?:at|toward|towards|to)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light)\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'shadow_vague',
+    patterns: [
+      /\bflicker(?:s|ing)?\b/,
+      /\bweird\s+shadow\b/,
+      /\bstrange\s+shadow\b/,
+    ],
+  },
+  {
+    concept: 'nested_interior',
+    patterns: [
+      /\bnested\b/,
+      /\binside\s+(?:the\s+|open\s+)?wardrobe\s+(?:is|was|there\s+is)?\s*(?:another|a\s+smaller|tiny|mini|more)?\s*wardrobe\b/,
+      /\banother\s+(?:smaller\s+|tiny\s+|mini\s+)?wardrobe\b/,
+      /\b(?:smaller|tiny|mini|miniature)\s+(?:duplicate\s+)?wardrobe\b/,
+      /\bwardrobe\s+(?:inside|within)\s+(?:itself|another|a\s+wardrobe|the\s+wardrobe)\b/,
+      /\b(?:copies|versions?)\s+(?:of\s+itself\s+)?(?:inside|nested)\b/,
+      /\bminiature\s+(?:copies|versions?|wardrobes?)\b/,
+      /\brepeated?\s+(?:wardrobes?|interiors?|doors?|copies)\b/,
+      /\brecursive\b/,
+      /\binfinite\b/,
+      /\brussian\s+doll\b|\bmatryoshka\b/,
+      /\bsmaller\s+version\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'wardrobe_void',
+    patterns: [
+      /\bempty\s+void\b/,
+      /\bfeatureless\s+void\b/,
+      /\bfull\s+of\s+water\b/,
+    ],
+  },
+  {
+    concept: 'door_loops_room',
+    patterns: [
+      /\bloops?\b/,
+      /\bno\s+hallway\b/,
+      /\binstead\s+of\s+(?:a\s+|the\s+)?hallway\b/,
+      /\bleads?\s+(?:back\s+)?(?:to|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
+      /\bopens?\s+(?:to|onto|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
+      /\bthrough\s+(?:the\s+)?(?:open\s+)?doorway\s+(?:is|sits|lies)\s+(?:this|the|same)\b/,
+      /\bsees?\s+(?:the\s+|this\s+)?(?:same\s+)?(?:bedroom|room)\b/,
+      /\bback\s+into\s+(?:the\s+)?(?:bedroom|room)\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'door_wrong_behavior',
+    patterns: [
+      /\bsealed\b/,
+      /\bfused\b/,
+      /\bhandle\s+disappeared\b/,
+      /\bcannot\s+open\b/,
+      /\blocked\b/,
+    ],
+  },
+  {
+    concept: 'upside_down',
+    patterns: [
+      /\bupside_down\b/,
+      /\binverted\b/,
+      /\bflipped\b/,
+      /\bsky\s+(?:sits?\s+|lies?\s+|is\s+)?(?:on\s+the\s+bottom|at\s+the\s+bottom|below|under|underneath|beneath)\b/,
+      /\bhills?\s+(?:are\s+)?hanging\b/,
+      /\broofs?\s+(?:are\s+)?hanging\b/,
+      /\bhanging\s+from\s+(?:the\s+)?top\b/,
+      /\bground\s+(?:is\s+)?on\s+top\b/,
+      /\bwrong\s+way\s+up\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'window_wrong_behavior',
+    patterns: [
+      /\bpitch\s+black\b/,
+      /\bnight(?:time)?\b/,
+      /\bmimic(?:s|king)?\s+me\b/,
+    ],
+  },
+  {
+    concept: 'wrong_bed_length',
+    patterns: [/\bchanged?\s+length\b/],
+  },
+  {
+    concept: 'note_changes',
+    patterns: [
+      /\bchang(?:e|es|ed|ing)\b/,
+      /\balter(?:s|ed|ing)?\b/,
+      /\bsays?\s+something\s+different\b/,
+      /\bdifferent\s+(?:message|note|text|words|writing)\b/,
+      /\bnew\s+(?:message|note|text|words)\b/,
+      /\bupdates?\b|\bupdated\b/,
+      /\brewrit(?:e|es|ing)\b/,
+      /\btext\s+(?:under\s+(?:the\s+)?pillow\s+)?keeps?\s+shifting\b/,
+      /\bnot\s+the\s+same\s+(?:message|note|words|text)\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'moved_position',
+    patterns: [
+      /\bmove(?:s|d|ing)?\b/,
+      /\brelocat(?:e|ed|es|ing)\b/,
+      /\breposition(?:s|ed|ing)?\b/,
+      /\bshift(?:s|ed|ing)?\b/,
+      /\bswapp?(?:s|ed|ing)?\b/,
+      /\btrade\s+(?:places|spots|positions|sides)\b/,
+      /\bswitched\s+(?:places|spots|positions|sides)\b/,
+      /\brearrang(?:e|ed|es|ing)\b/,
+      /\bchanged\s+(?:places|spots|positions|locations?)\b/,
+      /\bdifferent\s+(?:spot|spots|place|places|position|positions|location|locations|corner|corners|side|sides|part)\b/,
+      /\banother\s+(?:spot|place|position|corner|part)\b/,
+      /\bnot\s+where\s+(?:i\s+left|it\s+was)\b/,
+      /\bwalking\s+around\b/,
+      /\bsomewhere\s+else\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'unobserved',
+    patterns: [
+      /\blook(?:s|ed|ing)?\s+(?:away|elsewhere)\b/,
+      /\bwhen\s+(?:i\s+)?(?:was\s+)?not\s+(?:looking|watching)\b/,
+      /\bnot\s+(?:looking|observing)\b/,
+      /\bunobserved\b/,
+      /\bturned\s+(?:away|around)\b|\bturn\s+(?:away|around)\b|\bturning\s+away\b/,
+      /\bbehind\s+my\s+back\b/,
+      /\bwhen\s+i\s+(?:left|stopped\s+watching)\b/,
+      /\bindependently\b/,
+    ],
+  },
+  {
+    concept: 'unexplained_entry',
+    patterns: [
+      /\bdid\s+not\s+(?:write|add|log|make|type|record)\b/,
+      /\bnever\s+(?:wrote|added|logged|made|recorded)\b/,
+      /\bwithout\s+me\s+(?:writing|adding|logging|recording)\b/,
+      /\bnot\s+(?:my|mine|written\s+by\s+me|authored\s+by\s+me|made\s+by\s+me)\b/,
+      /\bsomeone\s+(?:else|other\s+than\s+me|added|wrote|typed|left)\b/,
+      /\bunauthorized\b/,
+      /\bmysterious\s+(?:entry|note|message|log)\b/,
+      /\bunknown\b/,
+      /\bunexplained\b/,
+      /\bstrange\s+(?:entry|note|message|log)\b|\bstrange\s+\?\?\?\s+(?:entry|note)\b/,
+      /\bweird\s+(?:entry|note|message)\b/,
+      /\bfake\s+(?:entry|note)\b/,
+      /\bappeared\s+(?:by\s+itself|independently|in\s+my\s+log)\b/,
+      /\balready\s+checked\s+behind\b/,
+      /\bstop\s+turning\s+around\b/,
+    ],
+  },
+  {
+    concept: 'action_reverted',
+    patterns: [
+      /\bund(?:o|oes|id|oing)\b/,
+      /\brevert(?:s|ed|ing)?\b/,
+      /\breset(?:s|ting)?\s+(?:itself|themselves|back|the|lamp|wardrobe|what|objects?)\b/,
+      /\bswitch(?:es|ed|ing)?\s+(?:itself\s+)?back\b/,
+      /\bturn(?:s|ed|ing)?\s+(?:itself\s+)?back\s+(?:off|on)\b/,
+      /\bclos(?:e|es|ed|ing)\s+(?:itself\s+)?(?:back|again)\b/,
+      /\bopen(?:s|ed|ing)?\s+(?:itself\s+)?back\b/,
+      /\bafter\s+i\s+(?:opened|closed|turned|switched|altered)\b/,
+      /\bgoes?\s+back\s+to\s+(?:how\s+it\s+was|off|closed)\b/,
+      /\bputs?\s+(?:it|things)\s+back\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'causal_link',
+    patterns: [
+      /\bcausing\b/,
+      /\bcauses\b/,
+      /\bcaused\b/,
+      /\binfect(?:s|ed|ing)?\b/,
+      /\bconnected\b/,
+      /\blinked\b/,
+      /\bbecause\b/,
+      /\baffecting\b/,
+      /\bmaking\s+(?:the\s+)?(?:lamp|wardrobe|objects?)\b/,
+      /\breversing\s+time\b/,
+    ],
+  },
+  {
+    concept: 'duplicate_or_disappear',
+    patterns: [/\bduplicat(?:e|es|ed|ing)\b/, /\bdisappear(?:s|ed|ing)?\b/],
+  },
+];
+
+const CONTRADICTION_PAIRS: readonly (readonly [string, string, string])[] = [
+  [
+    'time_backward',
+    'time_forward',
+    'Claimed clock runs both backwards and forwards.',
+  ],
+  [
+    'time_backward',
+    'time_frozen',
+    'Claimed clock runs backwards and is completely frozen.',
+  ],
+  [
+    'independent_action',
+    'reflection_missing',
+    'Claimed reflection both acts actively and is missing.',
+  ],
+];
+
+function isClauseNegatedForPattern(
+  clause: string,
+  matchIndex: number
+): boolean {
+  const prefix = clause.slice(Math.max(0, matchIndex - 32), matchIndex);
+  // Treat "not copying" / "not moving" when matched explicitly as its own relational pattern separately.
+  return /\b(?:not|never|neither|nor|without|no)\s+(?:\w+\s+){0,2}$/.test(
+    prefix
+  );
+}
+
+/**
+ * Extracts semantic concepts, clause-scoped negations, object mentions,
+ * contradictions, and guesswork counts from player text.
+ */
+export function extractSemanticConcepts(
+  rawText: string
+): SemanticExtractionResult {
+  const { sanitizedText, normalizedText, tokens, isAdversarial } =
+    normalizeReportText(rawText);
+
+  const clauses = normalizedText
+    .split(/[.!?;]+/)
+    .map((c) => c.trim())
+    .filter((c) => c.length > 0);
+
+  const concepts = new Set<string>();
+  const negatedConcepts = new Set<string>();
+  const contradictionReasons: string[] = [];
+
+  for (const clause of clauses) {
+    for (const rule of CONCEPT_RULES) {
+      for (const pattern of rule.patterns) {
+        const match = pattern.exec(clause);
+        if (match === null) continue;
+
+        if (rule.negatable && isClauseNegatedForPattern(clause, match.index)) {
+          negatedConcepts.add(rule.concept);
+        } else {
+          concepts.add(rule.concept);
+        }
+        break;
+      }
+    }
+  }
+
+  for (const concept of concepts) {
+    if (negatedConcepts.has(concept)) {
+      contradictionReasons.push(
+        `Statement both asserts and negates ${concept}.`
+      );
+    }
+  }
+
+  for (const [a, b, msg] of CONTRADICTION_PAIRS) {
+    if (concepts.has(a) && concepts.has(b)) {
+      contradictionReasons.push(msg);
+    }
+  }
+
+  const mentionedObjectIds: string[] = [];
+  for (const [objId, pat] of OBJECT_MENTION_PATTERNS) {
+    if (pat.test(normalizedText)) {
+      mentionedObjectIds.push(objId);
+    }
+  }
+
+  // Detect shotgun guessing when distinct unrelated abnormality signatures pile into one report
+  const signatureBuckets: readonly boolean[] = [
+    concepts.has('independent_action') || concepts.has('not_copying'),
+    concepts.has('time_backward') ||
+      concepts.has('time_frozen') ||
+      concepts.has('time_fast_or_slow'),
+    concepts.has('second_figure') && concepts.has('tv_subject'),
+    concepts.has('shadow_toward_light'),
+    concepts.has('nested_interior'),
+    concepts.has('door_loops_room'),
+    concepts.has('upside_down'),
+    concepts.has('note_changes'),
+    concepts.has('duplicate_or_disappear'),
+  ];
+  const unrelatedAnomalyClaimCount = signatureBuckets.filter(Boolean).length;
+
+  return {
+    sanitizedText,
+    normalizedText,
+    tokens,
+    concepts: [...concepts],
+    negatedConcepts: [...negatedConcepts],
+    contradictionReasons,
+    mentionedObjectIds,
+    isAdversarialOrNoise:
+      isAdversarial || sanitizedText.length === 0 || tokens.length === 0,
+    unrelatedAnomalyClaimCount,
+  };
+}

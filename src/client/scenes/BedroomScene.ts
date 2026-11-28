@@ -16,13 +16,16 @@ import {
   type CameraMode,
 } from '../core/cameraLayout.ts';
 import {
+  buildEvidenceSnapshot,
   getDeductionChoiceLabel,
   getReportableObjectLabel,
   validateDeduction,
   type DeductionSubmission,
+  type DeductionValidationStatus,
 } from '../core/deduction.ts';
 import { TypedEventBus, type GameplayEventMap } from '../core/events.ts';
 import { DEV_CONTROLS_ENABLED } from '../core/featureFlags.ts';
+import { evaluateHybridReportSync } from '../core/hybridDeductionEvaluator.ts';
 import {
   buildBlockingObstacles,
   evaluateNearbyInteractions,
@@ -73,6 +76,7 @@ import type {
 } from '../core/sessionTypes.ts';
 import { TutorialController } from '../core/tutorial.ts';
 import { PlayerInputController } from '../input/inputController.ts';
+import { isTextInputFocused } from '../input/inputIsolation.ts';
 import { VirtualControlsOverlay } from '../input/virtualJoystick.ts';
 import {
   createCharacterVisual,
@@ -759,7 +763,10 @@ export class BedroomScene extends Phaser.Scene {
     // Clamp delta to prevent large time jumps after focus return
     const dt = Math.min(delta / 1000, 0.05);
 
-    if (DEV_CONTROLS_ENABLED) {
+    const typingBlocked =
+      isTextInputFocused() || (this.reportModal?.isOpen() ?? false);
+
+    if (DEV_CONTROLS_ENABLED && !typingBlocked) {
       if (
         (this.debugKeyF3 !== null &&
           Phaser.Input.Keyboard.JustDown(this.debugKeyF3)) ||
@@ -780,6 +787,7 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     if (
+      !typingBlocked &&
       this.touchToggleKey !== null &&
       Phaser.Input.Keyboard.JustDown(this.touchToggleKey)
     ) {
@@ -788,9 +796,10 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     const snapBefore = this.sessionManager.getSnapshot();
+    const explorationFrozen = snapBefore.state === 'finalizing_deductions';
 
     if (this.inputController !== null && snapBefore.state !== 'ready') {
-      if (this.inputController.consumeEscapePressed()) {
+      if (!typingBlocked && this.inputController.consumeEscapePressed()) {
         if (this.confirmModal?.isOpen()) {
           this.confirmModal.close();
         } else if (this.reportModal?.isOpen()) {
@@ -805,6 +814,8 @@ export class BedroomScene extends Phaser.Scene {
       }
 
       if (
+        !typingBlocked &&
+        !explorationFrozen &&
         this.inputController.consumeNotebookPressed() &&
         !this.isAnyModalExceptNotebookOpen()
       ) {
@@ -812,9 +823,9 @@ export class BedroomScene extends Phaser.Scene {
       }
     }
 
-    const overlayActive = this.isOverlayBlockingWorld();
+    const overlayActive = this.isOverlayBlockingWorld() || explorationFrozen;
 
-    if (!overlayActive) {
+    if (!overlayActive && !typingBlocked) {
       if (this.zoomInKeys.some((k) => Phaser.Input.Keyboard.JustDown(k))) {
         this.stepZoom('in');
       } else if (
@@ -838,12 +849,16 @@ export class BedroomScene extends Phaser.Scene {
       return;
     }
 
-    // 1. Movement (halted when Start Menu, Transition, or modal blocks world)
+    // 1. Movement (halted when modal, finalisation lock, or transition freezes world)
     let isMoving = false;
     let stepVx = 0;
     let stepVy = 0;
 
-    if (overlayActive || snapBefore.state === 'reality_transition') {
+    if (
+      overlayActive ||
+      snapBefore.state === 'reality_transition' ||
+      explorationFrozen
+    ) {
       this.playerBody.setVelocity(0, 0);
     } else {
       const input = this.inputController.readMovementInput();
@@ -872,7 +887,7 @@ export class BedroomScene extends Phaser.Scene {
 
     this.characterVisual.update(groundX, groundY, this.facing, isMoving, dt);
 
-    // 2. Step AnomalyEngine (continues running during inspection, log, and review modals)
+    // 2. Step AnomalyEngine (frozen once exploration ends into finalizing_deductions)
     const lampState = this.stateStore.getState('lamp');
     const wardrobeState = this.stateStore.getState('wardrobe');
     const doorState = this.stateStore.getState('door');
@@ -884,7 +899,8 @@ export class BedroomScene extends Phaser.Scene {
       snapBefore.state !== 'ready' &&
       snapBefore.state !== 'completed' &&
       snapBefore.state !== 'abandoned' &&
-      snapBefore.state !== 'reality_transition'
+      snapBefore.state !== 'reality_transition' &&
+      !explorationFrozen
     ) {
       overrides = this.anomalyEngine.update({
         dt,
@@ -967,13 +983,30 @@ export class BedroomScene extends Phaser.Scene {
     const snapAfter = this.sessionManager.getSnapshot();
 
     if (
+      snapAfter.state === 'finalizing_deductions' &&
+      snapBefore.state !== 'finalizing_deductions'
+    ) {
+      this.inputController?.resetAll();
+      this.inspectionModal?.close();
+      this.observationLogOverlay?.setOpen(
+        false,
+        this.investigationLog.getRecords()
+      );
+      this.setSelectedTarget(null);
+      if (!(this.reportModal?.isOpen() ?? false)) {
+        this.openSubmitRealityModal();
+      }
+    }
+
+    if (
       snapAfter.state === 'reality_transition' &&
       snapBefore.state !== 'reality_transition'
     ) {
       // Reality timed out or finished orientation -> lock any records from that reality
       if (
         snapBefore.state === 'investigating' ||
-        snapBefore.state === 'reviewing_deductions'
+        snapBefore.state === 'reviewing_deductions' ||
+        snapBefore.state === 'finalizing_deductions'
       ) {
         this.investigationLog.lockRealityRecords(beforeSubmissionLockIdx + 1);
         this.observationLogOverlay?.updateRecords(
@@ -995,7 +1028,11 @@ export class BedroomScene extends Phaser.Scene {
     // Update live HUD countdown and review modal countdown
     this.syncSessionHud(snapAfter);
     if (this.submitRealityModal?.isOpen()) {
-      this.submitRealityModal.updateTimer(snapAfter.realityRemainingSeconds);
+      this.submitRealityModal.updateTimer(
+        snapAfter.state === 'finalizing_deductions'
+          ? snapAfter.finalizingRemainingSeconds
+          : snapAfter.realityRemainingSeconds
+      );
     }
 
     // Update contextual tutorial step banner
@@ -1008,28 +1045,32 @@ export class BedroomScene extends Phaser.Scene {
       this.tutorialOverlay?.setStep(null, false);
     }
 
-    // 4. Update clock & dynamic object visuals with active overrides
+    // 4. Update clock & dynamic object visuals (frozen once exploration locks)
     const clock = computeClockReading(
       this.anomalyEngine.getEffectiveClockSeconds(),
       0
     );
-    for (const rendered of this.renderedObjectsById.values()) {
-      rendered.updateDynamicVisuals(
-        clock,
-        this.anomalyEngine.getElapsedSeconds(),
-        overrides
-      );
+    if (snapAfter.state !== 'finalizing_deductions') {
+      for (const rendered of this.renderedObjectsById.values()) {
+        rendered.updateDynamicVisuals(
+          clock,
+          this.anomalyEngine.getElapsedSeconds(),
+          overrides
+        );
+      }
     }
 
-    // 5. Live mirror reflection update (with A01 override hook)
+    // 5. Live mirror reflection update (frozen once exploration locks)
     const reflectionState =
-      this.mirrorReflection?.update(
-        { x: groundX, y: groundY },
-        this.facing,
-        isMoving,
-        dt,
-        overrides?.reflectionOverride
-      ) ?? null;
+      snapAfter.state !== 'finalizing_deductions'
+        ? (this.mirrorReflection?.update(
+            { x: groundX, y: groundY },
+            this.facing,
+            isMoving,
+            dt,
+            overrides?.reflectionOverride
+          ) ?? null)
+        : (this.mirrorReflection?.getLatestState() ?? null);
 
     if (this.inspectionModal?.isOpen() && reflectionState !== null) {
       this.inspectionModal.updateLive(clock, reflectionState, dt, overrides);
@@ -1203,7 +1244,8 @@ export class BedroomScene extends Phaser.Scene {
       snap.mode === 'standard' &&
       (snap.state === 'orientation' ||
         snap.state === 'investigating' ||
-        snap.state === 'reviewing_deductions');
+        snap.state === 'reviewing_deductions' ||
+        snap.state === 'finalizing_deductions');
 
     if (isActiveTimedRun) {
       this.confirmModal?.open(
@@ -1227,7 +1269,8 @@ export class BedroomScene extends Phaser.Scene {
     if (
       snap.state === 'investigating' ||
       snap.state === 'tutorial' ||
-      snap.state === 'reviewing_deductions'
+      snap.state === 'reviewing_deductions' ||
+      snap.state === 'finalizing_deductions'
     ) {
       this.openSubmitRealityModal();
     }
@@ -1346,6 +1389,7 @@ export class BedroomScene extends Phaser.Scene {
     return (
       state === 'investigating' ||
       state === 'reviewing_deductions' ||
+      state === 'finalizing_deductions' ||
       state === 'tutorial'
     );
   }
@@ -1370,6 +1414,11 @@ export class BedroomScene extends Phaser.Scene {
       phaseLabel = 'TUTORIAL';
       remainingSeconds = null;
       submitLabel = 'SUBMIT';
+      canSubmit = true;
+    } else if (snapshot.state === 'finalizing_deductions') {
+      phaseLabel = 'FINALISE';
+      remainingSeconds = snapshot.finalizingRemainingSeconds;
+      submitLabel = 'FINALISE';
       canSubmit = true;
     } else if (snapshot.mode === 'practice') {
       phaseLabel = 'PRACTICE';
@@ -1456,6 +1505,9 @@ export class BedroomScene extends Phaser.Scene {
   private closeAllGameplayModals(): void {
     this.inspectionModal?.close();
     this.reportModal?.close();
+    if (this.input.keyboard !== null) {
+      this.input.keyboard.enabled = true;
+    }
     this.submitRealityModal?.close();
     this.observationLogOverlay?.setOpen(
       false,
@@ -1745,7 +1797,10 @@ export class BedroomScene extends Phaser.Scene {
         ? 'immediate'
         : 'draft';
 
-    this.inputController?.resetMovement();
+    if (this.input.keyboard !== null) {
+      this.input.keyboard.enabled = false;
+    }
+    this.inputController?.resetAll();
     this.virtualControls?.setSuppressed(true);
     this.interactionPrompt?.setSuppressed(true);
     this.inspectionModal?.close();
@@ -1765,7 +1820,16 @@ export class BedroomScene extends Phaser.Scene {
   private closeReportModal(): void {
     if (this.reportModal === null) return;
     this.reportModal.close();
-    this.inputController?.resetMovement();
+    if (this.input.keyboard !== null) {
+      this.input.keyboard.enabled = true;
+    }
+    this.inputController?.resetAll();
+
+    if (this.sessionManager.getState() === 'finalizing_deductions') {
+      this.openSubmitRealityModal();
+      return;
+    }
+
     this.virtualControls?.setSuppressed(false);
     this.interactionPrompt?.setSuppressed(false);
   }
@@ -1776,42 +1840,108 @@ export class BedroomScene extends Phaser.Scene {
   ): ReportModalSubmitOutcome {
     const manifest = this.sessionManager.getManifest();
     const objLabel = getReportableObjectLabel(submission.objectId);
-    const choiceLabel = getDeductionChoiceLabel(
-      submission.objectId,
-      submission.deductionId
-    );
+    const additionalList =
+      submission.additionalObjectIds ??
+      (submission.linkedObjectId !== undefined
+        ? [submission.linkedObjectId]
+        : []);
     const linkSuffix =
-      submission.linkedObjectId !== undefined
-        ? ` (+ ${getReportableObjectLabel(submission.linkedObjectId)})`
+      additionalList.length > 0
+        ? ` (+ ${additionalList.map(getReportableObjectLabel).join(', ')})`
         : '';
+    const reportText = (submission.reportText ?? '').trim();
+    const displayText =
+      reportText.length > 0
+        ? reportText
+        : getDeductionChoiceLabel(
+            submission.objectId,
+            submission.deductionId ?? ''
+          );
 
     // Practice mode: immediate validation feedback & resolution for experimentation
     if (manifest.mode === 'practice') {
-      const result = validateDeduction(
-        submission,
-        this.anomalyEngine,
-        DEFAULT_ANOMALY_REGISTRY
-      );
-      this.lastDeductionStatus = `${result.status}${result.matchedAnomalyId ? ` (${result.matchedAnomalyId})` : ''}`;
+      let validationStatus: DeductionValidationStatus;
+      let matchedAnomalyId: string | null;
+      let feedbackMessage: string;
+      let resolvedDeductionId = submission.deductionId ?? '';
+
+      if (reportText.length > 0) {
+        const snapshots = this.anomalyEngine.getSnapshots();
+        const evidence = buildEvidenceSnapshot(
+          snapshots,
+          DEFAULT_ANOMALY_REGISTRY
+        );
+        const hybrid = evaluateHybridReportSync({
+          objectId: submission.objectId,
+          ...(additionalList.length > 0
+            ? { additionalObjectIds: additionalList }
+            : {}),
+          text: reportText,
+          evidence,
+        });
+        matchedAnomalyId = hybrid.matchedAnomalyId;
+        resolvedDeductionId =
+          hybrid.canonicalDeductionId ?? resolvedDeductionId;
+        feedbackMessage = hybrid.groundedExplanation;
+
+        const alreadyResolved =
+          matchedAnomalyId !== null &&
+          snapshots.some(
+            (s) => s.id === matchedAnomalyId && s.lifecycle === 'resolved'
+          );
+        if (
+          alreadyResolved &&
+          (hybrid.outcome === 'full' || hybrid.outcome === 'partial_compound')
+        ) {
+          validationStatus = 'duplicate';
+          feedbackMessage =
+            'This anomaly has already been resolved in practice mode.';
+        } else if (hybrid.outcome === 'full') {
+          validationStatus =
+            matchedAnomalyId === 'A12' ? 'confirmed-compound' : 'correct';
+        } else if (hybrid.outcome === 'partial_compound') {
+          validationStatus = 'partial-compound';
+        } else if (hybrid.outcome === 'insufficient_evidence') {
+          validationStatus = 'insufficient-evidence';
+        } else {
+          validationStatus = 'incorrect';
+        }
+      } else {
+        const result = validateDeduction(
+          submission,
+          this.anomalyEngine,
+          DEFAULT_ANOMALY_REGISTRY
+        );
+        validationStatus = result.status;
+        matchedAnomalyId = result.matchedAnomalyId;
+        feedbackMessage = result.feedbackMessage;
+      }
+
+      this.lastDeductionStatus = `${validationStatus}${matchedAnomalyId ? ` (${matchedAnomalyId})` : ''}`;
 
       const isConfirmed =
-        result.status === 'correct' || result.status === 'confirmed-compound';
-      if (isConfirmed && result.matchedAnomalyId !== null) {
-        this.anomalyEngine.markResolved(result.matchedAnomalyId);
+        validationStatus === 'correct' ||
+        validationStatus === 'confirmed-compound';
+      if (isConfirmed && matchedAnomalyId !== null) {
+        this.anomalyEngine.markResolved(matchedAnomalyId);
       }
 
       this.investigationLog.addRecord({
         objectId: submission.objectId,
         objectLabel: `${objLabel}${linkSuffix}`,
-        actionPerformed: result.feedbackMessage,
-        stateSummary: result.status,
+        actionPerformed: displayText,
+        stateSummary: feedbackMessage,
         timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
         clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
         kind: isConfirmed ? 'discovery' : 'deduction',
         verified: isConfirmed,
         realityNumber: this.getCurrentRecordRealityNumber(),
         phaseLabel: this.getCurrentRecordPhaseLabel(),
-        deductionId: submission.deductionId,
+        deductionId: resolvedDeductionId,
+        ...(reportText.length > 0 ? { reportText } : {}),
+        ...(additionalList.length > 0
+          ? { additionalObjectIds: additionalList }
+          : {}),
         ...(submission.linkedObjectId !== undefined
           ? { linkedObjectId: submission.linkedObjectId }
           : {}),
@@ -1821,8 +1951,8 @@ export class BedroomScene extends Phaser.Scene {
       );
       this.eventBus.emit('deductionEvaluated', {
         targetObjectId: submission.objectId,
-        deductionId: submission.deductionId,
-        status: result.status,
+        deductionId: resolvedDeductionId,
+        status: validationStatus,
       });
       this.eventBus.emit('audioCue', {
         cue: 'report-logged',
@@ -1831,13 +1961,17 @@ export class BedroomScene extends Phaser.Scene {
 
       return {
         accepted: true,
-        feedbackMessage: result.feedbackMessage,
+        feedbackMessage,
         tone: isConfirmed
           ? 'success'
-          : result.status === 'partial-compound'
-            ? 'neutral'
+          : validationStatus === 'partial-compound'
+            ? 'warning'
             : 'error',
-        validation: result,
+        validation: {
+          status: validationStatus,
+          matchedAnomalyId,
+          feedbackMessage,
+        },
       };
     }
 
@@ -1857,9 +1991,13 @@ export class BedroomScene extends Phaser.Scene {
       this.investigationLog.updateDraftRecord(editingDraftId, {
         objectId: submission.objectId,
         objectLabel: `${objLabel}${linkSuffix}`,
-        actionPerformed: `Draft updated: ${choiceLabel}`,
+        actionPerformed: displayText,
         stateSummary: 'Saved draft',
-        deductionId: submission.deductionId,
+        deductionId: submission.deductionId ?? '',
+        ...(reportText.length > 0 ? { reportText } : {}),
+        ...(additionalList.length > 0
+          ? { additionalObjectIds: additionalList }
+          : {}),
         ...(submission.linkedObjectId !== undefined
           ? { linkedObjectId: submission.linkedObjectId }
           : {}),
@@ -1887,14 +2025,15 @@ export class BedroomScene extends Phaser.Scene {
     if (this.tutorialController.isActive()) {
       this.tutorialController.onDraftRecorded(
         submission.objectId,
-        submission.deductionId
+        submission.deductionId ?? '',
+        reportText
       );
     }
 
     this.investigationLog.addRecord({
       objectId: submission.objectId,
       objectLabel: `${objLabel}${linkSuffix}`,
-      actionPerformed: choiceLabel,
+      actionPerformed: displayText,
       stateSummary: 'Saved draft',
       timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
       clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
@@ -1903,7 +2042,11 @@ export class BedroomScene extends Phaser.Scene {
       realityNumber: this.getCurrentRecordRealityNumber(),
       phaseLabel: this.getCurrentRecordPhaseLabel(),
       draftId: add.draft.id,
-      deductionId: submission.deductionId,
+      deductionId: submission.deductionId ?? '',
+      ...(reportText.length > 0 ? { reportText } : {}),
+      ...(additionalList.length > 0
+        ? { additionalObjectIds: additionalList }
+        : {}),
       ...(submission.linkedObjectId !== undefined
         ? { linkedObjectId: submission.linkedObjectId }
         : {}),
@@ -1929,6 +2072,9 @@ export class BedroomScene extends Phaser.Scene {
     if (this.sessionManager.getState() === 'investigating') {
       this.sessionManager.openReview();
     }
+    if (this.input.keyboard !== null) {
+      this.input.keyboard.enabled = true;
+    }
     this.inputController?.resetMovement();
     this.virtualControls?.setSuppressed(true);
     this.interactionPrompt?.setSuppressed(true);
@@ -1942,19 +2088,24 @@ export class BedroomScene extends Phaser.Scene {
     const snap = this.sessionManager.getSnapshot();
     const cur = String(snap.currentRealityIndex + 1).padStart(2, '0');
     const tot = String(snap.totalRealities).padStart(2, '0');
-    const title =
-      snap.mode === 'tutorial'
+    const finalizingLocked = snap.state === 'finalizing_deductions';
+    const title = finalizingLocked
+      ? 'FINALISE YOUR DEDUCTIONS'
+      : snap.mode === 'tutorial'
         ? 'COMPLETE TUTORIAL'
         : snap.mode === 'practice'
           ? 'REVIEW PRACTICE SESSION'
-          : `SUBMIT REALITY ${cur} / ${tot}`;
+          : `FINALISE REALITY ${cur} / ${tot}`;
 
     this.submitRealityModal.open({
       title,
-      remainingSeconds: snap.realityRemainingSeconds,
+      remainingSeconds: finalizingLocked
+        ? snap.finalizingRemainingSeconds
+        : snap.realityRemainingSeconds,
       drafts: this.sessionManager.getDraftsForCurrentReality(),
       maxDrafts: snap.maxDeductionsPerReality,
       declaredStable: snap.declaredStable,
+      finalizingLocked,
     });
   }
 
@@ -1965,24 +2116,32 @@ export class BedroomScene extends Phaser.Scene {
     const snap = this.sessionManager.getSnapshot();
     const cur = String(snap.currentRealityIndex + 1).padStart(2, '0');
     const tot = String(snap.totalRealities).padStart(2, '0');
-    const title =
-      snap.mode === 'tutorial'
+    const finalizingLocked = snap.state === 'finalizing_deductions';
+    const title = finalizingLocked
+      ? 'FINALISE YOUR DEDUCTIONS'
+      : snap.mode === 'tutorial'
         ? 'COMPLETE TUTORIAL'
         : snap.mode === 'practice'
           ? 'REVIEW PRACTICE SESSION'
-          : `SUBMIT REALITY ${cur} / ${tot}`;
+          : `FINALISE REALITY ${cur} / ${tot}`;
 
     this.submitRealityModal.update({
       title,
-      remainingSeconds: snap.realityRemainingSeconds,
+      remainingSeconds: finalizingLocked
+        ? snap.finalizingRemainingSeconds
+        : snap.realityRemainingSeconds,
       drafts: this.sessionManager.getDraftsForCurrentReality(),
       maxDrafts: snap.maxDeductionsPerReality,
       declaredStable: snap.declaredStable,
+      finalizingLocked,
     });
   }
 
   private closeSubmitRealityModal(): void {
     if (this.submitRealityModal === null) return;
+    if (this.sessionManager.getState() === 'finalizing_deductions') {
+      return;
+    }
     this.submitRealityModal.close();
     if (this.sessionManager.getState() === 'reviewing_deductions') {
       this.sessionManager.closeReview();

@@ -14,7 +14,7 @@ import {
 } from './scenarios.ts';
 import type { RealityConfig, SessionManifest } from './sessionTypes.ts';
 
-export const RULES_VERSION_PHASE_4 = '0.4.0';
+export const RULES_VERSION_PHASE_4 = '0.4.1';
 
 /**
  * Validates a complete SessionManifest including timings, deduction caps,
@@ -141,19 +141,20 @@ const SCENARIO_STANDARD_R3: ScenarioManifest = {
 
 /**
  * Authored 3-reality local investigation:
- * 20s normal orientation -> three 90s realities escalating from physical/spatial
- * to experimental behavioural and compound causal anomalies.
+ * 40s normal orientation -> three 90s realities each followed by a 30s
+ * frozen deduction-finalisation phase.
  */
 export const SESSION_STANDARD_THREE: SessionManifest = {
   id: 'standard-three-realities',
   label: 'Standard Investigation (3 Realities)',
   description:
-    '20s normal orientation followed by three 90s shifting realities.',
+    '40s orientation followed by three 90s realities and 30s finalisation windows.',
   mode: 'standard',
   environmentId: 'bedroom-01',
   seed: 'local-standard-v4',
   rulesVersion: RULES_VERSION_PHASE_4,
-  orientationDurationSeconds: 20,
+  orientationDurationSeconds: 40,
+  finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.1,
   maxDeductionsPerReality: 3,
   timingEnabled: true,
@@ -228,12 +229,13 @@ export function createSeededMixedSession(
     id: `mixed-${seed}`,
     label: 'Seeded Unpredictable Investigation',
     description:
-      'Three 90s realities where a normal room may occur in any slot.',
+      '40s orientation and three 90s realities where a normal room may occur in any slot.',
     mode: 'standard',
     environmentId: 'bedroom-01',
     seed,
     rulesVersion: RULES_VERSION_PHASE_4,
-    orientationDurationSeconds: 20,
+    orientationDurationSeconds: 40,
+    finalizingDurationSeconds: 30,
     transitionDurationSeconds: 1.1,
     maxDeductionsPerReality: 3,
     timingEnabled: true,
@@ -254,7 +256,8 @@ export const SESSION_NORMAL_TEST: SessionManifest = {
   environmentId: 'bedroom-01',
   seed: 'local-normal-check',
   rulesVersion: RULES_VERSION_PHASE_4,
-  orientationDurationSeconds: 10,
+  orientationDurationSeconds: 40,
+  finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.0,
   maxDeductionsPerReality: 3,
   timingEnabled: true,
@@ -286,7 +289,8 @@ export const SESSION_COMPOUND_TEST: SessionManifest = {
   environmentId: 'bedroom-01',
   seed: 'local-compound-check',
   rulesVersion: RULES_VERSION_PHASE_4,
-  orientationDurationSeconds: 10,
+  orientationDurationSeconds: 40,
+  finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.0,
   maxDeductionsPerReality: 3,
   timingEnabled: true,

@@ -9,8 +9,14 @@
   "include": [
     "../src/client/**/*.test.ts",
     "../src/client/core/**/*.ts",
+    "../src/client/input/inputIsolation.ts",
     "../src/client/render/proceduralPrimitives.ts",
     "../src/client/render/roomObjectFactory.ts"
   ],
-  "exclude": []
+  "exclude": [],
+  "references": [
+    {
+      "path": "./tsconfig.shared.json"
+    }
+  ]
 }

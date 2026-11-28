@@ -27,6 +27,8 @@ export type ObservationRecord = {
     readonly sessionOrdinal: number;
     readonly deductionId?: string;
     readonly linkedObjectId?: string;
+    readonly reportText?: string;
+    readonly additionalObjectIds?: readonly string[];
   };
 };
 
@@ -45,6 +47,8 @@ export type AddObservationInput = {
   readonly draftId?: string;
   readonly deductionId?: string;
   readonly linkedObjectId?: string;
+  readonly reportText?: string;
+  readonly additionalObjectIds?: readonly string[];
 };
 
 const MAX_RECORDS = 120;
@@ -77,6 +81,12 @@ export class InvestigationLog {
         : {}),
       ...(input.linkedObjectId !== undefined
         ? { linkedObjectId: input.linkedObjectId }
+        : {}),
+      ...(input.reportText !== undefined
+        ? { reportText: input.reportText }
+        : {}),
+      ...(input.additionalObjectIds !== undefined
+        ? { additionalObjectIds: input.additionalObjectIds }
         : {}),
     };
 
@@ -131,8 +141,10 @@ export class InvestigationLog {
       readonly objectLabel: string;
       readonly actionPerformed: string;
       readonly stateSummary: string;
-      readonly deductionId: string;
+      readonly deductionId?: string;
       readonly linkedObjectId?: string;
+      readonly reportText?: string;
+      readonly additionalObjectIds?: readonly string[];
     }
   ): boolean {
     const idx = this.records.findIndex((r) => r.draftId === draftId);
@@ -148,9 +160,17 @@ export class InvestigationLog {
       stateSummary: patch.stateSummary,
       evidenceMeta: {
         sessionOrdinal: prev.evidenceMeta?.sessionOrdinal ?? this.sequence,
-        deductionId: patch.deductionId,
+        ...(patch.deductionId !== undefined
+          ? { deductionId: patch.deductionId }
+          : {}),
         ...(patch.linkedObjectId !== undefined
           ? { linkedObjectId: patch.linkedObjectId }
+          : {}),
+        ...(patch.reportText !== undefined
+          ? { reportText: patch.reportText }
+          : {}),
+        ...(patch.additionalObjectIds !== undefined
+          ? { additionalObjectIds: patch.additionalObjectIds }
           : {}),
       },
     };
@@ -184,7 +204,11 @@ export class InvestigationLog {
         return scoped;
       case 'notes':
         return scoped.filter(
-          (r) => r.kind === 'report' || r.kind === 'fictional'
+          (r) =>
+            r.kind === 'report' ||
+            r.kind === 'deduction' ||
+            r.kind === 'discovery' ||
+            r.kind === 'fictional'
         );
       case 'deductions':
         return scoped.filter(

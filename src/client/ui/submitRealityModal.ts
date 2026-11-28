@@ -46,6 +46,8 @@ export class SubmitRealityModal {
   private readonly panel: Phaser.GameObjects.Container;
   private readonly titleText: Phaser.GameObjects.Text;
   private readonly timerText: Phaser.GameObjects.Text;
+  private readonly closeTopBg: Phaser.GameObjects.Rectangle;
+  private readonly closeTopText: Phaser.GameObjects.Text;
   private readonly emptyText: Phaser.GameObjects.Text;
   private readonly draftRows: DraftRowView[] = [];
   private readonly stableBg: Phaser.GameObjects.Rectangle;
@@ -53,8 +55,12 @@ export class SubmitRealityModal {
   private readonly addBtnBg: Phaser.GameObjects.Rectangle;
   private readonly addBtnText: Phaser.GameObjects.Text;
   private readonly noteText: Phaser.GameObjects.Text;
+  private readonly confirmText: Phaser.GameObjects.Text;
+  private readonly backBg: Phaser.GameObjects.Rectangle;
+  private readonly backText: Phaser.GameObjects.Text;
 
   private openFlag = false;
+  private finalizingLocked = false;
   private currentDrafts: readonly DraftDeduction[] = [];
   private currentMaxDrafts = 3;
   private currentDeclaredStable = false;
@@ -68,7 +74,11 @@ export class SubmitRealityModal {
       .setOrigin(0, 0)
       .setDepth(depth)
       .setInteractive();
-    this.backdrop.on('pointerdown', () => callbacks.onClose());
+    this.backdrop.on('pointerdown', () => {
+      if (!this.finalizingLocked) {
+        callbacks.onClose();
+      }
+    });
 
     this.panel = scene.add.container(0, 0).setDepth(depth + 1);
     const panelBg = scene.add
@@ -78,7 +88,7 @@ export class SubmitRealityModal {
       .setInteractive();
 
     this.titleText = scene.add
-      .text(-156, -172, 'SUBMIT REALITY 01 / 03', {
+      .text(-156, -172, 'FINALISE DEDUCTIONS', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
@@ -95,24 +105,28 @@ export class SubmitRealityModal {
       })
       .setOrigin(1, 0.5);
 
-    const closeTopBg = scene.add
+    this.closeTopBg = scene.add
       .rectangle(150, -172, 28, 24, PALETTE.darkDetail, 0.75)
       .setOrigin(0.5, 0.5)
       .setInteractive({ useHandCursor: true });
-    const closeTopText = scene.add
+    this.closeTopText = scene.add
       .text(150, -172, '✕', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '13px',
         color: PALETTE.hudText,
       })
       .setOrigin(0.5, 0.5);
-    closeTopBg.on('pointerdown', () => callbacks.onClose());
+    this.closeTopBg.on('pointerdown', () => {
+      if (!this.finalizingLocked) {
+        callbacks.onClose();
+      }
+    });
 
     this.emptyText = scene.add
       .text(
         0,
         -64,
-        'No deductions recorded yet.\nAdd a deduction or declare stability below.',
+        'No deductions recorded yet.\nRecord an observation or declare the room stable below.',
         {
           fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
           fontSize: '11.5px',
@@ -127,8 +141,8 @@ export class SubmitRealityModal {
       panelBg,
       this.titleText,
       this.timerText,
-      closeTopBg,
-      closeTopText,
+      this.closeTopBg,
+      this.closeTopText,
       this.emptyText,
     ]);
 
@@ -225,7 +239,7 @@ export class SubmitRealityModal {
       .setStrokeStyle(1, PALETTE.hudBorder, 0.6)
       .setInteractive({ useHandCursor: true });
     this.stableText = scene.add
-      .text(0, 86, '☐  Reality appears stable.', {
+      .text(0, 86, '☐  Nothing seems out of place.', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '12px',
         color: PALETTE.hudText,
@@ -263,8 +277,8 @@ export class SubmitRealityModal {
       .setOrigin(0.5, 0.5)
       .setStrokeStyle(1, PALETTE.playerAccent, 0.95)
       .setInteractive({ useHandCursor: true });
-    const confirmText = scene.add
-      .text(-58, 162, 'Confirm Submission', {
+    this.confirmText = scene.add
+      .text(-58, 162, 'Submit & Continue', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '12px',
         fontStyle: 'bold',
@@ -276,19 +290,23 @@ export class SubmitRealityModal {
       callbacks.onConfirmSubmit();
     });
 
-    const backBg = scene.add
+    this.backBg = scene.add
       .rectangle(104, 162, 104, 36, PALETTE.darkDetail, 0.9)
       .setOrigin(0.5, 0.5)
       .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
       .setInteractive({ useHandCursor: true });
-    const backText = scene.add
+    this.backText = scene.add
       .text(104, 162, 'Keep Looking', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '11.5px',
         color: PALETTE.hudMuted,
       })
       .setOrigin(0.5, 0.5);
-    backBg.on('pointerdown', () => callbacks.onClose());
+    this.backBg.on('pointerdown', () => {
+      if (!this.finalizingLocked) {
+        callbacks.onClose();
+      }
+    });
 
     this.panel.add([
       this.addBtnBg,
@@ -297,9 +315,9 @@ export class SubmitRealityModal {
       this.stableText,
       this.noteText,
       confirmBg,
-      confirmText,
-      backBg,
-      backText,
+      this.confirmText,
+      this.backBg,
+      this.backText,
     ]);
 
     this.objects.push(this.backdrop, this.panel);
@@ -317,6 +335,7 @@ export class SubmitRealityModal {
     readonly drafts: readonly DraftDeduction[];
     readonly maxDrafts: number;
     readonly declaredStable: boolean;
+    readonly finalizingLocked?: boolean;
   }): void {
     this.openFlag = true;
     this.pendingClearConfirm = false;
@@ -331,11 +350,17 @@ export class SubmitRealityModal {
     readonly drafts: readonly DraftDeduction[];
     readonly maxDrafts: number;
     readonly declaredStable: boolean;
+    readonly finalizingLocked?: boolean;
   }): void {
+    this.finalizingLocked = params.finalizingLocked ?? false;
     this.titleText.setText(params.title);
     this.currentDrafts = params.drafts;
     this.currentMaxDrafts = params.maxDrafts;
     this.currentDeclaredStable = params.declaredStable;
+    this.closeTopBg.setVisible(!this.finalizingLocked);
+    this.closeTopText.setVisible(!this.finalizingLocked);
+    this.backBg.setVisible(!this.finalizingLocked);
+    this.backText.setVisible(!this.finalizingLocked);
     this.updateTimer(params.remainingSeconds);
     this.refreshState();
   }
@@ -399,15 +424,20 @@ export class SubmitRealityModal {
 
       row.draft = draft;
       const objLabel = getReportableObjectLabel(draft.objectId);
-      const choiceLabel = getDeductionChoiceLabel(
-        draft.objectId,
-        draft.deductionId
-      );
+      const relatedList =
+        draft.additionalObjectIds ??
+        (draft.linkedObjectId !== undefined ? [draft.linkedObjectId] : []);
       const linkSuffix =
-        draft.linkedObjectId !== undefined
-          ? ` (+ ${getReportableObjectLabel(draft.linkedObjectId)})`
+        relatedList.length > 0
+          ? ` (+ ${relatedList.map(getReportableObjectLabel).join(', ')})`
           : '';
-      row.labelText.setText(`${objLabel}${linkSuffix}: ${choiceLabel}`);
+      const rawNote =
+        draft.reportText.trim().length > 0
+          ? draft.reportText.trim()
+          : getDeductionChoiceLabel(draft.objectId, draft.deductionId);
+      const preview =
+        rawNote.length > 68 ? `${rawNote.slice(0, 65)}...` : rawNote;
+      row.labelText.setText(`${objLabel}${linkSuffix}: "${preview}"`);
       row.bg.setVisible(true);
       row.labelText.setVisible(true);
       row.editBg.setVisible(true);
@@ -430,34 +460,38 @@ export class SubmitRealityModal {
     if (this.currentDeclaredStable) {
       this.stableBg.setFillStyle(0x27352e, 0.96);
       this.stableBg.setStrokeStyle(1.5, 0x8fd694, 0.9);
-      this.stableText.setText('☑  Reality appears stable.');
+      this.stableText.setText('☑  Nothing seems out of place.');
       this.stableText.setColor('#8fd694');
       this.noteText.setText(
-        'Submitted as a normal reality with zero anomalies.'
+        'Submitted as a stable reality with zero anomalies.'
       );
       this.noteText.setColor('#8fd694');
     } else if (this.pendingClearConfirm) {
       this.stableBg.setFillStyle(0x3a2f26, 0.96);
       this.stableBg.setStrokeStyle(1.5, PALETTE.playerAccent, 0.95);
       this.stableText.setText(
-        'Tap again to confirm: Clear drafts & declare stable'
+        'Tap again to confirm: Clear drafts & mark stable'
       );
       this.stableText.setColor('#e6cfa0');
       this.noteText.setText(
-        'Stability claims and anomaly deductions are mutually exclusive.'
+        'Stability claims and anomaly deductions cannot be combined.'
       );
       this.noteText.setColor('#e6cfa0');
     } else {
       this.stableBg.setFillStyle(0x212730, 0.94);
       this.stableBg.setStrokeStyle(1, PALETTE.hudBorder, 0.6);
-      this.stableText.setText('☐  Reality appears stable.');
+      this.stableText.setText('☐  Nothing seems out of place.');
       this.stableText.setColor(PALETTE.hudText);
       this.noteText.setText(
-        this.currentDrafts.length > 0
-          ? 'Locking this reality saves your listed deductions for final evaluation.'
-          : 'Submitting with nothing selected leaves this reality unassessed.'
+        this.finalizingLocked
+          ? 'Exploration ended. Finalise your deductions before the countdown expires.'
+          : this.currentDrafts.length > 0
+            ? 'Locking this reality saves your observations for evaluation.'
+            : 'Submitting with nothing selected leaves this reality unassessed.'
       );
-      this.noteText.setColor(PALETTE.hudMuted);
+      this.noteText.setColor(
+        this.finalizingLocked ? '#e6cfa0' : PALETTE.hudMuted
+      );
     }
   }
 }

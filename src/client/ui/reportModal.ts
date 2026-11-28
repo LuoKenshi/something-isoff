@@ -1,13 +1,11 @@
 import * as Phaser from 'phaser';
 import {
-  PLAUSIBLE_DEDUCTIONS_BY_OBJECT,
   REPORTABLE_OBJECTS,
-  type DeductionChoice,
   type DeductionSubmission,
   type DeductionValidationResult,
 } from '../core/deduction.ts';
-import { computeRenderDepth } from '../core/depthSorting.ts';
-import { PALETTE } from '../core/palette.ts';
+import { MAX_REPORT_LENGTH } from '../core/naturalLanguageTypes.ts';
+import type { DraftDeduction } from '../core/sessionTypes.ts';
 
 export type ReportModalMode = 'draft' | 'immediate';
 
@@ -27,303 +25,215 @@ export type ReportModalCallbacks = {
   readonly onClose: () => void;
 };
 
-type ChoiceRow = {
-  readonly bg: Phaser.GameObjects.Rectangle;
-  readonly text: Phaser.GameObjects.Text;
-  choice: DeductionChoice | null;
-};
-
-const LINKABLE_OBJECTS: readonly {
-  readonly id: string;
-  readonly label: string;
-}[] = [
-  { id: 'lamp', label: 'Table Lamp' },
-  { id: 'wardrobe', label: 'Tall Wardrobe' },
-  { id: 'clock', label: 'Wall Clock' },
-];
+const RELATED_OBJECT_OPTIONS = REPORTABLE_OBJECTS.filter(
+  (item) => item.objectId !== 'room'
+);
 
 /**
- * Structured anomaly reporting & draft deduction modal.
- * Supports neutral draft saving/editing in standard investigations and immediate
- * validation feedback in explicit practice/developer modes.
+ * Natural-language anomaly reporting overlay built on native DOM controls over
+ * the Phaser canvas so mobile/desktop keyboards, paste, selection, and backspace
+ * work smoothly without triggering gameplay hotkeys or leaking behavior hints.
  */
 export class ReportModal {
   readonly objects: Phaser.GameObjects.GameObject[] = [];
 
-  private readonly backdrop: Phaser.GameObjects.Rectangle;
-  private readonly panel: Phaser.GameObjects.Container;
-  private readonly panelBg: Phaser.GameObjects.Rectangle;
-  private readonly titleText: Phaser.GameObjects.Text;
-  private readonly closeTopBg: Phaser.GameObjects.Rectangle;
-  private readonly closeTopText: Phaser.GameObjects.Text;
-
-  private readonly objPrevBg: Phaser.GameObjects.Rectangle;
-  private readonly objPrevText: Phaser.GameObjects.Text;
-  private readonly objLabelText: Phaser.GameObjects.Text;
-  private readonly objNextBg: Phaser.GameObjects.Rectangle;
-  private readonly objNextText: Phaser.GameObjects.Text;
-
-  private readonly choiceRows: ChoiceRow[] = [];
-
-  private readonly linkPrevBg: Phaser.GameObjects.Rectangle;
-  private readonly linkPrevText: Phaser.GameObjects.Text;
-  private readonly linkLabelText: Phaser.GameObjects.Text;
-  private readonly linkNextBg: Phaser.GameObjects.Rectangle;
-  private readonly linkNextText: Phaser.GameObjects.Text;
-
-  private readonly feedbackText: Phaser.GameObjects.Text;
-  private readonly submitBg: Phaser.GameObjects.Rectangle;
-  private readonly submitText: Phaser.GameObjects.Text;
-  private readonly reviewBtnBg: Phaser.GameObjects.Rectangle;
-  private readonly reviewBtnText: Phaser.GameObjects.Text;
-  private readonly closeBottomBg: Phaser.GameObjects.Rectangle;
-  private readonly closeBottomText: Phaser.GameObjects.Text;
+  private readonly callbacks: ReportModalCallbacks;
+  private readonly backdropEl: HTMLDivElement;
+  private readonly panelEl: HTMLDivElement;
+  private readonly titleEl: HTMLHeadingElement;
+  private readonly objectSelectEl: HTMLSelectElement;
+  private readonly chipsContainerEl: HTMLDivElement;
+  private readonly chipButtons = new Map<string, HTMLButtonElement>();
+  private readonly textareaEl: HTMLTextAreaElement;
+  private readonly charCountEl: HTMLSpanElement;
+  private readonly feedbackEl: HTMLDivElement;
+  private readonly reviewBtnEl: HTMLButtonElement;
+  private readonly submitBtnEl: HTMLButtonElement;
 
   private openFlag = false;
   private mode: ReportModalMode = 'draft';
   private editingDraftId: string | null = null;
-  private objectIndex = 0;
-  private selectedChoiceIndex = 0;
-  private linkIndex = 0;
+  private selectedAdditional = new Set<string>();
+  private readonly onVisualViewportResize: () => void;
 
-  constructor(scene: Phaser.Scene, callbacks: ReportModalCallbacks) {
-    const depth = computeRenderDepth('hud', 0, 86);
+  constructor(_scene: Phaser.Scene, callbacks: ReportModalCallbacks) {
+    this.callbacks = callbacks;
 
-    this.backdrop = scene.add
-      .rectangle(0, 0, scene.scale.width, scene.scale.height, 0x101318, 0.48)
-      .setOrigin(0, 0)
-      .setDepth(depth)
-      .setInteractive();
-    this.backdrop.on('pointerdown', () => callbacks.onClose());
+    const mountRoot = document.getElementById('app') ?? document.body;
 
-    this.panel = scene.add.container(0, 0).setDepth(depth + 1);
-    this.panelBg = scene.add
-      .rectangle(0, 0, 340, 384, PALETTE.hudPanel, 0.97)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.85)
-      .setInteractive();
-
-    this.titleText = scene.add
-      .text(-152, -170, 'RECORD DEDUCTION', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: PALETTE.hudText,
-      })
-      .setOrigin(0, 0.5);
-
-    this.closeTopBg = scene.add
-      .rectangle(148, -170, 30, 26, PALETTE.darkDetail, 0.7)
-      .setOrigin(0.5, 0.5)
-      .setInteractive({ useHandCursor: true });
-    this.closeTopText = scene.add
-      .text(148, -170, '✕', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '13px',
-        color: PALETTE.hudText,
-      })
-      .setOrigin(0.5, 0.5);
-    this.closeTopBg.on('pointerdown', () => callbacks.onClose());
-
-    // Object selector row
-    this.objPrevBg = scene.add
-      .rectangle(-136, -132, 34, 28, PALETTE.darkDetail, 0.85)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
-      .setInteractive({ useHandCursor: true });
-    this.objPrevText = scene.add
-      .text(-136, -132, '◀', { fontSize: '11px', color: PALETTE.hudText })
-      .setOrigin(0.5, 0.5);
-    this.objPrevBg.on('pointerdown', () => this.cycleObject(-1));
-
-    this.objLabelText = scene.add
-      .text(0, -132, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#e6cfa0',
-      })
-      .setOrigin(0.5, 0.5);
-
-    this.objNextBg = scene.add
-      .rectangle(136, -132, 34, 28, PALETTE.darkDetail, 0.85)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
-      .setInteractive({ useHandCursor: true });
-    this.objNextText = scene.add
-      .text(136, -132, '▶', { fontSize: '11px', color: PALETTE.hudText })
-      .setOrigin(0.5, 0.5);
-    this.objNextBg.on('pointerdown', () => this.cycleObject(1));
-
-    this.panel.add([
-      this.panelBg,
-      this.titleText,
-      this.closeTopBg,
-      this.closeTopText,
-      this.objPrevBg,
-      this.objPrevText,
-      this.objLabelText,
-      this.objNextBg,
-      this.objNextText,
-    ]);
-
-    for (let i = 0; i < 3; i += 1) {
-      const y = -70 + i * 52;
-      const bg = scene.add
-        .rectangle(0, y, 306, 44, 0x262b33, 0.92)
-        .setOrigin(0.5, 0.5)
-        .setStrokeStyle(1, PALETTE.hudBorder, 0.55)
-        .setInteractive({ useHandCursor: true });
-      const text = scene.add
-        .text(-144, y, '', {
-          fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-          fontSize: '11px',
-          color: PALETTE.hudText,
-          wordWrap: { width: 286 },
-          lineSpacing: 2,
-        })
-        .setOrigin(0, 0.5);
-
-      const row: ChoiceRow = { bg, text, choice: null };
-      bg.on('pointerdown', () => {
-        if (row.choice !== null) {
-          this.selectedChoiceIndex = i;
-          this.feedbackText.setText('');
-          this.refreshView();
-        }
-      });
-
-      this.choiceRows.push(row);
-      this.panel.add([bg, text]);
-    }
-
-    const linkY = 74;
-    this.linkPrevBg = scene.add
-      .rectangle(-136, linkY, 34, 26, PALETTE.darkDetail, 0.85)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
-      .setInteractive({ useHandCursor: true });
-    this.linkPrevText = scene.add
-      .text(-136, linkY, '◀', { fontSize: '10px', color: PALETTE.hudText })
-      .setOrigin(0.5, 0.5);
-    this.linkPrevBg.on('pointerdown', () => this.cycleLinked(-1));
-
-    this.linkLabelText = scene.add
-      .text(0, linkY, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '11px',
-        color: PALETTE.hudMuted,
-      })
-      .setOrigin(0.5, 0.5);
-
-    this.linkNextBg = scene.add
-      .rectangle(136, linkY, 34, 26, PALETTE.darkDetail, 0.85)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
-      .setInteractive({ useHandCursor: true });
-    this.linkNextText = scene.add
-      .text(136, linkY, '▶', { fontSize: '10px', color: PALETTE.hudText })
-      .setOrigin(0.5, 0.5);
-    this.linkNextBg.on('pointerdown', () => this.cycleLinked(1));
-
-    this.feedbackText = scene.add
-      .text(0, 108, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '11px',
-        color: '#e6cfa0',
-        wordWrap: { width: 304 },
-        align: 'center',
-      })
-      .setOrigin(0.5, 0.5);
-
-    this.submitBg = scene.add
-      .rectangle(-90, 154, 128, 34, 0x2c323a, 0.95)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.playerAccent, 0.9)
-      .setInteractive({ useHandCursor: true });
-    this.submitText = scene.add
-      .text(-90, 154, 'Save Draft', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '11.5px',
-        fontStyle: 'bold',
-        color: '#e6cfa0',
-      })
-      .setOrigin(0.5, 0.5);
-
-    this.submitBg.on('pointerdown', () => {
-      const obj = REPORTABLE_OBJECTS[this.objectIndex];
-      const choice = this.choiceRows[this.selectedChoiceIndex]?.choice;
-      if (obj === undefined || choice === undefined || choice === null) return;
-
-      const linked = choice.supportsLinkedObject
-        ? LINKABLE_OBJECTS[this.linkIndex]?.id
-        : undefined;
-
-      const outcome = callbacks.onSubmit(
-        {
-          objectId: obj.objectId,
-          deductionId: choice.id,
-          ...(linked !== undefined ? { linkedObjectId: linked } : {}),
-        },
-        this.editingDraftId
-      );
-
-      this.feedbackText.setText(outcome.feedbackMessage);
-      if (outcome.tone === 'success') {
-        this.feedbackText.setColor('#8fd694');
-      } else if (outcome.tone === 'error') {
-        this.feedbackText.setColor('#e8998d');
-      } else {
-        this.feedbackText.setColor('#e6cfa0');
+    this.backdropEl = document.createElement('div');
+    this.backdropEl.className = 'nl-report-backdrop';
+    this.backdropEl.hidden = true;
+    this.backdropEl.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+      if (ev.target === this.backdropEl) {
+        this.callbacks.onClose();
       }
     });
 
-    this.reviewBtnBg = scene.add
-      .rectangle(28, 154, 96, 34, 0x252b34, 0.92)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.7)
-      .setInteractive({ useHandCursor: true });
-    this.reviewBtnText = scene.add
-      .text(28, 154, 'Submit Reality', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '10.5px',
-        color: PALETTE.hudText,
-      })
-      .setOrigin(0.5, 0.5);
-    this.reviewBtnBg.on('pointerdown', () => callbacks.onOpenReview?.());
+    this.panelEl = document.createElement('div');
+    this.panelEl.className = 'nl-report-panel';
+    this.panelEl.setAttribute('role', 'dialog');
+    this.panelEl.setAttribute('aria-modal', 'true');
+    this.panelEl.setAttribute('aria-label', 'Report Observation');
 
-    this.closeBottomBg = scene.add
-      .rectangle(118, 154, 72, 34, PALETTE.darkDetail, 0.85)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.7)
-      .setInteractive({ useHandCursor: true });
-    this.closeBottomText = scene.add
-      .text(118, 154, 'Close', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '11.5px',
-        color: PALETTE.hudMuted,
-      })
-      .setOrigin(0.5, 0.5);
-    this.closeBottomBg.on('pointerdown', () => callbacks.onClose());
+    const headerEl = document.createElement('div');
+    headerEl.className = 'nl-report-header';
 
-    this.panel.add([
-      this.linkPrevBg,
-      this.linkPrevText,
-      this.linkLabelText,
-      this.linkNextBg,
-      this.linkNextText,
-      this.feedbackText,
-      this.submitBg,
-      this.submitText,
-      this.reviewBtnBg,
-      this.reviewBtnText,
-      this.closeBottomBg,
-      this.closeBottomText,
-    ]);
+    this.titleEl = document.createElement('h2');
+    this.titleEl.className = 'nl-report-title';
+    this.titleEl.textContent = 'Report Observation';
 
-    this.objects.push(this.backdrop, this.panel);
-    this.setVisible(false);
-    this.layout(scene.scale.width, scene.scale.height);
+    const closeTopBtn = document.createElement('button');
+    closeTopBtn.type = 'button';
+    closeTopBtn.className = 'nl-icon-btn';
+    closeTopBtn.textContent = '✕';
+    closeTopBtn.setAttribute('aria-label', 'Close report modal');
+    closeTopBtn.addEventListener('click', () => this.callbacks.onClose());
+
+    headerEl.append(this.titleEl, closeTopBtn);
+
+    const objectLabel = document.createElement('label');
+    objectLabel.className = 'nl-field-label';
+    objectLabel.textContent = 'PRIMARY SUBJECT';
+
+    this.objectSelectEl = document.createElement('select');
+    this.objectSelectEl.className = 'nl-select';
+    for (const optionDef of REPORTABLE_OBJECTS) {
+      const opt = document.createElement('option');
+      opt.value = optionDef.objectId;
+      opt.textContent = optionDef.label;
+      this.objectSelectEl.appendChild(opt);
+    }
+    this.objectSelectEl.addEventListener('change', () => {
+      // Avoid duplicating primary selection inside optional related chips
+      this.selectedAdditional.delete(this.objectSelectEl.value);
+      this.syncChipStates();
+    });
+    objectLabel.appendChild(this.objectSelectEl);
+
+    const relatedWrapper = document.createElement('div');
+    relatedWrapper.className = 'nl-field-label';
+    const relatedCaption = document.createElement('span');
+    relatedCaption.textContent = 'RELATED OBJECTS (OPTIONAL)';
+    this.chipsContainerEl = document.createElement('div');
+    this.chipsContainerEl.className = 'nl-chips';
+
+    for (const item of RELATED_OBJECT_OPTIONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nl-chip';
+      btn.textContent = item.label.replace(
+        /^Wall |^Tall |^Bedroom |^Table |^Desk /,
+        ''
+      );
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', () => {
+        if (this.objectSelectEl.value === item.objectId) {
+          return;
+        }
+        if (this.selectedAdditional.has(item.objectId)) {
+          this.selectedAdditional.delete(item.objectId);
+        } else {
+          this.selectedAdditional.add(item.objectId);
+        }
+        this.syncChipStates();
+      });
+      this.chipButtons.set(item.objectId, btn);
+      this.chipsContainerEl.appendChild(btn);
+    }
+    relatedWrapper.append(relatedCaption, this.chipsContainerEl);
+
+    const textLabel = document.createElement('label');
+    textLabel.className = 'nl-field-label';
+    textLabel.textContent = 'OBSERVATION';
+
+    this.textareaEl = document.createElement('textarea');
+    this.textareaEl.className = 'nl-textarea';
+    this.textareaEl.maxLength = MAX_REPORT_LENGTH;
+    this.textareaEl.rows = 4;
+    this.textareaEl.placeholder = 'Describe what you observed...';
+    this.textareaEl.setAttribute('autocomplete', 'off');
+    this.textareaEl.setAttribute('spellcheck', 'true');
+    this.textareaEl.addEventListener('input', () => this.updateCharCounter());
+    this.textareaEl.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        this.callbacks.onClose();
+        return;
+      }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        this.submitCurrent();
+      }
+    });
+    textLabel.appendChild(this.textareaEl);
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'nl-meta-row';
+    const noteHint = document.createElement('span');
+    noteHint.textContent = 'Keep notes factual and specific.';
+    this.charCountEl = document.createElement('span');
+    this.charCountEl.textContent = `0 / ${MAX_REPORT_LENGTH}`;
+    metaRow.append(noteHint, this.charCountEl);
+
+    this.feedbackEl = document.createElement('div');
+    this.feedbackEl.className = 'nl-feedback';
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'nl-actions';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'nl-btn';
+    cancelBtn.textContent = 'Close';
+    cancelBtn.addEventListener('click', () => this.callbacks.onClose());
+
+    this.reviewBtnEl = document.createElement('button');
+    this.reviewBtnEl.type = 'button';
+    this.reviewBtnEl.className = 'nl-btn';
+    this.reviewBtnEl.textContent = 'Review All';
+    this.reviewBtnEl.addEventListener('click', () => {
+      this.callbacks.onOpenReview?.();
+    });
+
+    this.submitBtnEl = document.createElement('button');
+    this.submitBtnEl.type = 'button';
+    this.submitBtnEl.className = 'nl-btn nl-btn-primary';
+    this.submitBtnEl.textContent = 'Save Deduction';
+    this.submitBtnEl.addEventListener('click', () => this.submitCurrent());
+
+    actionsEl.append(cancelBtn, this.reviewBtnEl, this.submitBtnEl);
+
+    this.panelEl.append(
+      headerEl,
+      objectLabel,
+      relatedWrapper,
+      textLabel,
+      metaRow,
+      this.feedbackEl,
+      actionsEl
+    );
+
+    this.panelEl.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        this.callbacks.onClose();
+      }
+    });
+
+    this.backdropEl.appendChild(this.panelEl);
+    mountRoot.appendChild(this.backdropEl);
+
+    this.onVisualViewportResize = () => this.updateViewportConstraints();
+    if (typeof window !== 'undefined' && window.visualViewport !== null) {
+      window.visualViewport.addEventListener(
+        'resize',
+        this.onVisualViewportResize
+      );
+    }
   }
 
   isOpen(): boolean {
@@ -331,161 +241,157 @@ export class ReportModal {
   }
 
   open(options?: {
-    readonly initialObjectId?: string;
     readonly mode?: ReportModalMode;
-    readonly editingDraft?: {
-      readonly id: string;
-      readonly objectId: string;
-      readonly deductionId: string;
-      readonly linkedObjectId?: string;
-    };
+    readonly initialObjectId?: string;
+    readonly editingDraft?: DraftDeduction;
   }): void {
     this.openFlag = true;
     this.mode = options?.mode ?? 'draft';
     this.editingDraftId = options?.editingDraft?.id ?? null;
-    this.selectedChoiceIndex = 0;
-    this.linkIndex = 0;
-    this.feedbackText.setText('');
 
-    const targetObjId =
-      options?.editingDraft?.objectId ?? options?.initialObjectId;
-    if (targetObjId !== undefined) {
-      const idx = REPORTABLE_OBJECTS.findIndex(
-        (o) => o.objectId === targetObjId
-      );
-      if (idx >= 0) {
-        this.objectIndex = idx;
+    const initialObj =
+      options?.editingDraft?.objectId ??
+      options?.initialObjectId ??
+      REPORTABLE_OBJECTS[0]?.objectId ??
+      'mirror';
+
+    const validPrimary = REPORTABLE_OBJECTS.some(
+      (item) => item.objectId === initialObj
+    )
+      ? initialObj
+      : (REPORTABLE_OBJECTS[0]?.objectId ?? 'mirror');
+    this.objectSelectEl.value = validPrimary;
+
+    this.selectedAdditional.clear();
+    for (const id of options?.editingDraft?.additionalObjectIds ?? []) {
+      if (id !== validPrimary) {
+        this.selectedAdditional.add(id);
       }
     }
+    if (
+      options?.editingDraft?.linkedObjectId !== undefined &&
+      options.editingDraft.linkedObjectId !== validPrimary
+    ) {
+      this.selectedAdditional.add(options.editingDraft.linkedObjectId);
+    }
 
-    if (options?.editingDraft !== undefined) {
-      const choices = PLAUSIBLE_DEDUCTIONS_BY_OBJECT[targetObjId ?? ''] ?? [];
-      const cIdx = choices.findIndex(
-        (c) => c.id === options.editingDraft?.deductionId
-      );
-      if (cIdx >= 0) {
-        this.selectedChoiceIndex = cIdx;
-      }
-      if (options.editingDraft.linkedObjectId !== undefined) {
-        const lIdx = LINKABLE_OBJECTS.findIndex(
-          (l) => l.id === options.editingDraft?.linkedObjectId
-        );
-        if (lIdx >= 0) {
-          this.linkIndex = lIdx;
+    this.textareaEl.value = options?.editingDraft?.reportText ?? '';
+    this.updateCharCounter();
+    this.syncChipStates();
+
+    this.titleEl.textContent =
+      this.editingDraftId !== null
+        ? 'Edit Deduction'
+        : this.mode === 'immediate'
+          ? 'Practice Report'
+          : 'Report Observation';
+
+    this.submitBtnEl.textContent =
+      this.mode === 'immediate'
+        ? 'Evaluate'
+        : this.editingDraftId !== null
+          ? 'Update Draft'
+          : 'Save Deduction';
+
+    this.reviewBtnEl.hidden = this.mode !== 'draft';
+    this.setFeedback('', 'neutral');
+
+    this.backdropEl.hidden = false;
+    this.updateViewportConstraints();
+
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        if (this.openFlag) {
+          this.textareaEl.focus();
         }
-      }
+      });
     }
-
-    this.titleText.setText(
-      this.editingDraftId !== null
-        ? 'EDIT DEDUCTION'
-        : this.mode === 'immediate'
-          ? 'REPORT ANOMALY'
-          : 'RECORD DEDUCTION'
-    );
-    this.submitText.setText(
-      this.editingDraftId !== null
-        ? 'Update Draft'
-        : this.mode === 'immediate'
-          ? 'Submit Deduction'
-          : 'Save Deduction'
-    );
-
-    const showReview = this.mode === 'draft';
-    this.reviewBtnBg.setVisible(showReview);
-    this.reviewBtnText.setVisible(showReview);
-
-    this.setVisible(true);
-    this.refreshView();
   }
 
   close(): void {
+    if (!this.openFlag && this.backdropEl.hidden) {
+      return;
+    }
     this.openFlag = false;
-    this.editingDraftId = null;
-    this.setVisible(false);
+    this.textareaEl.blur();
+    this.backdropEl.hidden = true;
   }
 
-  layout(viewportWidth: number, viewportHeight: number): void {
-    this.backdrop.setSize(viewportWidth, viewportHeight);
-    const scale = Math.min(
-      1,
-      (viewportWidth - 20) / 340,
-      (viewportHeight - 20) / 384
-    );
-    this.panel.setPosition(viewportWidth / 2, viewportHeight / 2);
-    this.panel.setScale(scale);
+  layout(_viewportWidth: number, _viewportHeight: number): void {
+    if (!this.openFlag) return;
+    this.updateViewportConstraints();
   }
 
   destroy(): void {
-    this.backdrop.destroy();
-    this.panel.destroy();
-  }
-
-  private cycleObject(delta: number): void {
-    const len = REPORTABLE_OBJECTS.length;
-    this.objectIndex = (this.objectIndex + delta + len) % len;
-    this.selectedChoiceIndex = 0;
-    this.feedbackText.setText('');
-    this.refreshView();
-  }
-
-  private cycleLinked(delta: number): void {
-    const len = LINKABLE_OBJECTS.length;
-    this.linkIndex = (this.linkIndex + delta + len) % len;
-    this.feedbackText.setText('');
-    this.refreshView();
-  }
-
-  private refreshView(): void {
-    const obj = REPORTABLE_OBJECTS[this.objectIndex] ?? REPORTABLE_OBJECTS[0];
-    if (obj === undefined) return;
-
-    this.objLabelText.setText(obj.label);
-    const choices = PLAUSIBLE_DEDUCTIONS_BY_OBJECT[obj.objectId] ?? [];
-
-    for (let i = 0; i < this.choiceRows.length; i += 1) {
-      const row = this.choiceRows[i];
-      const choice = choices[i];
-      if (row === undefined) continue;
-
-      if (choice === undefined) {
-        row.choice = null;
-        row.bg.setVisible(false);
-        row.text.setVisible(false);
-        continue;
-      }
-
-      row.choice = choice;
-      const isSelected = i === this.selectedChoiceIndex;
-      row.bg.setVisible(true);
-      row.text.setVisible(true);
-      row.text.setText(choice.label);
-      row.bg.setFillStyle(isSelected ? 0x2f3742 : 0x242931, 0.96);
-      row.bg.setStrokeStyle(
-        isSelected ? 1.5 : 1,
-        isSelected ? PALETTE.playerAccent : PALETTE.hudBorder,
-        isSelected ? 0.95 : 0.45
+    if (typeof window !== 'undefined' && window.visualViewport !== null) {
+      window.visualViewport.removeEventListener(
+        'resize',
+        this.onVisualViewportResize
       );
     }
+    this.backdropEl.remove();
+  }
 
-    const activeChoice = choices[this.selectedChoiceIndex];
-    const showLink = Boolean(activeChoice?.supportsLinkedObject);
-    this.linkPrevBg.setVisible(showLink);
-    this.linkPrevText.setVisible(showLink);
-    this.linkLabelText.setVisible(showLink);
-    this.linkNextBg.setVisible(showLink);
-    this.linkNextText.setVisible(showLink);
+  private submitCurrent(): void {
+    const rawText = this.textareaEl.value.trim();
+    if (rawText.length === 0) {
+      this.setFeedback(
+        'Please describe what you observed before saving.',
+        'warning'
+      );
+      this.textareaEl.focus();
+      return;
+    }
 
-    if (showLink) {
-      const linked = LINKABLE_OBJECTS[this.linkIndex] ?? LINKABLE_OBJECTS[0];
-      this.linkLabelText.setText(
-        `Connected Object: ${linked?.label ?? 'None'}`
+    const additionalObjectIds = [...this.selectedAdditional];
+    const submission: DeductionSubmission = {
+      objectId: this.objectSelectEl.value,
+      reportText: rawText,
+      deductionId: '',
+      ...(additionalObjectIds.length > 0 ? { additionalObjectIds } : {}),
+    };
+
+    const outcome = this.callbacks.onSubmit(submission, this.editingDraftId);
+    this.setFeedback(outcome.feedbackMessage, outcome.tone ?? 'neutral');
+
+    if (this.mode === 'draft' && outcome.accepted) {
+      this.callbacks.onClose();
+    }
+  }
+
+  private syncChipStates(): void {
+    const primaryId = this.objectSelectEl.value;
+    for (const [objectId, btn] of this.chipButtons.entries()) {
+      const isPrimary = objectId === primaryId;
+      btn.disabled = isPrimary;
+      btn.style.opacity = isPrimary ? '0.4' : '1';
+      btn.setAttribute(
+        'aria-pressed',
+        !isPrimary && this.selectedAdditional.has(objectId) ? 'true' : 'false'
       );
     }
   }
 
-  private setVisible(visible: boolean): void {
-    this.backdrop.setVisible(visible);
-    this.panel.setVisible(visible);
+  private updateCharCounter(): void {
+    this.charCountEl.textContent = `${this.textareaEl.value.length} / ${MAX_REPORT_LENGTH}`;
+  }
+
+  private setFeedback(
+    message: string,
+    tone: 'neutral' | 'success' | 'warning' | 'error'
+  ): void {
+    this.feedbackEl.textContent = message;
+    this.feedbackEl.dataset['tone'] = tone;
+  }
+
+  private updateViewportConstraints(): void {
+    if (typeof window === 'undefined') return;
+    const vv = window.visualViewport;
+    if (vv !== null) {
+      const maxH = Math.max(220, Math.floor(vv.height - 20));
+      this.panelEl.style.maxHeight = `${maxH}px`;
+    } else {
+      this.panelEl.style.maxHeight = 'calc(100dvh - 24px)';
+    }
   }
 }

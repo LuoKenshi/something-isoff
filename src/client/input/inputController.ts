@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import type { MovementInputState } from '../core/movement.ts';
 import type { VirtualControlsOverlay } from './virtualJoystick.ts';
+import { isTextInputFocused } from './inputIsolation.ts';
 
 type DirectionKeySet = {
   readonly up: Phaser.Input.Keyboard.Key[];
@@ -90,6 +91,17 @@ export class PlayerInputController {
   }
 
   readMovementInput(): MovementInputState {
+    if (isTextInputFocused()) {
+      return {
+        left: false,
+        right: false,
+        up: false,
+        down: false,
+        analogX: 0,
+        analogY: 0,
+      };
+    }
+
     const anyDown = (
       list: readonly Phaser.Input.Keyboard.Key[] | undefined
     ): boolean => list !== undefined && list.some((key) => key.isDown);
@@ -107,19 +119,19 @@ export class PlayerInputController {
   }
 
   consumeInteractPressed(): boolean {
-    if (this.actionKeys === null) return false;
+    if (this.actionKeys === null || isTextInputFocused()) return false;
     return this.actionKeys.interact.some((k) =>
       Phaser.Input.Keyboard.JustDown(k)
     );
   }
 
   consumeReportPressed(): boolean {
-    if (this.actionKeys === null) return false;
+    if (this.actionKeys === null || isTextInputFocused()) return false;
     return Phaser.Input.Keyboard.JustDown(this.actionKeys.report);
   }
 
   consumeReadNotePressed(): boolean {
-    if (this.actionKeys === null) return false;
+    if (this.actionKeys === null || isTextInputFocused()) return false;
     return Phaser.Input.Keyboard.JustDown(this.actionKeys.readNote);
   }
 
@@ -129,7 +141,7 @@ export class PlayerInputController {
   }
 
   consumeNotebookPressed(): boolean {
-    if (this.actionKeys === null) return false;
+    if (this.actionKeys === null || isTextInputFocused()) return false;
     return Phaser.Input.Keyboard.JustDown(this.actionKeys.notebook);
   }
 

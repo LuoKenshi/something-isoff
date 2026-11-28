@@ -1,3 +1,4 @@
+import { computeProvisionalMetrics } from '../../shared/scoring.ts';
 import type { AnomalyEngine } from './anomalyEngine.ts';
 import {
   AnomalyRegistry,
@@ -7,6 +8,11 @@ import type {
   AnomalyRuntimeSnapshot,
   ScenarioManifest,
 } from './anomalyTypes.ts';
+import {
+  evaluateHybridReportSync,
+  type HybridDeductionEvaluation,
+  type RealityEvidenceSnapshot,
+} from './hybridDeductionEvaluator.ts';
 import type {
   DraftDeduction,
   LockedDeductionOutcome,
@@ -30,7 +36,9 @@ export type ReportableObjectOption = {
 
 export type DeductionSubmission = {
   readonly objectId: string;
-  readonly deductionId: string;
+  readonly deductionId?: string;
+  readonly reportText?: string;
+  readonly additionalObjectIds?: readonly string[];
   readonly linkedObjectId?: string;
 };
 
@@ -60,6 +68,7 @@ export const REPORTABLE_OBJECTS: readonly ReportableObjectOption[] = [
   { objectId: 'desk', label: 'Desk & Items' },
   { objectId: 'chair', label: 'Desk Chair' },
   { objectId: 'notebook', label: 'Investigation Log' },
+  { objectId: 'room', label: 'Multiple / Entire Room' },
 ];
 
 /**
@@ -403,16 +412,91 @@ export type EvaluateRealityInput = {
   readonly registry?: AnomalyRegistry;
 };
 
+export function buildEvidenceSnapshot(
+  snapshots: readonly AnomalyRuntimeSnapshot[],
+  registry: AnomalyRegistry = DEFAULT_ANOMALY_REGISTRY
+): RealityEvidenceSnapshot {
+  return {
+    isAnomalousReality: snapshots.length > 0,
+    activeAnomalies: snapshots.map((snap) => {
+      const def = registry.get(snap.id);
+      return {
+        anomalyId: snap.id,
+        deductionId: def?.acceptableDeductionId ?? `${snap.id}:unknown`,
+        observable: snap.symptomVisible || snap.lifecycle === 'resolved',
+        ...(def !== undefined ? { linkedObjectIds: def.targetObjectIds } : {}),
+      };
+    }),
+  };
+}
+
+function mapHybridOutcomeToValidation(
+  hybrid: HybridDeductionEvaluation,
+  resolvedIds: ReadonlySet<string>,
+  snapshots: readonly AnomalyRuntimeSnapshot[]
+): DeductionValidationResult {
+  const matchedId = hybrid.matchedAnomalyId;
+  const matchedSnap =
+    matchedId !== null ? snapshots.find((s) => s.id === matchedId) : undefined;
+  const alreadyResolved =
+    matchedId !== null &&
+    (resolvedIds.has(matchedId) || matchedSnap?.lifecycle === 'resolved');
+
+  if (
+    alreadyResolved &&
+    (hybrid.outcome === 'full' || hybrid.outcome === 'partial_compound')
+  ) {
+    return {
+      status: 'duplicate',
+      matchedAnomalyId: matchedId,
+      feedbackMessage:
+        'You already submitted a deduction covering this anomaly.',
+    };
+  }
+
+  switch (hybrid.outcome) {
+    case 'full':
+      return {
+        status: matchedId === 'A12' ? 'confirmed-compound' : 'correct',
+        matchedAnomalyId: matchedId,
+        feedbackMessage: hybrid.groundedExplanation,
+      };
+    case 'partial_compound':
+      return {
+        status: 'partial-compound',
+        matchedAnomalyId: matchedId,
+        feedbackMessage: hybrid.groundedExplanation,
+      };
+    case 'insufficient_evidence':
+      return {
+        status: 'insufficient-evidence',
+        matchedAnomalyId: matchedId,
+        feedbackMessage: hybrid.groundedExplanation,
+      };
+    case 'too_vague':
+    case 'contradicted':
+    case 'incorrect':
+      return {
+        status: 'incorrect',
+        matchedAnomalyId: null,
+        feedbackMessage: hybrid.groundedExplanation,
+      };
+  }
+}
+
 /**
- * Locks and evaluates a completed reality against its captured evidence snapshot.
- * Ensures compound anomalies are never credited twice and unsubmitted/empty timeouts
- * never count as a stable declaration.
+ * Evaluates a locked reality submission (both natural-language reports and
+ * legacy canonical deduction selections) against its captured evidence snapshot.
  */
 export function evaluateRealitySubmission(
   input: EvaluateRealityInput
 ): RealityEvaluationResult {
   const registry = input.registry ?? DEFAULT_ANOMALY_REGISTRY;
   const wasActuallyStable = input.anomalySnapshots.length === 0;
+  const evidenceSnapshot = buildEvidenceSnapshot(
+    input.anomalySnapshots,
+    registry
+  );
 
   if (input.declaredStable) {
     const stableOutcome: StableDeclarationOutcome = wasActuallyStable
@@ -507,18 +591,46 @@ export function evaluateRealitySubmission(
   let discoveredCount = 0;
 
   for (const draft of input.drafts) {
-    const res = validateDeductionAgainstSnapshots(
-      {
+    let res: DeductionValidationResult;
+    let resolvedDeductionId = draft.deductionId;
+    let evaluationMethod: LockedDeductionOutcome['evaluationMethod'];
+    let evaluationState: LockedDeductionOutcome['evaluationState'];
+
+    if (draft.reportText.trim().length > 0) {
+      const hybrid = evaluateHybridReportSync({
         objectId: draft.objectId,
-        deductionId: draft.deductionId,
-        ...(draft.linkedObjectId !== undefined
-          ? { linkedObjectId: draft.linkedObjectId }
-          : {}),
-      },
-      input.anomalySnapshots,
-      resolvedIds,
-      registry
-    );
+        ...(draft.additionalObjectIds !== undefined
+          ? { additionalObjectIds: draft.additionalObjectIds }
+          : draft.linkedObjectId !== undefined
+            ? { additionalObjectIds: [draft.linkedObjectId] }
+            : {}),
+        text: draft.reportText,
+        evidence: evidenceSnapshot,
+      });
+      res = mapHybridOutcomeToValidation(
+        hybrid,
+        resolvedIds,
+        input.anomalySnapshots
+      );
+      resolvedDeductionId = hybrid.canonicalDeductionId ?? draft.deductionId;
+      evaluationMethod = hybrid.languageResult.method;
+      evaluationState = hybrid.evaluationState;
+    } else {
+      res = validateDeductionAgainstSnapshots(
+        {
+          objectId: draft.objectId,
+          deductionId: draft.deductionId,
+          ...(draft.linkedObjectId !== undefined
+            ? { linkedObjectId: draft.linkedObjectId }
+            : {}),
+        },
+        input.anomalySnapshots,
+        resolvedIds,
+        registry
+      );
+      evaluationMethod = 'deterministic';
+      evaluationState = 'evaluated';
+    }
 
     let suppressedDuplicateCredit = false;
     if (res.status === 'correct' && res.matchedAnomalyId !== null) {
@@ -551,11 +663,15 @@ export function evaluateRealitySubmission(
       draftId: draft.id,
       objectId: draft.objectId,
       objectLabel: getReportableObjectLabel(draft.objectId),
-      deductionId: draft.deductionId,
-      deductionLabel: getDeductionChoiceLabel(
-        draft.objectId,
-        draft.deductionId
-      ),
+      ...(draft.additionalObjectIds !== undefined
+        ? { additionalObjectIds: draft.additionalObjectIds }
+        : {}),
+      reportText: draft.reportText,
+      deductionId: resolvedDeductionId,
+      deductionLabel:
+        draft.reportText.trim().length > 0
+          ? draft.reportText
+          : getDeductionChoiceLabel(draft.objectId, draft.deductionId),
       ...(draft.linkedObjectId !== undefined
         ? { linkedObjectId: draft.linkedObjectId }
         : {}),
@@ -563,6 +679,8 @@ export function evaluateRealitySubmission(
       matchedAnomalyId: res.matchedAnomalyId,
       feedbackMessage: res.feedbackMessage,
       suppressedDuplicateCredit,
+      ...(evaluationMethod !== undefined ? { evaluationMethod } : {}),
+      ...(evaluationState !== undefined ? { evaluationState } : {}),
     });
   }
 
@@ -656,6 +774,28 @@ export function aggregateSessionEvaluation(params: {
     }
   }
 
+  let maxPossibleOpportunities = 0;
+  for (const r of params.realityResults) {
+    maxPossibleOpportunities += Math.max(1, r.anomalyBreakdown.length);
+  }
+  if (params.totalRealities > params.realityResults.length) {
+    maxPossibleOpportunities +=
+      params.totalRealities - params.realityResults.length;
+  }
+
+  const provisionalMetrics = computeProvisionalMetrics(
+    {
+      fullDiscoveries: correctDiscoveries,
+      partialCompounds,
+      correctStableRealities: correctStableDeclarations,
+      incorrectSubmissions: incorrectDeductions,
+      insufficientEvidenceSubmissions: insufficientEvidenceDeductions,
+      incorrectStableRealities: incorrectStableDeclarations,
+      maxPossibleOpportunities,
+    },
+    missedAnomalies
+  );
+
   const hits = correctDiscoveries + correctStableDeclarations;
   const missesAndErrors =
     missedAnomalies +
@@ -684,6 +824,7 @@ export function aggregateSessionEvaluation(params: {
     incorrectStableDeclarations,
     noAssessmentCount,
     accuracyPercent,
+    provisionalMetrics,
     realityResults: params.realityResults,
   };
 }

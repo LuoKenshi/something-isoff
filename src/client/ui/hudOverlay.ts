@@ -188,15 +188,10 @@ export class HudOverlay {
     this.canSubmitFlag = status.canSubmit;
 
     let draftSuffix = '';
-    if (
-      status.state === 'investigating' ||
-      status.state === 'reviewing_deductions'
-    ) {
-      draftSuffix = status.declaredStable
-        ? ' · STABLE CLAIM'
-        : ` · ${status.draftCount}/${status.maxDrafts} SAVED`;
-    } else if (status.state === 'orientation') {
-      draftSuffix = ' · NORMAL ROOM';
+    if (status.state === 'finalizing_deductions') {
+      draftSuffix = ' · EXPLORATION LOCKED';
+    } else if (status.declaredStable) {
+      draftSuffix = ' · STABLE';
     }
 
     this.phaseText.setText(`${status.phaseLabel}${draftSuffix}`);
@@ -228,6 +223,10 @@ export class HudOverlay {
 
     const showBar = status.state !== 'ready';
     this.setGameplayVisible(showBar);
+    // Keep bottom shortcut bar suppressed during standard gameplay to reduce clutter
+    const showHint = status.state === 'tutorial';
+    this.hintBg.setVisible(showHint);
+    this.hintText.setVisible(showHint);
   }
 
   layout(
@@ -265,13 +264,8 @@ export class HudOverlay {
     this.hintBg.setPosition(hintX, hintY);
     this.hintText.setPosition(hintX, hintY - 4);
 
-    const showHint = !(
-      compactLandscape &&
-      virtualControlsVisible &&
-      viewportWidth < 680
-    );
-    this.hintBg.setVisible(showHint && this.headerBg.visible);
-    this.hintText.setVisible(showHint && this.headerBg.visible);
+    this.hintBg.setVisible(false);
+    this.hintText.setVisible(false);
 
     const leftMargin = compact ? 10 : 14;
     const topMargin = compact ? 10 : 12;

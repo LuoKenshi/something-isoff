@@ -1,3 +1,5 @@
+import { evaluateReportSemantics } from './semanticEvaluator.ts';
+
 export type TutorialStepId =
   | 'move'
   | 'interact'
@@ -63,9 +65,9 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Investigation Log',
     desktopInstruction:
-      'Press N or click LOG (top-right) to review your recorded interactions.',
+      'Press N or click LOG (top-right) to check your saved notes and records.',
     touchInstruction:
-      'Tap LOG (top-right) to review your recorded interactions.',
+      'Tap LOG (top-right) to check your saved notes and records.',
   },
   {
     id: 'report',
@@ -73,19 +75,19 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Report Anomaly',
     desktopInstruction:
-      'Something outside the Window looks wrong. Press F or click REPORT to record your deduction.',
+      'Look at the Window, press F or click REPORT, and describe what you observed in your own words.',
     touchInstruction:
-      'Something outside the Window looks wrong. Tap REPORT to record your deduction.',
+      'Look at the Window, tap REPORT, and describe what you observed in your own words.',
   },
   {
     id: 'submit',
     index: 7,
     totalSteps: 7,
-    title: 'Submit Reality',
+    title: 'Finalise & Submit',
     desktopInstruction:
-      'Click SUBMIT (top-right) to review saved drafts or see the "Reality appears stable." option, then confirm.',
+      'Click SUBMIT (top-right) to review your notes or choose "Nothing seems out of place.", then confirm.',
     touchInstruction:
-      'Tap SUBMIT (top-right) to review drafts or "Reality appears stable.", then confirm.',
+      'Tap SUBMIT (top-right) to review your notes or choose "Nothing seems out of place.", then confirm.',
   },
 ];
 
@@ -154,13 +156,27 @@ export class TutorialController {
     }
   }
 
-  onDraftRecorded(objectId: string, deductionId: string): void {
-    if (
-      this.currentId() === 'report' &&
-      objectId === 'window' &&
-      deductionId === 'window:upside-down'
-    ) {
+  onDraftRecorded(
+    objectId: string,
+    deductionId: string,
+    reportText = ''
+  ): void {
+    if (this.currentId() !== 'report') return;
+    if (objectId === 'window' && deductionId === 'window:upside-down') {
       this.advance();
+      return;
+    }
+    if (
+      (objectId === 'window' || objectId === 'room') &&
+      reportText.trim().length > 0
+    ) {
+      const sem = evaluateReportSemantics({
+        objectId,
+        text: reportText,
+      });
+      if (sem.result.canonicalDeductionId === 'window:upside-down') {
+        this.advance();
+      }
     }
   }
 

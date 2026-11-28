@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { KNOWLEDGE_BY_ANOMALY_ID } from '../core/anomalyKnowledgeBase.ts';
 import { getReportableObjectLabel } from '../core/deduction.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import { PALETTE } from '../core/palette.ts';
@@ -229,17 +230,20 @@ export class ResultsModal {
     const s = this.summary;
     if (s === null) return;
 
+    const m = s.provisionalMetrics;
+    const accuracyDisplay =
+      m.accuracyPercent === null ? 'N/A' : `${m.accuracyPercent}%`;
+
     this.titleText.setText(
-      s.status === 'abandoned' ? 'SESSION ABANDONED' : 'INVESTIGATION COMPLETE'
+      s.status === 'abandoned' ? 'SESSION ABANDONED' : 'INVESTIGATION RESULTS'
     );
-    this.accuracyText.setText(`${s.accuracyPercent}% ACCURACY`);
+    this.accuracyText.setText(`SCORE ${m.provisionalScore} / 1000`);
 
     this.summaryText.setText([
-      `Realities Completed: ${s.realitiesCompleted}/${s.totalRealities}   Time: ${formatDuration(s.totalInvestigationSeconds)}`,
-      `Identified Anomalies: ${s.correctDiscoveries}   Missed: ${s.missedAnomalies}`,
-      `Incorrect: ${s.incorrectDeductions}   Insufficient Evidence: ${s.insufficientEvidenceDeductions}`,
-      `Compound: ${s.confirmedCompounds} confirmed, ${s.partialCompounds} partial`,
-      `Stable Claims: ${s.correctStableDeclarations} right, ${s.incorrectStableDeclarations} wrong (${s.noAssessmentCount} unassessed)`,
+      `Score: ${m.provisionalScore} / 1000   Accuracy: ${accuracyDisplay}`,
+      `Correct Deductions: ${m.correctDeductions}   Incorrect: ${m.incorrectDeductions}`,
+      `Missed Anomalies: ${m.missedAnomalies}   Time Spent: ${formatDuration(s.totalInvestigationSeconds)}`,
+      `Realities Completed: ${s.realitiesCompleted} / ${s.totalRealities}`,
     ]);
 
     this.renderRealityBreakdown();
@@ -263,35 +267,50 @@ export class ResultsModal {
     const lines: string[] = [];
 
     if (r.wasActuallyStable) {
-      lines.push('Actual Reality: Stable (no anomalies existed).');
+      lines.push('Reality Truth: Stable — nothing was out of place.');
     } else {
-      lines.push('Actual Anomalies:');
+      lines.push('What Actually Happened:');
       for (const a of r.anomalyBreakdown) {
         let statusTag = 'MISSED';
         if (a.discovered) statusTag = 'FOUND';
         else if (a.partialCompoundOnly) statusTag = 'PARTIAL';
         else if (a.rejectedForInsufficientEvidence) statusTag = 'NO EVIDENCE';
-        lines.push(`• [${statusTag}] ${a.internalName}: ${a.symptomSummary}`);
+        const kbExplanation =
+          KNOWLEDGE_BY_ANOMALY_ID.get(a.anomalyId)?.playerExplanation ??
+          a.symptomSummary;
+        lines.push(`• [${statusTag}] ${kbExplanation}`);
       }
     }
 
     lines.push('');
-    lines.push('Your Assessment:');
+    lines.push('Your Recorded Deductions:');
     if (r.declaredStable) {
       lines.push(
         r.stableOutcome === 'correct-stable'
-          ? '• Declared: Reality appears stable. (CORRECT)'
-          : '• Declared: Reality appears stable. (INCORRECT)'
+          ? '• You declared: "Nothing seems out of place." (CORRECT)'
+          : '• You declared: "Nothing seems out of place." (INCORRECT)'
       );
     } else if (r.lockedDeductions.length === 0) {
-      lines.push('• No deductions or stable declaration submitted.');
+      lines.push('• No deduction or stability claim recorded.');
     } else {
       for (const d of r.lockedDeductions) {
+        const extra =
+          d.additionalObjectIds ??
+          (d.linkedObjectId !== undefined ? [d.linkedObjectId] : []);
         const link =
-          d.linkedObjectId !== undefined
-            ? ` + ${getReportableObjectLabel(d.linkedObjectId)}`
+          extra.length > 0
+            ? ` + ${extra.map(getReportableObjectLabel).join(', ')}`
             : '';
-        lines.push(`• [${d.status.toUpperCase()}] ${d.objectLabel}${link}`);
+        const originalText =
+          d.reportText.trim().length > 0 ? d.reportText : d.deductionLabel;
+        const snippet =
+          originalText.length > 90
+            ? `${originalText.slice(0, 87)}...`
+            : originalText;
+        lines.push(
+          `• [${d.status.toUpperCase()}] ${d.objectLabel}${link}: "${snippet}"`
+        );
+        lines.push(`  → ${d.feedbackMessage}`);
       }
     }
 

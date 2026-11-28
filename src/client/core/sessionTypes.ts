@@ -1,3 +1,4 @@
+import type { SimplifiedResultsMetrics } from '../../shared/scoring.ts';
 import type {
   AnomalyRuntimeSnapshot,
   ScenarioManifest,
@@ -10,6 +11,7 @@ export type SessionState =
   | 'orientation'
   | 'investigating'
   | 'reviewing_deductions'
+  | 'finalizing_deductions'
   | 'reality_transition'
   | 'completed'
   | 'abandoned';
@@ -38,6 +40,7 @@ export type SessionManifest = {
   readonly seed: string;
   readonly rulesVersion: string;
   readonly orientationDurationSeconds: number;
+  readonly finalizingDurationSeconds?: number;
   readonly transitionDurationSeconds: number;
   readonly realities: readonly RealityConfig[];
   readonly maxDeductionsPerReality: number;
@@ -50,8 +53,12 @@ export type SessionManifest = {
 export type DraftDeduction = {
   readonly id: string;
   readonly objectId: string;
+  readonly additionalObjectIds?: readonly string[];
+  readonly reportText: string;
+  readonly normalizedText?: string;
   readonly deductionId: string;
   readonly linkedObjectId?: string;
+  readonly createdAtSeconds: number;
   readonly updatedAtSeconds: number;
 };
 
@@ -64,6 +71,8 @@ export type LockedDeductionOutcome = {
   readonly draftId: string;
   readonly objectId: string;
   readonly objectLabel: string;
+  readonly additionalObjectIds?: readonly string[];
+  readonly reportText: string;
   readonly deductionId: string;
   readonly deductionLabel: string;
   readonly linkedObjectId?: string;
@@ -71,6 +80,10 @@ export type LockedDeductionOutcome = {
   readonly matchedAnomalyId: string | null;
   readonly feedbackMessage: string;
   readonly suppressedDuplicateCredit: boolean;
+  readonly evaluationMethod?:
+    'deterministic' | 'ai-assisted' | 'deterministic-fallback';
+  readonly evaluationState?:
+    'evaluated' | 'fallback_deterministic' | 'pending_retry';
 };
 
 export type RealityAnomalyBreakdown = {
@@ -123,6 +136,7 @@ export type SessionEvaluationSummary = {
   readonly incorrectStableDeclarations: number;
   readonly noAssessmentCount: number;
   readonly accuracyPercent: number;
+  readonly provisionalMetrics: SimplifiedResultsMetrics;
   readonly realityResults: readonly RealityEvaluationResult[];
 };
 
@@ -136,6 +150,7 @@ export type SessionSnapshot = {
   readonly currentScenario: ScenarioManifest;
   readonly orientationRemainingSeconds: number;
   readonly realityRemainingSeconds: number | null;
+  readonly finalizingRemainingSeconds: number;
   readonly realityElapsedSeconds: number;
   readonly totalInvestigationSeconds: number;
   readonly transitionRemainingSeconds: number;

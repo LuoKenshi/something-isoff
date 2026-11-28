@@ -1,10 +1,10 @@
 # Something isoff
 
-> *"Everything seems normal. That doesn't mean it is."*
+> _"Everything seems normal. That doesn't mean it is."_
 
 **Something isoff** is a daily psychological mystery and environmental anomaly investigation game built for **Reddit Devvit Web**. Explore seemingly ordinary 2.5D rooms, interact with everyday objects, uncover reactive and subtle anomalies, record deductions across shifting realities, and piece together how reality is misbehaving.
 
-**Current Status:** **Phase 4 Complete (`v0.4.0`)** — Standalone playable multi-reality investigation loop (start screen, optional guided tutorial, normal orientation period, 3 shifting realities with independent countdown, draft deductions, mutually exclusive stability claims, reality transitions, practice mode, and end-of-investigation report). Authoritative daily seeds, Redis persistence, and ranked scoring follow in Phase 5.
+**Current Status:** **Phase 4.1 (`feat/phase-4-1-intelligent-deductions`)** — Natural-language anomaly reporting (free-text reports + optional related objects), hybrid deterministic/AI-ready evaluation pipeline, 40s orientation -> 90s investigation -> 30s frozen deduction finalisation (`"Nothing seems out of place."`), restrained minimalist HUD, Phaser 4 WebGL filter-mask reflection clipping, and 0–1000 provisional scoring (`docs/NL_DEDUCTION_ARCHITECTURE.md`). Authoritative daily seeds, Redis persistence, and ranked scoring follow in Phase 5.
 
 ---
 
@@ -97,17 +97,17 @@ All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automaticall
 
 ## Controls (Desktop & Mobile)
 
-| Action | Desktop | Mobile / Touch |
-| --- | --- | --- |
-| Move character | `WASD` or Arrow keys | Lower-left Virtual Joystick |
-| Interact / Inspect object | `E` or Left-click nearby object | Tap object or `ACT` button |
-| Read pillow note (when exposed) | `V` or Prompt chip | Tap `Read Note` chip |
-| Record deduction | `F` or `REPORT` HUD pill | `REPORT` pill (above `ACT` or HUD) |
-| Review / Submit reality / End Orientation | `SUBMIT` / `BEGIN` HUD pill | `SUBMIT` / `BEGIN` HUD pill |
-| Open Investigation Log | `N` or `LOG` HUD pill | `LOG` HUD pill |
-| Inspection Zoom / Reset Overview | Mouse wheel / `+` / `-`, `0` or `R` | `+` / `−` / `FIT` pill (top-right) |
-| Toggle touch controls on desktop | `T` | Enabled automatically on touch devices |
-| Developer overlay / Reset *(Practice/Dev)* | `F3` or `` ` ``, `F9` reset | Configurable via `DEV_CONTROLS_ENABLED` |
+| Action                                     | Desktop                             | Mobile / Touch                          |
+| ------------------------------------------ | ----------------------------------- | --------------------------------------- |
+| Move character                             | `WASD` or Arrow keys                | Lower-left Virtual Joystick             |
+| Interact / Inspect object                  | `E` or Left-click nearby object     | Tap object or `ACT` button              |
+| Read pillow note (when exposed)            | `V` or Prompt chip                  | Tap `Read Note` chip                    |
+| Record deduction                           | `F` or `REPORT` HUD pill            | `REPORT` pill (above `ACT` or HUD)      |
+| Review / Submit reality / End Orientation  | `SUBMIT` / `BEGIN` HUD pill         | `SUBMIT` / `BEGIN` HUD pill             |
+| Open Investigation Log                     | `N` or `LOG` HUD pill               | `LOG` HUD pill                          |
+| Inspection Zoom / Reset Overview           | Mouse wheel / `+` / `-`, `0` or `R` | `+` / `−` / `FIT` pill (top-right)      |
+| Toggle touch controls on desktop           | `T`                                 | Enabled automatically on touch devices  |
+| Developer overlay / Reset _(Practice/Dev)_ | `F3` or `` ` ``, `F9` reset         | Configurable via `DEV_CONTROLS_ENABLED` |
 
 ---
 
@@ -126,6 +126,7 @@ All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automaticall
 - [x] **Phase 2:** Contextual interaction system, live mirror reflection, inspection modals, sound cues & observation notebook
 - [x] **Phase 3:** Modular `AnomalyEngine` (`A01`–`A12`), seeded scenarios, structured deduction validation & paginated log
 - [x] **Phase 4 (`v0.4.0`):** Session state machine, start menu, guided tutorial, orientation period, 3-reality progression, draft/stable submissions, transitions & results breakdown
+- [x] **Phase 4.1:** Natural-language anomaly deduction pipeline, hybrid deterministic/AI-ready evaluator, 40s/90s/30s finalisation lock, minimalist HUD & WebGL filter masks
 - [ ] **Phase 5:** Authoritative Daily Challenges (UTC seeded manifests), Redis persistence, server deduction verification & ranked scoring
 - [ ] **Phase 6:** Community discoveries, Echo system, daily Reddit post automation & final polish
 

@@ -25,7 +25,6 @@ export class MirrorReflectionRenderer {
 
   private readonly config: MirrorReflectionConfig;
   private readonly maskGraphics: Phaser.GameObjects.Graphics;
-  private readonly geometryMask: Phaser.Display.Masks.GeometryMask;
   private readonly leftLeg: Phaser.GameObjects.Image;
   private readonly rightLeg: Phaser.GameObjects.Image;
   private readonly leftArm: Phaser.GameObjects.Image;
@@ -43,8 +42,8 @@ export class MirrorReflectionRenderer {
   ) {
     this.config = config;
 
-    // Clipped strictly to the inner mirror glass rectangle
-    this.maskGraphics = scene.make.graphics({ x: 0, y: 0 }, false);
+    // Clipped strictly to the inner mirror glass rectangle via Phaser 4 Mask filter
+    this.maskGraphics = scene.add.graphics({ x: 0, y: 0 });
     this.maskGraphics.fillStyle(0xffffff, 1);
     this.maskGraphics.fillRect(
       config.glassRect.x,
@@ -52,13 +51,18 @@ export class MirrorReflectionRenderer {
       config.glassRect.width,
       config.glassRect.height
     );
-    this.geometryMask = this.maskGraphics.createGeometryMask();
+    this.maskGraphics.setVisible(false);
 
     const depth = computeRenderDepth('wall', config.mirrorBaselineY, 2.5);
     this.worldObject = scene.add
       .container(config.mirrorCenterX, config.mirrorBaselineY - 24)
-      .setDepth(depth)
-      .setMask(this.geometryMask);
+      .setDepth(depth);
+    this.worldObject.enableFilters();
+    this.worldObject.filters?.external.addMask(
+      this.maskGraphics,
+      false,
+      scene.cameras.main
+    );
 
     this.leftLeg = scene.add.image(-5, -18, 'char:leg').setOrigin(0.5, 0);
     this.rightLeg = scene.add.image(5, -18, 'char:leg').setOrigin(0.5, 0);
@@ -164,8 +168,7 @@ export class MirrorReflectionRenderer {
   }
 
   destroy(): void {
-    this.worldObject.clearMask(false);
-    this.geometryMask.destroy();
+    this.worldObject.filters?.external.clear();
     this.maskGraphics.destroy();
     this.worldObject.destroy();
   }

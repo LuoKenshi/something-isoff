@@ -65,7 +65,7 @@ export class ObservationLogOverlay {
   private open = false;
   private buttonVisible = false;
   private reportEnabled = true;
-  private activeFilter: ObservationLogFilter = 'all';
+  private activeFilter: ObservationLogFilter = 'notes';
   private realityFilterOptions: readonly (number | null)[] = [null];
   private realityFilterIdx = 0;
   private page = 0;
@@ -410,7 +410,11 @@ export class ObservationLogOverlay {
         return scoped;
       case 'notes':
         return scoped.filter(
-          (r) => r.kind === 'report' || r.kind === 'fictional'
+          (r) =>
+            r.kind === 'report' ||
+            r.kind === 'deduction' ||
+            r.kind === 'discovery' ||
+            r.kind === 'fictional'
         );
       case 'deductions':
         return scoped.filter(
@@ -498,8 +502,11 @@ export class ObservationLogOverlay {
         tag = 'LOG';
       }
 
+      const bodyText = rec.evidenceMeta?.reportText ?? rec.actionPerformed;
+      const preview =
+        bodyText.length > 82 ? `${bodyText.slice(0, 79)}...` : bodyText;
       row.text.setText(
-        `[${scopeTag}${rec.clockFormatted}] ${tag} · ${rec.objectLabel}: ${rec.actionPerformed}`
+        `[${scopeTag}${rec.clockFormatted}] ${tag} · ${rec.objectLabel}: ${preview}`
       );
       row.bg.setStrokeStyle(
         1,

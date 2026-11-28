@@ -9,6 +9,7 @@ import {
   evaluateRealitySubmission,
   type DeductionSubmission,
 } from './deduction.ts';
+import { normalizeReportText } from './textNormalization.ts';
 import { SCENARIO_NORMAL } from './scenarios.ts';
 import { SESSION_STANDARD_THREE } from './sessionManifests.ts';
 import type {
@@ -39,24 +40,51 @@ export type SessionManagerCallbacks = {
   readonly onSessionCompleted?: (summary: SessionEvaluationSummary) => void;
 };
 
+function normalizedAdditionalSet(ids?: readonly string[]): string {
+  if (ids === undefined || ids.length === 0) return '';
+  return [...new Set(ids)].sort().join(',');
+}
+
 export function areDeductionsEqual(
-  a: Pick<DeductionSubmission, 'objectId' | 'deductionId' | 'linkedObjectId'>,
-  b: Pick<DeductionSubmission, 'objectId' | 'deductionId' | 'linkedObjectId'>
+  a: Pick<
+    DeductionSubmission,
+    | 'objectId'
+    | 'deductionId'
+    | 'linkedObjectId'
+    | 'reportText'
+    | 'additionalObjectIds'
+  >,
+  b: Pick<
+    DeductionSubmission,
+    | 'objectId'
+    | 'deductionId'
+    | 'linkedObjectId'
+    | 'reportText'
+    | 'additionalObjectIds'
+  >
 ): boolean {
+  const aText = (a.reportText ?? '').trim();
+  const bText = (b.reportText ?? '').trim();
+  if (aText.length > 0 || bText.length > 0) {
+    return (
+      a.objectId === b.objectId &&
+      normalizedAdditionalSet(a.additionalObjectIds) ===
+        normalizedAdditionalSet(b.additionalObjectIds) &&
+      normalizeReportText(aText).normalizedText ===
+        normalizeReportText(bText).normalizedText
+    );
+  }
   return (
     a.objectId === b.objectId &&
-    a.deductionId === b.deductionId &&
+    (a.deductionId ?? '') === (b.deductionId ?? '') &&
     (a.linkedObjectId ?? undefined) === (b.linkedObjectId ?? undefined)
   );
 }
 
 /**
  * Pure TypeScript state machine controlling multi-reality progression,
- * orientation, timing, draft deductions, stable declarations, transitions,
- * evaluation locking, abandonment, and resets.
- *
- * NOTE: Client-side timing is part of the local Phase 4 gameplay loop only;
- * ranked daily timing enforcement belongs to the future Phase 5 server layer.
+ * orientation, timing, frozen deduction finalisation, draft deductions,
+ * stable declarations, transitions, evaluation locking, abandonment, and resets.
  */
 export class InvestigationSessionManager {
   private manifest: SessionManifest;
@@ -70,6 +98,7 @@ export class InvestigationSessionManager {
   private orientationRemainingSeconds = 0;
   private realityElapsedSeconds = 0;
   private realityRemainingSeconds: number | null = null;
+  private finalizingRemainingSeconds = 0;
   private totalInvestigationSeconds = 0;
   private transitionRemainingSeconds = 0;
   private paused = false;
@@ -77,6 +106,10 @@ export class InvestigationSessionManager {
   private draftSequence = 0;
   private draftsByReality = new Map<number, DraftDeduction[]>();
   private stableByReality = new Map<number, boolean>();
+  private frozenSnapshotsByReality = new Map<
+    number,
+    readonly AnomalyRuntimeSnapshot[]
+  >();
   private lockedResults: RealityEvaluationResult[] = [];
   private finalSummary: SessionEvaluationSummary | null = null;
 
@@ -118,6 +151,7 @@ export class InvestigationSessionManager {
           : (activeReality?.scenario ?? SCENARIO_NORMAL),
       orientationRemainingSeconds: this.orientationRemainingSeconds,
       realityRemainingSeconds: this.realityRemainingSeconds,
+      finalizingRemainingSeconds: this.finalizingRemainingSeconds,
       realityElapsedSeconds: this.realityElapsedSeconds,
       totalInvestigationSeconds: this.totalInvestigationSeconds,
       transitionRemainingSeconds: this.transitionRemainingSeconds,
@@ -218,6 +252,54 @@ export class InvestigationSessionManager {
     return this.paused;
   }
 
+  isExplorationFrozen(): boolean {
+    return (
+      this.state === 'finalizing_deductions' ||
+      this.state === 'reality_transition' ||
+      this.state === 'completed' ||
+      this.state === 'abandoned'
+    );
+  }
+
+  private getFinalizingDurationSeconds(): number {
+    if (!this.manifest.timingEnabled) return 0;
+    return Math.max(0, this.manifest.finalizingDurationSeconds ?? 30);
+  }
+
+  /**
+   * Freezes exploration for the current reality and enters the dedicated
+   * deduction finalisation window (or submits directly if finalizing duration is 0).
+   */
+  enterFinalizingPhase(
+    engine?: AnomalyEngine,
+    capturedSnapshots?: readonly AnomalyRuntimeSnapshot[],
+    timedOut = false
+  ): SessionActionResult {
+    if (
+      this.state !== 'investigating' &&
+      this.state !== 'reviewing_deductions'
+    ) {
+      return {
+        ok: false,
+        reason: `Cannot enter finalisation phase from state ${this.state}.`,
+      };
+    }
+
+    const snapshots =
+      capturedSnapshots ?? (engine !== undefined ? engine.getSnapshots() : []);
+    this.frozenSnapshotsByReality.set(this.currentRealityIndex, snapshots);
+    this.realityRemainingSeconds = 0;
+
+    const finalizingSeconds = this.getFinalizingDurationSeconds();
+    if (finalizingSeconds <= 0) {
+      return this.lockAndAdvanceReality(timedOut, engine, snapshots);
+    }
+
+    this.finalizingRemainingSeconds = finalizingSeconds;
+    this.transitionTo('finalizing_deductions');
+    return { ok: true };
+  }
+
   /**
    * Advances session timing and triggers automatic transitions / countdown locks.
    * Should be called every frame with clamped delta seconds.
@@ -256,8 +338,21 @@ export class InvestigationSessionManager {
             this.realityRemainingSeconds - dt
           );
           if (this.realityRemainingSeconds <= 0) {
-            this.lockAndAdvanceReality(true, engine);
+            this.enterFinalizingPhase(engine, undefined, true);
           }
+        }
+        break;
+      }
+      case 'finalizing_deductions': {
+        this.finalizingRemainingSeconds = Math.max(
+          0,
+          this.finalizingRemainingSeconds - dt
+        );
+        if (this.finalizingRemainingSeconds <= 0) {
+          const frozen = this.frozenSnapshotsByReality.get(
+            this.currentRealityIndex
+          );
+          this.lockAndAdvanceReality(true, engine, frozen);
         }
         break;
       }
@@ -287,6 +382,7 @@ export class InvestigationSessionManager {
     return (
       this.state === 'investigating' ||
       this.state === 'reviewing_deductions' ||
+      this.state === 'finalizing_deductions' ||
       this.state === 'tutorial'
     );
   }
@@ -323,13 +419,30 @@ export class InvestigationSessionManager {
     }
 
     this.draftSequence += 1;
+    const rawReportText = (submission.reportText ?? '').trim();
+    const additionalObjectIds =
+      submission.additionalObjectIds ??
+      (submission.linkedObjectId !== undefined
+        ? [submission.linkedObjectId]
+        : undefined);
+    const normalizedText =
+      rawReportText.length > 0
+        ? normalizeReportText(rawReportText).normalizedText
+        : undefined;
+
     const draft: DraftDeduction = {
       id: `draft-${this.currentRealityIndex}-${this.draftSequence}`,
       objectId: submission.objectId,
-      deductionId: submission.deductionId,
+      ...(additionalObjectIds !== undefined && additionalObjectIds.length > 0
+        ? { additionalObjectIds }
+        : {}),
+      reportText: rawReportText,
+      ...(normalizedText !== undefined ? { normalizedText } : {}),
+      deductionId: submission.deductionId ?? '',
       ...(submission.linkedObjectId !== undefined
         ? { linkedObjectId: submission.linkedObjectId }
         : {}),
+      createdAtSeconds: this.realityElapsedSeconds,
       updatedAtSeconds: this.realityElapsedSeconds,
     };
 
@@ -347,7 +460,8 @@ export class InvestigationSessionManager {
 
     const list = this.draftsByReality.get(this.currentRealityIndex) ?? [];
     const targetIdx = list.findIndex((d) => d.id === draftId);
-    if (targetIdx < 0) {
+    const prevDraft = list[targetIdx];
+    if (targetIdx < 0 || prevDraft === undefined) {
       return { ok: false, reason: 'Draft deduction not found.' };
     }
 
@@ -363,13 +477,30 @@ export class InvestigationSessionManager {
       };
     }
 
+    const rawReportText = (submission.reportText ?? '').trim();
+    const additionalObjectIds =
+      submission.additionalObjectIds ??
+      (submission.linkedObjectId !== undefined
+        ? [submission.linkedObjectId]
+        : undefined);
+    const normalizedText =
+      rawReportText.length > 0
+        ? normalizeReportText(rawReportText).normalizedText
+        : undefined;
+
     const updated: DraftDeduction = {
       id: draftId,
       objectId: submission.objectId,
-      deductionId: submission.deductionId,
+      ...(additionalObjectIds !== undefined && additionalObjectIds.length > 0
+        ? { additionalObjectIds }
+        : {}),
+      reportText: rawReportText,
+      ...(normalizedText !== undefined ? { normalizedText } : {}),
+      deductionId: submission.deductionId ?? prevDraft.deductionId,
       ...(submission.linkedObjectId !== undefined
         ? { linkedObjectId: submission.linkedObjectId }
         : {}),
+      createdAtSeconds: prevDraft.createdAtSeconds,
       updatedAtSeconds: this.realityElapsedSeconds,
     };
 
@@ -459,6 +590,7 @@ export class InvestigationSessionManager {
     if (
       this.state !== 'investigating' &&
       this.state !== 'reviewing_deductions' &&
+      this.state !== 'finalizing_deductions' &&
       this.state !== 'tutorial'
     ) {
       return {
@@ -467,7 +599,10 @@ export class InvestigationSessionManager {
       };
     }
 
-    return this.lockAndAdvanceReality(false, engine, capturedSnapshots);
+    const frozen =
+      capturedSnapshots ??
+      this.frozenSnapshotsByReality.get(this.currentRealityIndex);
+    return this.lockAndAdvanceReality(false, engine, frozen);
   }
 
   /**
@@ -515,12 +650,14 @@ export class InvestigationSessionManager {
     this.orientationRemainingSeconds = 0;
     this.realityElapsedSeconds = 0;
     this.realityRemainingSeconds = null;
+    this.finalizingRemainingSeconds = 0;
     this.totalInvestigationSeconds = 0;
     this.transitionRemainingSeconds = 0;
     this.paused = false;
     this.draftSequence = 0;
     this.draftsByReality.clear();
     this.stableByReality.clear();
+    this.frozenSnapshotsByReality.clear();
     this.lockedResults = [];
     this.finalSummary = null;
   }
@@ -534,6 +671,7 @@ export class InvestigationSessionManager {
 
     this.currentRealityIndex = realityIndex;
     this.realityElapsedSeconds = 0;
+    this.finalizingRemainingSeconds = 0;
     this.realityRemainingSeconds = this.manifest.timingEnabled
       ? config.durationSeconds
       : null;

@@ -1,0 +1,461 @@
+import type { AnomalyKnowledgeEntry } from './naturalLanguageTypes.ts';
+
+export const ANOMALY_KNOWLEDGE_VERSION = 'kb-v1.0';
+
+/**
+ * Authored, versioned semantic knowledge base for all 12 Phase 3/4.1 anomalies.
+ * Strictly separates:
+ *   1) What the anomaly does (`canonicalBehavior`, `playerExplanation`)
+ *   2) How players describe it (`matchRules`, `supportingConcepts`, `disconfirmingConcepts`)
+ *   3) What gameplay evidence is required (`observableEvidenceSummary`)
+ */
+export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
+  {
+    anomalyId: 'A01',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['mirror'],
+    canonicalBehavior:
+      'After dwelling near the mirror, the reflection decouples, waves an arm, and continues moving independently of the player.',
+    playerExplanation:
+      'Your reflection began behaving independently after prolonged observation.',
+    observableEvidenceSummary:
+      'Player entered the mirror observation zone or inspected the mirror until A01 became observable.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'mirror:independent-reflection',
+        matchType: 'full',
+        anyOfGroups: [
+          ['reflection_subject', 'mirror_subject'],
+          ['independent_action', 'not_copying'],
+        ],
+      },
+      {
+        canonicalDeductionId: 'mirror:independent-reflection',
+        matchType: 'full',
+        anyOfGroups: [
+          ['reflection_subject'],
+          ['player_still'],
+          ['independent_action', 'not_copying'],
+        ],
+      },
+    ],
+    supportingConcepts: ['player_still', 'not_copying', 'independent_action'],
+    disconfirmingConcepts: ['mirror_frame_subject'],
+    wrongBehaviorConcepts: ['reflection_missing'],
+    positiveExamples: [
+      'My reflection kept moving when I stopped.',
+      "The mirror wasn't copying me.",
+      'The guy in the mirror was waving even though I was still.',
+    ],
+    negativeExamples: [
+      'The mirror frame moved across the wall.',
+      'My reflection disappeared completely.',
+      'The mirror is weird.',
+    ],
+  },
+  {
+    anomalyId: 'A02',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['clock'],
+    canonicalBehavior:
+      'The wall clock hands rotate steadily in reverse (counterclockwise) after 2.5s.',
+    playerExplanation: 'The wall clock began running steadily backwards.',
+    observableEvidenceSummary:
+      'Clock anomaly reached observable state (elapsed >= 2.5s or inspected).',
+    matchRules: [
+      {
+        canonicalDeductionId: 'clock:running-backwards',
+        matchType: 'full',
+        anyOfGroups: [['clock_subject'], ['time_backward']],
+      },
+    ],
+    supportingConcepts: ['clock_subject'],
+    disconfirmingConcepts: ['time_forward', 'time_frozen', 'time_fast_or_slow'],
+    wrongBehaviorConcepts: ['time_frozen', 'time_fast_or_slow'],
+    positiveExamples: [
+      'The clock is running backwards.',
+      'Clock hands are going counterclockwise.',
+      'Time on the wall clock goes in reverse.',
+    ],
+    negativeExamples: [
+      'The clock is not running backwards.',
+      'The clock hands are completely frozen.',
+      'The clock is ticking too fast.',
+    ],
+  },
+  {
+    anomalyId: 'A03',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['television'],
+    canonicalBehavior:
+      'Cycling channels three times unlocks Channel Zero, depicting this same bedroom with an unexplained second figure inside.',
+    playerExplanation:
+      'An unlisted Channel 0 broadcast showed this bedroom with an unexplained second figure inside.',
+    observableEvidenceSummary:
+      'Player cycled television channels >= 3 times and viewed Channel Zero.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'television:impossible-room',
+        matchType: 'full',
+        anyOfGroups: [
+          ['tv_subject'],
+          ['shows_bedroom', 'channel_zero_ref'],
+          ['second_figure'],
+        ],
+      },
+      {
+        canonicalDeductionId: 'television:impossible-room',
+        matchType: 'full',
+        anyOfGroups: [['tv_subject'], ['shows_bedroom'], ['channel_zero_ref']],
+      },
+    ],
+    supportingConcepts: ['channel_zero_ref', 'shows_bedroom', 'second_figure'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['tv_future_or_power'],
+    positiveExamples: [
+      'Channel 0 shows this same bedroom with a second person standing there.',
+      'The fourth TV channel broadcasts our room with someone else inside.',
+      'The TV shows another figure inside my bedroom.',
+    ],
+    negativeExamples: [
+      'The television is showing the future.',
+      'The TV turns on by itself.',
+      'The television is strange.',
+    ],
+  },
+  {
+    anomalyId: 'A04',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['lamp', 'chair'],
+    optionalLinkedObjectIds: ['chair', 'lamp'],
+    canonicalBehavior:
+      'While the table lamp is switched on, the desk chair casts a shadow wedge pointing toward the lamp instead of away from it.',
+    playerExplanation:
+      'When lit, the lamp caused the chair shadow to fall directly toward the light source.',
+    observableEvidenceSummary:
+      'Lamp was switched on while A04 was active, casting the inverted shadow.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'lamp:wrong-shadow',
+        matchType: 'full',
+        anyOfGroups: [['shadow_subject'], ['shadow_toward_light']],
+      },
+    ],
+    supportingConcepts: ['lamp_subject', 'chair_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['shadow_vague'],
+    positiveExamples: [
+      'The chair shadow points straight toward the lamp.',
+      'Shadow falls the wrong way into the light.',
+      'With the lamp on, the shadow faces towards the light source.',
+    ],
+    negativeExamples: [
+      'The room is too dark.',
+      'The lamp flickers when switched off.',
+      'The shadow looks weird.',
+    ],
+  },
+  {
+    anomalyId: 'A05',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['wardrobe'],
+    canonicalBehavior:
+      'Opening the wardrobe reveals nested smaller miniature wardrobes repeating inside instead of shelves and coats.',
+    playerExplanation:
+      'Opening the wardrobe revealed smaller copies of itself nested inside.',
+    observableEvidenceSummary:
+      'Player opened the wardrobe while A05 was active.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'wardrobe:nested-copies',
+        matchType: 'full',
+        anyOfGroups: [['wardrobe_subject'], ['nested_interior']],
+      },
+      {
+        canonicalDeductionId: 'wardrobe:nested-copies',
+        matchType: 'full',
+        anyOfGroups: [['nested_interior']],
+      },
+    ],
+    supportingConcepts: ['wardrobe_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['wardrobe_void'],
+    positiveExamples: [
+      'There is a smaller wardrobe inside the wardrobe.',
+      'Opening the closet reveals nested copies of itself.',
+      'Mini wardrobes keep repeating inside when opened.',
+    ],
+    negativeExamples: [
+      'The wardrobe opens into a featureless void.',
+      'The wardrobe has coats inside.',
+      'The wardrobe doors are shut.',
+    ],
+  },
+  {
+    anomalyId: 'A06',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['door'],
+    canonicalBehavior:
+      'Opening the bedroom door reveals a miniature view looking back into this same bedroom instead of the hallway.',
+    playerExplanation:
+      'Opening the door looked directly back into this same bedroom instead of a hallway.',
+    observableEvidenceSummary:
+      'Player opened the bedroom door while A06 was active.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'door:loops-to-room',
+        matchType: 'full',
+        anyOfGroups: [['door_subject'], ['door_loops_room', 'shows_bedroom']],
+      },
+    ],
+    supportingConcepts: ['door_loops_room', 'shows_bedroom'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['door_wrong_behavior'],
+    positiveExamples: [
+      'Opening the door leads right back into the same bedroom.',
+      'Instead of a hallway, the doorway opens onto this room.',
+      'The door loops back into the bedroom.',
+    ],
+    negativeExamples: [
+      'The door handle disappeared.',
+      'The door is fused shut into the wall.',
+      'I opened the door.',
+    ],
+  },
+  {
+    anomalyId: 'A07',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['window'],
+    canonicalBehavior:
+      'Through the window panes, the exterior sky sits beneath upside-down hills and rooftops.',
+    playerExplanation:
+      'The outside hills, buildings, and sky beyond the window were completely upside down.',
+    observableEvidenceSummary:
+      'Player approached or inspected the window while A07 was active.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'window:upside-down',
+        matchType: 'full',
+        anyOfGroups: [['window_subject'], ['upside_down']],
+      },
+      {
+        canonicalDeductionId: 'window:upside-down',
+        matchType: 'full',
+        anyOfGroups: [['upside_down']],
+      },
+    ],
+    supportingConcepts: ['window_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['window_wrong_behavior'],
+    positiveExamples: [
+      'The world outside the window is upside down.',
+      'Hills and rooftops are hanging from the top of the window.',
+      'Outside scenery is flipped vertically.',
+    ],
+    negativeExamples: [
+      'Outside the window turned pitch-black night.',
+      'Shapes outside mimic the player.',
+      'The blinds are closed.',
+    ],
+  },
+  {
+    anomalyId: 'A08',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['bed'],
+    canonicalBehavior:
+      'Lifting and replacing the bed pillow reveals a handwritten note whose text changes in response to repeated lifts.',
+    playerExplanation:
+      'A folded note hidden beneath the pillow rewrote itself across repeated inspections.',
+    observableEvidenceSummary:
+      'Player lifted the pillow multiple times (cycleCount >= 2) to observe the changing note sequence.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'bed:changing-pillow-note',
+        matchType: 'full',
+        anyOfGroups: [['note_subject'], ['note_changes']],
+      },
+    ],
+    supportingConcepts: ['pillow_subject', 'note_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['moved_position', 'wrong_bed_length'],
+    positiveExamples: [
+      'The note under the pillow keeps changing each time I lift it.',
+      'There is a different message under the pillow every time.',
+      'Text on the paper under the bed pillow updates when replaced and lifted.',
+    ],
+    negativeExamples: [
+      'There is a note under the pillow.',
+      'The bed unmakes itself.',
+      'The pillow is white.',
+    ],
+  },
+  {
+    anomalyId: 'A09',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['desk'],
+    canonicalBehavior:
+      'The notebook and ceramic mug on the desk silently rearrange or swap positions whenever the player stops looking at the desk.',
+    playerExplanation:
+      'Objects on the desk silently rearranged themselves whenever you looked away.',
+    observableEvidenceSummary:
+      'Player stopped facing the desk long enough for items to shift arrangement.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'desk:rearranges-unobserved',
+        matchType: 'full',
+        anyOfGroups: [
+          ['desk_items_subject'],
+          ['moved_position'],
+          ['unobserved'],
+        ],
+      },
+      {
+        canonicalDeductionId: 'desk:rearranges-unobserved',
+        matchType: 'full',
+        anyOfGroups: [['desk_items_subject'], ['moved_position']],
+      },
+    ],
+    supportingConcepts: ['unobserved'],
+    disconfirmingConcepts: ['desk_whole_moved'],
+    wrongBehaviorConcepts: ['duplicate_or_disappear', 'desk_whole_moved'],
+    positiveExamples: [
+      'The notebook and mug on the desk swapped places when I looked away.',
+      'Items on the desk changed positions on their own.',
+      'Desk objects rearranged while my back was turned.',
+    ],
+    negativeExamples: [
+      'Extra mugs appeared on the desk.',
+      'Everything on the desk disappeared.',
+      'The desk is wooden.',
+    ],
+  },
+  {
+    anomalyId: 'A10',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['chair'],
+    canonicalBehavior:
+      'The desk chair silently relocates to different positions around the bedroom when the player moves away and looks elsewhere.',
+    playerExplanation:
+      'The desk chair moved across the room on its own while unobserved.',
+    observableEvidenceSummary:
+      'Chair relocated at least once after player looked away.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'chair:relocates-unobserved',
+        matchType: 'full',
+        anyOfGroups: [['chair_subject'], ['moved_position']],
+      },
+    ],
+    supportingConcepts: ['unobserved'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['shadow_toward_light'],
+    positiveExamples: [
+      'The chair moved to another part of the room on its own.',
+      'The desk chair keeps relocating when I look away.',
+      'Chair is in a completely different spot than before.',
+    ],
+    negativeExamples: [
+      'The chair shadow points toward the lamp.',
+      'The chair vanished from the room.',
+    ],
+  },
+  {
+    anomalyId: 'A11',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['notebook'],
+    canonicalBehavior:
+      'An unexplained entry tagged ??? appears inside the Investigation Log claiming to have checked behind the wardrobe.',
+    playerExplanation:
+      'An unexplained entry written by someone else appeared inside your Investigation Log.',
+    observableEvidenceSummary:
+      'Fictional entry emitted into the notebook during the reality.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'notebook:unexplained-entry',
+        matchType: 'full',
+        anyOfGroups: [['notebook_subject'], ['unexplained_entry']],
+      },
+      {
+        canonicalDeductionId: 'notebook:unexplained-entry',
+        matchType: 'full',
+        anyOfGroups: [['unexplained_entry']],
+      },
+    ],
+    supportingConcepts: ['notebook_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['moved_position'],
+    positiveExamples: [
+      'There is an entry in the notebook I did not write.',
+      'My investigation log has a ??? note added by someone else.',
+      'A strange entry appeared in my log about checking behind the wardrobe.',
+    ],
+    negativeExamples: [
+      'The notebook erased all my previous notes.',
+      'The notebook is on the desk.',
+    ],
+  },
+  {
+    anomalyId: 'A12',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['clock', 'lamp', 'wardrobe'],
+    optionalLinkedObjectIds: ['clock', 'lamp', 'wardrobe'],
+    isCompound: true,
+    canonicalBehavior:
+      'Clock runs backwards while linked causal time infection reverts player lamp and wardrobe actions 3 seconds later.',
+    playerExplanation:
+      'Reversed time was connected to the lamp and wardrobe undoing your recent actions.',
+    observableEvidenceSummary:
+      'Both reversed time and at least one delayed object action revert occurred.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'compound:time-infection',
+        matchType: 'full',
+        anyOfGroups: [['time_backward'], ['action_reverted']],
+      },
+      {
+        canonicalDeductionId: 'compound:time-infection',
+        matchType: 'full',
+        anyOfGroups: [['action_reverted'], ['causal_link']],
+      },
+      {
+        canonicalDeductionId: 'clock:running-backwards',
+        matchType: 'partial',
+        partialReason:
+          'Recognized reversed time, without linking the reverted object actions.',
+        anyOfGroups: [['clock_subject'], ['time_backward']],
+      },
+      {
+        canonicalDeductionId: 'compound:time-infection',
+        matchType: 'partial',
+        partialReason:
+          'Recognized objects undoing player actions, without connecting reversed time.',
+        anyOfGroups: [
+          ['lamp_subject', 'wardrobe_subject'],
+          ['action_reverted'],
+        ],
+      },
+    ],
+    supportingConcepts: [
+      'causal_link',
+      'clock_subject',
+      'lamp_subject',
+      'wardrobe_subject',
+    ],
+    disconfirmingConcepts: ['time_frozen', 'time_forward'],
+    wrongBehaviorConcepts: [],
+    positiveExamples: [
+      'The clock runs backwards and undoes my actions like turning the lamp off or closing the wardrobe.',
+      'Reversed time is reverting things I just changed on the lamp and wardrobe.',
+      'The clock is running backwards.',
+    ],
+    negativeExamples: [
+      'The clock is frozen and not moving.',
+      'Nothing seems wrong with the lamp.',
+    ],
+  },
+];
+
+export const KNOWLEDGE_BY_ANOMALY_ID: ReadonlyMap<
+  string,
+  AnomalyKnowledgeEntry
+> = new Map(ANOMALY_KNOWLEDGE_BASE.map((entry) => [entry.anomalyId, entry]));

@@ -137,9 +137,9 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
       beforePause
     );
 
-    // Resume and finish orientation via countdown + transition
+    // Resume and finish 40s orientation via countdown + transition
     manager.setPaused(false);
-    for (let i = 0; i < 250; i += 1) {
+    for (let i = 0; i < 450; i += 1) {
       manager.tick(0.1, engine);
       if (manager.getState() === 'investigating') break;
     }
@@ -265,8 +265,16 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
     // Re-submitting before transition finishes or twice is blocked; reality already moved to 1
     assert.equal(manager.getSnapshot().currentRealityIndex, 1);
 
-    // Reality 2 (A01 + A03): let countdown expire with NO assessment -> must NOT count as stable
+    // Reality 2 (A01 + A03): let exploration (90s) + finalisation (30s) expire with NO assessment
     for (let i = 0; i < 950; i += 1) {
+      manager.tick(0.1, engine);
+      if (manager.getState() === 'finalizing_deductions') break;
+    }
+    assert.equal(manager.getState(), 'finalizing_deductions');
+    assert.equal(manager.isExplorationFrozen(), true);
+    assert.equal(manager.closeReview().ok, false);
+
+    for (let i = 0; i < 350; i += 1) {
       manager.tick(0.1, engine);
       if (manager.getSnapshot().currentRealityIndex === 2) break;
     }
