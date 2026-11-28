@@ -1,9 +1,12 @@
 import * as Phaser from 'phaser';
+import { DEFAULT_ANOMALY_REGISTRY } from '../core/anomalyDefinitions.ts';
 import { KNOWLEDGE_BY_ANOMALY_ID } from '../core/anomalyKnowledgeBase.ts';
 import { getReportableObjectLabel } from '../core/deduction.ts';
-import { computeRenderDepth } from '../core/depthSorting.ts';
-import { PALETTE } from '../core/palette.ts';
-import type { SessionEvaluationSummary } from '../core/sessionTypes.ts';
+import type {
+  LockedDeductionOutcome,
+  RealityEvaluationResult,
+  SessionEvaluationSummary,
+} from '../core/sessionTypes.ts';
 
 export type ResultsModalCallbacks = {
   readonly onReviewLog: () => void;
@@ -11,175 +14,153 @@ export type ResultsModalCallbacks = {
   readonly onMainMenu: () => void;
 };
 
-function formatDuration(seconds: number): string {
-  const s = Math.max(0, Math.round(seconds));
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return `${m}m ${String(rem).padStart(2, '0')}s`;
+type ResultsViewMode = 'summary' | 'review';
+
+function isDeductionAccepted(d: LockedDeductionOutcome): boolean {
+  return (
+    d.status === 'correct' ||
+    d.status === 'partial-compound' ||
+    d.status === 'confirmed-compound'
+  );
+}
+
+function getStatusBadgeLabel(d: LockedDeductionOutcome): {
+  readonly icon: string;
+  readonly label: string;
+  readonly tone: 'correct' | 'incorrect' | 'pending';
+} {
+  if (d.status === 'technical-failure') {
+    return {
+      icon: '!',
+      label: 'Pending Evaluation',
+      tone: 'pending',
+    };
+  }
+  if (isDeductionAccepted(d)) {
+    return {
+      icon: '✓',
+      label: 'Correct',
+      tone: 'correct',
+    };
+  }
+  return {
+    icon: '✕',
+    label: 'Incorrect',
+    tone: 'incorrect',
+  };
+}
+
+function getSubjectDisplay(d: LockedDeductionOutcome): string {
+  const extra =
+    d.additionalObjectIds ??
+    (d.linkedObjectId !== undefined ? [d.linkedObjectId] : []);
+  if (extra.length === 0) {
+    return getReportableObjectLabel(d.objectId);
+  }
+  return `${getReportableObjectLabel(d.objectId)} + ${extra
+    .map(getReportableObjectLabel)
+    .join(', ')}`;
 }
 
 /**
- * End-of-investigation results & full reality-by-reality truth reveal modal.
- * Only displayed after a standard investigation finishes or is abandoned.
+ * Simplified primary Results screen paired with a dedicated, bounded, scrollable
+ * reality-by-reality Investigation Review overlay.
+ *
+ * Uses native DOM layout (fixed header, flex scrollable body, fixed footer) so
+ * long player reports and multiple explanations wrap and scroll reliably across
+ * desktop and mobile WebViews without overflowing footer navigation buttons or
+ * using deprecated Phaser masks.
  */
 export class ResultsModal {
   readonly objects: Phaser.GameObjects.GameObject[] = [];
 
-  private readonly backdrop: Phaser.GameObjects.Rectangle;
-  private readonly panel: Phaser.GameObjects.Container;
-  private readonly titleText: Phaser.GameObjects.Text;
-  private readonly accuracyText: Phaser.GameObjects.Text;
-  private readonly summaryText: Phaser.GameObjects.Text;
-  private readonly realityTitleText: Phaser.GameObjects.Text;
-  private readonly breakdownText: Phaser.GameObjects.Text;
+  private readonly callbacks: ResultsModalCallbacks;
+  private readonly backdropEl: HTMLDivElement;
+  private readonly panelEl: HTMLDivElement;
+  private readonly headerEl: HTMLDivElement;
+  private readonly titleEl: HTMLHeadingElement;
+  private readonly realityNavEl: HTMLDivElement;
+  private readonly prevBtnEl: HTMLButtonElement;
+  private readonly realityLabelEl: HTMLSpanElement;
+  private readonly nextBtnEl: HTMLButtonElement;
+  private readonly scrollEl: HTMLDivElement;
+  private readonly footerEl: HTMLDivElement;
 
   private summary: SessionEvaluationSummary | null = null;
+  private viewMode: ResultsViewMode = 'summary';
   private realityCursor = 0;
   private openFlag = false;
 
-  constructor(scene: Phaser.Scene, callbacks: ResultsModalCallbacks) {
-    const depth = computeRenderDepth('hud', 0, 90);
+  constructor(_scene: Phaser.Scene, callbacks: ResultsModalCallbacks) {
+    this.callbacks = callbacks;
+    const mountRoot = document.getElementById('app') ?? document.body;
 
-    this.backdrop = scene.add
-      .rectangle(0, 0, scene.scale.width, scene.scale.height, 0x0b0e13, 0.72)
-      .setOrigin(0, 0)
-      .setDepth(depth)
-      .setInteractive();
-
-    this.panel = scene.add.container(0, 0).setDepth(depth + 1);
-    const panelBg = scene.add
-      .rectangle(0, 0, 368, 438, PALETTE.hudPanel, 0.97)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.85)
-      .setInteractive();
-
-    this.titleText = scene.add
-      .text(-164, -196, 'INVESTIGATION REPORT', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '14px',
-        fontStyle: 'bold',
-        color: PALETTE.hudText,
-      })
-      .setOrigin(0, 0.5);
-
-    this.accuracyText = scene.add
-      .text(164, -196, '0% ACCURACY', {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-        fontSize: '11.5px',
-        fontStyle: 'bold',
-        color: '#e6cfa0',
-      })
-      .setOrigin(1, 0.5);
-
-    const summaryBox = scene.add
-      .rectangle(0, -126, 336, 108, 0x20252d, 0.94)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.5);
-
-    this.summaryText = scene.add
-      .text(-156, -172, '', {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-        fontSize: '10.5px',
-        color: '#e0e1dc',
-        lineSpacing: 3,
-      })
-      .setOrigin(0, 0);
-
-    // Reality selector bar
-    const prevBg = scene.add
-      .rectangle(-148, -50, 34, 26, PALETTE.darkDetail, 0.9)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
-      .setInteractive({ useHandCursor: true });
-    const prevText = scene.add
-      .text(-148, -50, '◀', { fontSize: '11px', color: PALETTE.hudText })
-      .setOrigin(0.5, 0.5);
-    prevBg.on('pointerdown', () => this.stepReality(-1));
-
-    this.realityTitleText = scene.add
-      .text(0, -50, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: '#e6cfa0',
-      })
-      .setOrigin(0.5, 0.5);
-
-    const nextBg = scene.add
-      .rectangle(148, -50, 34, 26, PALETTE.darkDetail, 0.9)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
-      .setInteractive({ useHandCursor: true });
-    const nextText = scene.add
-      .text(148, -50, '▶', { fontSize: '11px', color: PALETTE.hudText })
-      .setOrigin(0.5, 0.5);
-    nextBg.on('pointerdown', () => this.stepReality(1));
-
-    const detailBox = scene.add
-      .rectangle(0, 66, 336, 196, 0x1e232a, 0.95)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.5);
-
-    this.breakdownText = scene.add
-      .text(-156, -24, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '10.5px',
-        color: '#d8dad5',
-        wordWrap: { width: 312 },
-        lineSpacing: 3,
-      })
-      .setOrigin(0, 0);
-
-    const makeFooterBtn = (
-      x: number,
-      w: number,
-      label: string,
-      onClick: () => void,
-      primary = false
-    ): void => {
-      const bg = scene.add
-        .rectangle(x, 190, w, 34, primary ? 0x333b47 : PALETTE.darkDetail, 0.95)
-        .setOrigin(0.5, 0.5)
-        .setStrokeStyle(
-          1,
-          primary ? PALETTE.playerAccent : PALETTE.hudBorder,
-          primary ? 0.9 : 0.65
-        )
-        .setInteractive({ useHandCursor: true });
-      const text = scene.add
-        .text(x, 190, label, {
-          fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-          fontSize: '11.5px',
-          fontStyle: primary ? 'bold' : 'normal',
-          color: primary ? '#e6cfa0' : PALETTE.hudText,
-        })
-        .setOrigin(0.5, 0.5);
-      bg.on('pointerdown', onClick);
-      this.panel.add([bg, text]);
+    this.backdropEl = document.createElement('div');
+    this.backdropEl.className = 'nl-results-backdrop';
+    this.backdropEl.hidden = true;
+    const stopPropagation = (ev: Event): void => {
+      ev.stopPropagation();
     };
+    this.backdropEl.addEventListener('pointerdown', stopPropagation);
+    this.backdropEl.addEventListener('wheel', stopPropagation, {
+      passive: true,
+    });
+    this.backdropEl.addEventListener('touchstart', stopPropagation, {
+      passive: true,
+    });
 
-    this.panel.add([
-      panelBg,
-      this.titleText,
-      this.accuracyText,
-      summaryBox,
-      this.summaryText,
-      prevBg,
-      prevText,
-      this.realityTitleText,
-      nextBg,
-      nextText,
-      detailBox,
-      this.breakdownText,
-    ]);
+    this.panelEl = document.createElement('div');
+    this.panelEl.className = 'nl-results-panel';
+    this.panelEl.setAttribute('role', 'dialog');
+    this.panelEl.setAttribute('aria-modal', 'true');
+    this.panelEl.setAttribute('aria-label', 'Investigation Results');
 
-    makeFooterBtn(-112, 102, 'Review Log', () => callbacks.onReviewLog());
-    makeFooterBtn(0, 106, 'Practice Mode', () => callbacks.onPlayPractice());
-    makeFooterBtn(112, 102, 'Main Menu', () => callbacks.onMainMenu(), true);
+    // 1. Fixed Header
+    this.headerEl = document.createElement('div');
+    this.headerEl.className = 'nl-results-header';
 
-    this.objects.push(this.backdrop, this.panel);
-    this.close();
-    this.layout(scene.scale.width, scene.scale.height);
+    this.titleEl = document.createElement('h2');
+    this.titleEl.className = 'nl-results-title';
+    this.titleEl.textContent = 'Investigation Complete';
+
+    this.realityNavEl = document.createElement('div');
+    this.realityNavEl.className = 'nl-reality-nav';
+
+    this.prevBtnEl = document.createElement('button');
+    this.prevBtnEl.type = 'button';
+    this.prevBtnEl.className = 'nl-icon-btn';
+    this.prevBtnEl.textContent = '◀';
+    this.prevBtnEl.setAttribute('aria-label', 'Previous reality');
+    this.prevBtnEl.addEventListener('click', () => this.stepReality(-1));
+
+    this.realityLabelEl = document.createElement('span');
+    this.realityLabelEl.className = 'nl-reality-label';
+
+    this.nextBtnEl = document.createElement('button');
+    this.nextBtnEl.type = 'button';
+    this.nextBtnEl.className = 'nl-icon-btn';
+    this.nextBtnEl.textContent = '▶';
+    this.nextBtnEl.setAttribute('aria-label', 'Next reality');
+    this.nextBtnEl.addEventListener('click', () => this.stepReality(1));
+
+    this.realityNavEl.append(
+      this.prevBtnEl,
+      this.realityLabelEl,
+      this.nextBtnEl
+    );
+    this.headerEl.append(this.titleEl, this.realityNavEl);
+
+    // 2. Scrollable Content Region
+    this.scrollEl = document.createElement('div');
+    this.scrollEl.className = 'nl-results-scroll';
+
+    // 3. Fixed Footer
+    this.footerEl = document.createElement('div');
+    this.footerEl.className = 'nl-results-footer';
+
+    this.panelEl.append(this.headerEl, this.scrollEl, this.footerEl);
+    this.backdropEl.appendChild(this.panelEl);
+    mountRoot.appendChild(this.backdropEl);
   }
 
   isOpen(): boolean {
@@ -189,131 +170,327 @@ export class ResultsModal {
   open(summary: SessionEvaluationSummary): void {
     this.openFlag = true;
     this.summary = summary;
+    this.viewMode = 'summary';
     this.realityCursor = 0;
-    this.backdrop.setVisible(true);
-    this.panel.setVisible(true);
-    this.renderSummary();
+    this.backdropEl.hidden = false;
+    this.render();
   }
 
   close(): void {
+    if (!this.openFlag && this.backdropEl.hidden) {
+      return;
+    }
     this.openFlag = false;
-    this.backdrop.setVisible(false);
-    this.panel.setVisible(false);
+    this.backdropEl.hidden = true;
   }
 
-  layout(viewportWidth: number, viewportHeight: number): void {
-    this.backdrop.setSize(viewportWidth, viewportHeight);
-    const scale = Math.min(
-      1,
-      (viewportWidth - 16) / 368,
-      (viewportHeight - 16) / 438
-    );
-    this.panel
-      .setPosition(viewportWidth / 2, viewportHeight / 2)
-      .setScale(scale);
+  layout(_viewportWidth: number, _viewportHeight: number): void {
+    // Handled responsively via CSS flex layout and viewport-bounded container
   }
 
   destroy(): void {
-    this.backdrop.destroy();
-    this.panel.destroy();
+    this.backdropEl.remove();
+  }
+
+  getScrollElementForTest(): HTMLDivElement {
+    return this.scrollEl;
+  }
+
+  setViewForTest(view: ResultsViewMode, realityIndex = 0): void {
+    this.viewMode = view;
+    this.realityCursor = realityIndex;
+    this.render();
   }
 
   private stepReality(delta: number): void {
-    if (this.summary === null || this.summary.realityResults.length === 0)
+    if (this.summary === null || this.summary.realityResults.length <= 1) {
       return;
+    }
     const len = this.summary.realityResults.length;
     this.realityCursor = (this.realityCursor + delta + len) % len;
-    this.renderRealityBreakdown();
+    this.render();
   }
 
-  private renderSummary(): void {
+  private render(): void {
     const s = this.summary;
     if (s === null) return;
 
-    const m = s.provisionalMetrics;
-    const accuracyDisplay =
-      m.accuracyPercent === null ? 'N/A' : `${m.accuracyPercent}%`;
+    this.scrollEl.innerHTML = '';
+    this.scrollEl.scrollTop = 0;
+    this.footerEl.innerHTML = '';
 
-    this.titleText.setText(
-      s.status === 'abandoned' ? 'SESSION ABANDONED' : 'INVESTIGATION RESULTS'
-    );
-    this.accuracyText.setText(`SCORE ${m.provisionalScore} / 1000`);
-
-    this.summaryText.setText([
-      `Score: ${m.provisionalScore} / 1000   Accuracy: ${accuracyDisplay}`,
-      `Correct Deductions: ${m.correctDeductions}   Incorrect: ${m.incorrectDeductions}`,
-      `Missed Anomalies: ${m.missedAnomalies}   Time Spent: ${formatDuration(s.totalInvestigationSeconds)}`,
-      `Realities Completed: ${s.realitiesCompleted} / ${s.totalRealities}`,
-    ]);
-
-    this.renderRealityBreakdown();
+    if (this.viewMode === 'summary') {
+      this.renderSummaryView(s);
+    } else {
+      this.renderReviewView(s);
+    }
   }
 
-  private renderRealityBreakdown(): void {
-    const s = this.summary;
-    if (s === null || s.realityResults.length === 0) {
-      this.realityTitleText.setText('No Realities Submitted');
-      this.breakdownText.setText('No realities were locked before exit.');
+  private renderSummaryView(s: SessionEvaluationSummary): void {
+    this.titleEl.textContent =
+      s.status === 'abandoned' ? 'Session Abandoned' : 'Investigation Complete';
+    this.realityNavEl.hidden = true;
+
+    const m = s.provisionalMetrics;
+    const accuracyText =
+      m.accuracyPercent === null ? 'N/A' : `${m.accuracyPercent}%`;
+
+    const heroEl = document.createElement('div');
+    heroEl.className = 'nl-score-hero';
+
+    const scoreVal = document.createElement('div');
+    scoreVal.className = 'nl-score-value';
+    scoreVal.textContent = `${m.provisionalScore} / 1000`;
+
+    heroEl.appendChild(scoreVal);
+
+    const metricsList = document.createElement('div');
+    metricsList.className = 'nl-stats-list';
+
+    const rows: readonly [string, string][] = [
+      ['Accuracy', accuracyText],
+      ['Correct deductions', String(m.correctDeductions)],
+      ['Incorrect deductions', String(m.incorrectDeductions)],
+      ['Missed anomalies', String(m.missedAnomalies)],
+    ];
+
+    for (const [label, value] of rows) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'nl-stat-row';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'nl-stat-label';
+      lbl.textContent = label;
+
+      const val = document.createElement('span');
+      val.className = 'nl-stat-val';
+      val.textContent = value;
+
+      rowEl.append(lbl, val);
+      metricsList.appendChild(rowEl);
+    }
+
+    this.scrollEl.append(heroEl, metricsList);
+
+    const reviewBtn = document.createElement('button');
+    reviewBtn.type = 'button';
+    reviewBtn.className = 'nl-btn nl-btn-primary';
+    reviewBtn.textContent = 'Review Investigation';
+    reviewBtn.addEventListener('click', () => {
+      this.viewMode = 'review';
+      this.realityCursor = 0;
+      this.render();
+    });
+
+    const practiceBtn = document.createElement('button');
+    practiceBtn.type = 'button';
+    practiceBtn.className = 'nl-btn';
+    practiceBtn.textContent = 'Practice Mode';
+    practiceBtn.addEventListener('click', () =>
+      this.callbacks.onPlayPractice()
+    );
+
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'nl-btn';
+    menuBtn.textContent = 'Main Menu';
+    menuBtn.addEventListener('click', () => this.callbacks.onMainMenu());
+
+    this.footerEl.append(practiceBtn, menuBtn, reviewBtn);
+  }
+
+  private renderReviewView(s: SessionEvaluationSummary): void {
+    const total = s.realityResults.length;
+    if (total === 0) {
+      this.titleEl.textContent = 'Investigation Review';
+      this.realityNavEl.hidden = true;
+      const empty = document.createElement('p');
+      empty.className = 'nl-review-note';
+      empty.textContent = 'No realities were completed before exiting.';
+      this.scrollEl.appendChild(empty);
+    } else {
+      const r = s.realityResults[this.realityCursor] ?? s.realityResults[0];
+      if (r !== undefined) {
+        this.titleEl.textContent = `Reality ${r.realityNumber} of ${total}`;
+        this.realityNavEl.hidden = total <= 1;
+        this.realityLabelEl.textContent = `${this.realityCursor + 1} / ${total}`;
+        this.renderRealityContent(r);
+      }
+    }
+
+    const overviewBtn = document.createElement('button');
+    overviewBtn.type = 'button';
+    overviewBtn.className = 'nl-btn nl-btn-primary';
+    overviewBtn.textContent = 'Overview';
+    overviewBtn.addEventListener('click', () => {
+      this.viewMode = 'summary';
+      this.render();
+    });
+
+    const logBtn = document.createElement('button');
+    logBtn.type = 'button';
+    logBtn.className = 'nl-btn';
+    logBtn.textContent = 'Review Log';
+    logBtn.addEventListener('click', () => this.callbacks.onReviewLog());
+
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'nl-btn';
+    menuBtn.textContent = 'Main Menu';
+    menuBtn.addEventListener('click', () => this.callbacks.onMainMenu());
+
+    this.footerEl.append(logBtn, menuBtn, overviewBtn);
+  }
+
+  private renderRealityContent(r: RealityEvaluationResult): void {
+    // Stable realities: prominent concise confirmation without empty Missed sections
+    if (r.wasActuallyStable) {
+      const banner = document.createElement('div');
+      banner.className = 'nl-stable-banner';
+
+      const heading = document.createElement('div');
+      heading.className = 'nl-stable-heading';
+      heading.textContent = 'Reality was stable.';
+
+      const sub = document.createElement('div');
+      sub.className = 'nl-stable-sub';
+      sub.textContent = 'Nothing was out of place.';
+
+      banner.append(heading, sub);
+      this.scrollEl.appendChild(banner);
+
+      if (r.declaredStable) {
+        const badge = document.createElement('div');
+        badge.className = 'nl-review-note';
+        badge.textContent =
+          '✓ You correctly declared that nothing seemed out of place.';
+        this.scrollEl.appendChild(badge);
+        return;
+      }
+
+      if (r.lockedDeductions.length > 0) {
+        const secHeading = document.createElement('h3');
+        secHeading.className = 'nl-section-heading';
+        secHeading.textContent = 'Your deductions';
+        this.scrollEl.appendChild(secHeading);
+        this.renderDeductionCards(r.lockedDeductions);
+      }
       return;
     }
 
-    const r = s.realityResults[this.realityCursor];
-    if (r === undefined) return;
+    // Anomalous reality: 1. Player deductions first
+    const dedHeading = document.createElement('h3');
+    dedHeading.className = 'nl-section-heading';
+    dedHeading.textContent = 'Your deductions';
+    this.scrollEl.appendChild(dedHeading);
 
-    this.realityTitleText.setText(
-      `Reality ${r.realityNumber} of ${s.realityResults.length}${r.timedOut ? ' (Timed Out)' : ''}`
+    if (r.declaredStable) {
+      const card = document.createElement('div');
+      card.className = 'nl-deduction-card';
+      card.dataset['tone'] = 'incorrect';
+
+      const statusRow = document.createElement('div');
+      statusRow.className = 'nl-card-status';
+      statusRow.textContent = '✕ Incorrect — Stability Claim';
+
+      const quote = document.createElement('div');
+      quote.className = 'nl-card-quote';
+      quote.textContent = '"Nothing seems out of place."';
+
+      const expl = document.createElement('div');
+      expl.className = 'nl-card-explanation';
+      expl.textContent = 'One or more abnormalities occurred in this reality.';
+
+      card.append(statusRow, quote, expl);
+      this.scrollEl.appendChild(card);
+    } else if (r.lockedDeductions.length === 0) {
+      const noneNote = document.createElement('p');
+      noneNote.className = 'nl-review-note';
+      noneNote.textContent = 'No deductions were submitted for this reality.';
+      this.scrollEl.appendChild(noneNote);
+    } else {
+      this.renderDeductionCards(r.lockedDeductions);
+    }
+
+    // 2. Missed anomalies second (genuinely missed only; never partial or discovered)
+    const genuinelyMissed = r.anomalyBreakdown.filter(
+      (a) => !a.discovered && !a.partialCompoundOnly
     );
 
-    const lines: string[] = [];
-
-    if (r.wasActuallyStable) {
-      lines.push('Reality Truth: Stable — nothing was out of place.');
-    } else {
-      lines.push('What Actually Happened:');
-      for (const a of r.anomalyBreakdown) {
-        let statusTag = 'MISSED';
-        if (a.discovered) statusTag = 'FOUND';
-        else if (a.partialCompoundOnly) statusTag = 'PARTIAL';
-        else if (a.rejectedForInsufficientEvidence) statusTag = 'NO EVIDENCE';
-        const kbExplanation =
-          KNOWLEDGE_BY_ANOMALY_ID.get(a.anomalyId)?.playerExplanation ??
-          a.symptomSummary;
-        lines.push(`• [${statusTag}] ${kbExplanation}`);
-      }
+    if (genuinelyMissed.length === 0) {
+      const allFound = document.createElement('p');
+      allFound.className = 'nl-review-note nl-all-found';
+      allFound.textContent =
+        '✓ Every abnormality in this reality was identified.';
+      this.scrollEl.appendChild(allFound);
+      return;
     }
 
-    lines.push('');
-    lines.push('Your Recorded Deductions:');
-    if (r.declaredStable) {
-      lines.push(
-        r.stableOutcome === 'correct-stable'
-          ? '• You declared: "Nothing seems out of place." (CORRECT)'
-          : '• You declared: "Nothing seems out of place." (INCORRECT)'
-      );
-    } else if (r.lockedDeductions.length === 0) {
-      lines.push('• No deduction or stability claim recorded.');
-    } else {
-      for (const d of r.lockedDeductions) {
-        const extra =
-          d.additionalObjectIds ??
-          (d.linkedObjectId !== undefined ? [d.linkedObjectId] : []);
-        const link =
-          extra.length > 0
-            ? ` + ${extra.map(getReportableObjectLabel).join(', ')}`
-            : '';
-        const originalText =
-          d.reportText.trim().length > 0 ? d.reportText : d.deductionLabel;
-        const snippet =
-          originalText.length > 90
-            ? `${originalText.slice(0, 87)}...`
-            : originalText;
-        lines.push(
-          `• [${d.status.toUpperCase()}] ${d.objectLabel}${link}: "${snippet}"`
-        );
-        lines.push(`  → ${d.feedbackMessage}`);
-      }
-    }
+    const missedHeading = document.createElement('h3');
+    missedHeading.className = 'nl-section-heading';
+    missedHeading.textContent = 'Missed anomalies';
+    this.scrollEl.appendChild(missedHeading);
 
-    this.breakdownText.setText(lines);
+    for (const anomaly of genuinelyMissed) {
+      const card = document.createElement('div');
+      card.className = 'nl-missed-card';
+
+      const def = DEFAULT_ANOMALY_REGISTRY.get(anomaly.anomalyId);
+      const kb = KNOWLEDGE_BY_ANOMALY_ID.get(anomaly.anomalyId);
+
+      const title = document.createElement('div');
+      title.className = 'nl-missed-title';
+      title.textContent = def?.internalName ?? anomaly.internalName;
+
+      const desc = document.createElement('div');
+      desc.className = 'nl-card-explanation';
+      desc.textContent = kb?.playerExplanation ?? anomaly.symptomSummary;
+
+      card.append(title, desc);
+      this.scrollEl.appendChild(card);
+    }
+  }
+
+  private renderDeductionCards(
+    deductions: readonly LockedDeductionOutcome[]
+  ): void {
+    let compoundFullNoteShown = false;
+
+    for (const d of deductions) {
+      const card = document.createElement('div');
+      card.className = 'nl-deduction-card';
+
+      const badge = getStatusBadgeLabel(d);
+      card.dataset['tone'] = badge.tone;
+
+      const statusRow = document.createElement('div');
+      statusRow.className = 'nl-card-status';
+      statusRow.textContent = `${badge.icon} ${badge.label} — ${getSubjectDisplay(d)}`;
+
+      const originalText =
+        d.reportText.trim().length > 0 ? d.reportText : d.deductionLabel;
+      const quote = document.createElement('div');
+      quote.className = 'nl-card-quote';
+      quote.textContent = `"${originalText}"`;
+
+      let explanationText = d.feedbackMessage;
+      if (
+        d.status === 'partial-compound' ||
+        d.status === 'confirmed-compound'
+      ) {
+        if (compoundFullNoteShown && d.status === 'partial-compound') {
+          explanationText =
+            'Contributed an additional verified symptom of the time-infection anomaly.';
+        }
+        compoundFullNoteShown = true;
+      }
+
+      const expl = document.createElement('div');
+      expl.className = 'nl-card-explanation';
+      expl.textContent = explanationText;
+
+      card.append(statusRow, quote, expl);
+      this.scrollEl.appendChild(card);
+    }
   }
 }

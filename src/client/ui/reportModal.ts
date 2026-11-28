@@ -45,6 +45,7 @@ export class ReportModal {
   private readonly chipsContainerEl: HTMLDivElement;
   private readonly chipButtons = new Map<string, HTMLButtonElement>();
   private readonly textareaEl: HTMLTextAreaElement;
+  private readonly noteHintEl: HTMLSpanElement;
   private readonly charCountEl: HTMLSpanElement;
   private readonly feedbackEl: HTMLDivElement;
   private readonly reviewBtnEl: HTMLButtonElement;
@@ -172,11 +173,11 @@ export class ReportModal {
 
     const metaRow = document.createElement('div');
     metaRow.className = 'nl-meta-row';
-    const noteHint = document.createElement('span');
-    noteHint.textContent = 'Keep notes factual and specific.';
+    this.noteHintEl = document.createElement('span');
+    this.noteHintEl.textContent = 'Keep notes factual and specific.';
     this.charCountEl = document.createElement('span');
     this.charCountEl.textContent = `0 / ${MAX_REPORT_LENGTH}`;
-    metaRow.append(noteHint, this.charCountEl);
+    metaRow.append(this.noteHintEl, this.charCountEl);
 
     this.feedbackEl = document.createElement('div');
     this.feedbackEl.className = 'nl-feedback';
@@ -294,6 +295,7 @@ export class ReportModal {
           : 'Save Deduction';
 
     this.reviewBtnEl.hidden = this.mode !== 'draft';
+    this.setPhaseNotice(null);
     this.setFeedback('', 'neutral');
 
     this.backdropEl.hidden = false;
@@ -313,8 +315,19 @@ export class ReportModal {
       return;
     }
     this.openFlag = false;
+    this.setPhaseNotice(null);
     this.textareaEl.blur();
     this.backdropEl.hidden = true;
+  }
+
+  setPhaseNotice(notice: string | null): void {
+    if (notice !== null && notice.length > 0) {
+      this.noteHintEl.textContent = notice;
+      this.noteHintEl.style.color = '#e6cfa0';
+    } else {
+      this.noteHintEl.textContent = 'Keep notes factual and specific.';
+      this.noteHintEl.style.color = '';
+    }
   }
 
   layout(_viewportWidth: number, _viewportHeight: number): void {

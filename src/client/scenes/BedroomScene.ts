@@ -1025,8 +1025,15 @@ export class BedroomScene extends Phaser.Scene {
       );
     }
 
-    // Update live HUD countdown and review modal countdown
+    // Update live HUD countdown, finalizing notice in open report input, and review modal countdown
     this.syncSessionHud(snapAfter);
+    if (this.reportModal?.isOpen()) {
+      this.reportModal.setPhaseNotice(
+        snapAfter.state === 'finalizing_deductions'
+          ? `Exploration locked — finalise note (${Math.max(0, Math.ceil(snapAfter.finalizingRemainingSeconds))}s)`
+          : null
+      );
+    }
     if (this.submitRealityModal?.isOpen()) {
       this.submitRealityModal.updateTimer(
         snapAfter.state === 'finalizing_deductions'

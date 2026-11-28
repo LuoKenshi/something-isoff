@@ -208,3 +208,235 @@ body {
   border-color: #d6ba84;
   color: #f3dfb6;
 }
+
+.nl-results-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(11, 14, 19, 0.76);
+  box-sizing: border-box;
+  touch-action: pan-y;
+  user-select: text;
+}
+
+.nl-results-backdrop[hidden] {
+  display: none;
+}
+
+.nl-results-panel {
+  width: min(460px, 100%);
+  height: min(560px, calc(100dvh - 24px));
+  max-height: calc(100dvh - 24px);
+  background: #1a1e25;
+  border: 1px solid rgba(155, 165, 180, 0.55);
+  border-radius: 8px;
+  color: #e6e4de;
+  box-sizing: border-box;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nl-results-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid rgba(155, 165, 180, 0.25);
+}
+
+.nl-results-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f0eee8;
+}
+
+.nl-reality-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nl-reality-nav[hidden] {
+  display: none;
+}
+
+.nl-reality-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e6cfa0;
+  min-width: 34px;
+  text-align: center;
+}
+
+.nl-results-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.nl-results-footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid rgba(155, 165, 180, 0.25);
+  background: #171a21;
+}
+
+.nl-score-hero {
+  padding: 14px 12px 10px;
+  background: #20252d;
+  border: 1px solid rgba(155, 165, 180, 0.35);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.nl-score-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #e6cfa0;
+}
+
+.nl-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #20252d;
+  border: 1px solid rgba(155, 165, 180, 0.25);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.nl-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  padding: 3px 0;
+}
+
+.nl-stat-label {
+  color: #b8bfcb;
+}
+
+.nl-stat-val {
+  font-weight: 700;
+  color: #f0eee8;
+}
+
+.nl-section-heading {
+  margin: 4px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #c7b899;
+}
+
+.nl-deduction-card,
+.nl-missed-card {
+  background: #20252d;
+  border: 1px solid rgba(155, 165, 180, 0.3);
+  border-left: 3px solid rgba(155, 165, 180, 0.5);
+  border-radius: 5px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nl-deduction-card[data-tone='correct'] {
+  border-left-color: #7bc484;
+}
+
+.nl-deduction-card[data-tone='incorrect'] {
+  border-left-color: #e28579;
+}
+
+.nl-deduction-card[data-tone='pending'] {
+  border-left-color: #e6cfa0;
+}
+
+.nl-card-status {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f0eee8;
+}
+
+.nl-deduction-card[data-tone='correct'] .nl-card-status {
+  color: #9be0a3;
+}
+
+.nl-deduction-card[data-tone='incorrect'] .nl-card-status {
+  color: #f09c91;
+}
+
+.nl-card-quote {
+  font-size: 13px;
+  font-style: italic;
+  color: #e6e4de;
+  line-height: 1.38;
+}
+
+.nl-card-explanation {
+  font-size: 12.5px;
+  color: #aeb6c2;
+  line-height: 1.4;
+}
+
+.nl-missed-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e6cfa0;
+}
+
+.nl-stable-banner {
+  background: #202724;
+  border: 1px solid rgba(143, 214, 148, 0.45);
+  border-radius: 6px;
+  padding: 14px;
+  text-align: center;
+}
+
+.nl-stable-heading {
+  font-size: 16px;
+  font-weight: 700;
+  color: #9be0a3;
+  margin-bottom: 4px;
+}
+
+.nl-stable-sub {
+  font-size: 13px;
+  color: #d6dfd8;
+}
+
+.nl-review-note {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #aeb6c2;
+}
+
+.nl-all-found {
+  color: #9be0a3;
+}
