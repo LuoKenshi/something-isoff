@@ -416,17 +416,17 @@ export class InspectionModal {
     switch (def.kind) {
       case 'television': {
         g.fillStyle(PALETTE.darkDetail, 1);
-        g.fillRoundedRect(cx - 86, cy - 44, 172, 88, 4);
+        g.fillRoundedRect(cx - 118, cy - 56, 236, 112, 5);
         if (state.isOn) {
-          drawTvChannelContent(g, cx - 78, cy - 36, 156, 72, state.channel);
+          drawTvChannelContent(g, cx - 108, cy - 48, 216, 96, state.channel);
         } else {
           g.fillStyle(PALETTE.tvScreen, 1);
-          g.fillRect(cx - 78, cy - 36, 156, 72);
+          g.fillRect(cx - 108, cy - 48, 216, 96);
           g.fillStyle(PALETTE.tvScreenReflection, 0.55);
           g.beginPath();
-          g.moveTo(cx - 78, cy - 36);
-          g.lineTo(cx, cy - 36);
-          g.lineTo(cx - 78, cy + 20);
+          g.moveTo(cx - 108, cy - 48);
+          g.lineTo(cx, cy - 48);
+          g.lineTo(cx - 108, cy + 28);
           g.closePath();
           g.fillPath();
         }

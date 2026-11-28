@@ -1373,38 +1373,58 @@ export function drawTvChannelContent(
     g.fillStyle(0x7d95a6, 0.9);
     g.fillCircle(x + w * 0.5, y + h * 0.5, Math.max(3, h * 0.16));
   } else if (channel === 'channel-zero') {
-    // A03: Hidden Channel Zero showing miniature bedroom + unexplained second figure
-    g.fillStyle(PALETTE.wallMain, 1);
-    g.fillRect(x, y, w, Math.round(h * 0.42));
-    g.fillStyle(PALETTE.floorBase, 1);
-    g.fillRect(x, y + Math.round(h * 0.42), w, Math.round(h * 0.58));
-    g.fillStyle(PALETTE.windowGlassBright, 0.9);
-    g.fillRect(x + w * 0.25, y + h * 0.1, w * 0.22, h * 0.18);
-    g.fillStyle(PALETTE.rugOuter, 1);
-    g.fillRect(x + w * 0.3, y + h * 0.56, w * 0.36, h * 0.24);
-    g.fillStyle(PALETTE.woodFront, 1);
-    g.fillRect(x + w * 0.08, y + h * 0.34, w * 0.14, h * 0.36);
-    g.fillStyle(PALETTE.fabricFront, 1);
-    g.fillRect(x + w * 0.72, y + h * 0.34, w * 0.2, h * 0.38);
+    // A03: Hidden Channel Zero showing high-contrast miniature bedroom + two distinct figures
+    const wallH = Math.round(h * 0.44);
+    const floorH = h - wallH;
+    // Upper sage wall & lighter floor area for crisp silhouette contrast
+    g.fillStyle(0x9ca79d, 1);
+    g.fillRect(x, y, w, wallH);
+    g.fillStyle(0xb99c7b, 1);
+    g.fillRect(x, y + wallH, w, floorH);
+
+    // Subtle sunlit window frame on back wall (right-center) & door frame (left)
+    g.fillStyle(0xdfe8ec, 0.92);
+    g.fillRect(x + w * 0.48, y + h * 0.08, w * 0.24, h * 0.24);
+    g.fillStyle(0x6c584c, 1);
+    g.fillRect(x + w * 0.07, y + h * 0.14, w * 0.14, h * 0.42);
+    // Rug on floor beneath center-right area
+    g.fillStyle(0xc6b59b, 1);
+    g.fillRect(x + w * 0.36, y + h * 0.56, w * 0.44, h * 0.28);
+    // Wardrobe & bed silhouettes at edges (kept clear of both figures)
+    g.fillStyle(0x5c4738, 1);
+    g.fillRect(x + w * 0.81, y + h * 0.3, w * 0.15, h * 0.46);
+
+    // Figure 1 (right-center): resembles player character in blue-slate coat & warm head
+    const f1X = x + w * 0.61;
+    const f1HeadY = y + h * 0.41;
+    const f1W = Math.max(4, w * 0.11);
+    const legW = Math.max(1.5, f1W * 0.36);
+    g.fillStyle(0x1f242c, 0.35);
+    g.fillEllipse(f1X, y + h * 0.78, f1W * 1.4, Math.max(2, h * 0.08));
     g.fillStyle(PALETTE.playerCoat, 1);
-    g.fillRect(x + w * 0.42, y + h * 0.56, Math.max(4, w * 0.06), h * 0.18);
+    g.fillRect(f1X - f1W / 2, f1HeadY + h * 0.09, f1W, h * 0.19);
+    g.fillStyle(0x2d343e, 1);
+    g.fillRect(f1X - f1W * 0.42, f1HeadY + h * 0.27, legW, h * 0.11);
+    g.fillRect(f1X + f1W * 0.06, f1HeadY + h * 0.27, legW, h * 0.11);
     g.fillStyle(PALETTE.playerAccent, 1);
-    g.fillRect(
-      x + w * 0.42,
-      y + h * 0.52,
-      Math.max(4, w * 0.06),
-      Math.max(2, h * 0.05)
-    );
-    // Unexplained dark-coated second figure near doorway
-    g.fillStyle(PALETTE.darkDetailDeep, 1);
-    g.fillRect(x + w * 0.16, y + h * 0.48, Math.max(4, w * 0.06), h * 0.2);
-    g.fillStyle(PALETTE.pillow, 0.85);
-    g.fillRect(
-      x + w * 0.16,
-      y + h * 0.42,
-      Math.max(4, w * 0.06),
-      Math.max(2, h * 0.06)
-    );
+    g.fillCircle(f1X, f1HeadY + h * 0.03, Math.max(2, w * 0.045));
+
+    // Figure 2 (left-center, well separated): unexplained dark silhouette entity with pale head
+    const f2X = x + w * 0.27;
+    const f2HeadY = y + h * 0.37;
+    const f2W = Math.max(4, w * 0.115);
+    const f2LegW = Math.max(1.5, f2W * 0.36);
+    g.fillStyle(0x12151b, 0.45);
+    g.fillEllipse(f2X, y + h * 0.77, f2W * 1.45, Math.max(2, h * 0.08));
+    // Pale subtle rim/halo behind dark torso for unambiguous separation
+    g.fillStyle(0xe8e5dc, 0.42);
+    g.fillRect(f2X - f2W * 0.62, f2HeadY + h * 0.08, f2W * 1.24, h * 0.22);
+    g.fillStyle(0x11151d, 1);
+    g.fillRect(f2X - f2W / 2, f2HeadY + h * 0.09, f2W, h * 0.21);
+    g.fillRect(f2X - f2W * 0.42, f2HeadY + h * 0.29, f2LegW, h * 0.11);
+    g.fillRect(f2X + f2W * 0.06, f2HeadY + h * 0.29, f2LegW, h * 0.11);
+    g.fillStyle(0xe8e5dc, 1);
+    g.fillCircle(f2X, f2HeadY + h * 0.03, Math.max(2, w * 0.045));
   } else {
     const colors = [
       0xd9d6cd, 0xe9c46a, 0x76c7c0, 0x6fcf97, 0xb5838d, 0xd66853, 0x457b9d,
