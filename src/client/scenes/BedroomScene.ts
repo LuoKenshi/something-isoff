@@ -64,6 +64,7 @@ import {
 } from '../core/scenarios.ts';
 import {
   createPracticeSessionManifest,
+  createRandomStandardSession,
   SESSION_STANDARD_THREE,
   SESSION_TUTORIAL,
   validateSessionManifest,
@@ -477,7 +478,7 @@ export class BedroomScene extends Phaser.Scene {
     this.tutorialOverlay = new TutorialOverlay(this, () => {
       this.tutorialController.stop();
       this.tutorialOverlay?.setStep(null, false);
-      this.startSessionManifest(SESSION_STANDARD_THREE);
+      this.startSessionManifest(createRandomStandardSession());
     });
 
     this.resultsModal = new ResultsModal(this, {

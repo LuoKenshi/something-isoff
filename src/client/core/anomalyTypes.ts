@@ -54,6 +54,19 @@ export type ActivationCondition =
       readonly state: AnomalyLifecycleState;
     };
 
+export type SeededAnomalyParams = {
+  readonly activationDelaySeconds?: number;
+  readonly variant?: string;
+  readonly missingFurnitureId?: string;
+  readonly clockJumpMinutes?: number;
+  readonly clockJumpIntervalSeconds?: number;
+  readonly initialArrangement?: 0 | 1 | 2;
+  readonly chairRouteSeed?: number;
+  readonly predictionTargetObjectId?: string;
+  readonly predictionAction?: string;
+  readonly weatherSplitSide?: 'left-rain' | 'right-rain';
+};
+
 export type AnomalyDefinition = {
   readonly id: string;
   readonly internalName: string;
@@ -69,12 +82,34 @@ export type AnomalyDefinition = {
   readonly requiresLinkedObject?: boolean;
   readonly conflictsWith?: readonly string[];
   readonly compoundGroup?: string;
+  /** Exclusive behaviour slots preventing incompatible mechanics from co-occurring. */
+  readonly exclusiveGroups?: readonly string[];
+  /** Interaction types required to trigger or verify this anomaly cleanly. */
+  readonly requiredInteractionTypes?: readonly string[];
+  /** Rendering subsystems exercised by this anomaly. */
+  readonly requiredRenderingFeatures?: readonly string[];
+  /** Human-readable trigger requirement summary for compatibility validation. */
+  readonly triggerRequirements?: readonly string[];
+  /** Typical discovery window in seconds within a 150s reality. */
+  readonly expectedDiscoverySeconds?: number;
+  /** Number of report slots required if discovered cleanly (default 1). */
+  readonly reportBudgetCost?: number;
+  /** Relative selection weight inside compatible random draws (default 1). */
+  readonly generationWeight?: number;
+  /** Allowed seeded parameter variations for generator reproducibility. */
+  readonly allowedVariations?: {
+    readonly variants?: readonly string[];
+    readonly activationDelays?: readonly number[];
+    readonly missingFurnitureIds?: readonly string[];
+    readonly clockJumpMinutes?: readonly number[];
+  };
   readonly symptomSummary: string;
 };
 
 export type ScenarioAnomalyEntry = {
   readonly anomalyId: string;
   readonly activationOverride?: ActivationCondition;
+  readonly seededParams?: SeededAnomalyParams;
 };
 
 export type ScenarioManifest = {

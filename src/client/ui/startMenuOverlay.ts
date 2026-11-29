@@ -4,16 +4,16 @@ import { computeRenderDepth } from '../core/depthSorting.ts';
 import { PALETTE } from '../core/palette.ts';
 import {
   createSingleAnomalyScenario,
-  SCENARIO_NORMAL,
   SCENARIO_SHOWCASE_THREE,
   SCENARIO_TIME_INFECTION,
 } from '../core/scenarios.ts';
 import {
   createPracticeSessionManifest,
+  createRandomPracticeSession,
+  createRandomStandardSession,
   createSeededMixedSession,
   SESSION_COMPOUND_TEST,
   SESSION_NORMAL_TEST,
-  SESSION_STANDARD_THREE,
 } from '../core/sessionManifests.ts';
 import type { SessionManifest } from '../core/sessionTypes.ts';
 
@@ -173,7 +173,7 @@ export class StartMenuOverlay {
       276,
       40,
       'Play',
-      () => callbacks.onStartSession(SESSION_STANDARD_THREE),
+      () => callbacks.onStartSession(createRandomStandardSession()),
       true
     );
     makeButton(this.homeGroup, 0, 32, 276, 36, 'How to Play', () =>
@@ -253,7 +253,7 @@ export class StartMenuOverlay {
       true
     );
     makeButton(this.howGroup, 70, 112, 134, 34, 'Play', () =>
-      callbacks.onStartSession(SESSION_STANDARD_THREE)
+      callbacks.onStartSession(createRandomStandardSession())
     );
     makeButton(this.howGroup, 0, 152, 160, 28, 'Back', () =>
       this.setPage('home')
@@ -290,15 +290,14 @@ export class StartMenuOverlay {
       -36,
       142,
       34,
-      'Practice: Trio',
-      () =>
-        callbacks.onStartSession(
-          createPracticeSessionManifest(SCENARIO_SHOWCASE_THREE)
-        ),
+      'Random Practice (3x)',
+      () => callbacks.onStartSession(createRandomPracticeSession()),
       true
     );
-    makeButton(this.practiceGroup, 74, -36, 142, 34, 'Practice: Normal', () =>
-      callbacks.onStartSession(createPracticeSessionManifest(SCENARIO_NORMAL))
+    makeButton(this.practiceGroup, 74, -36, 142, 34, 'Practice: Trio', () =>
+      callbacks.onStartSession(
+        createPracticeSessionManifest(SCENARIO_SHOWCASE_THREE)
+      )
     );
     makeButton(this.practiceGroup, -74, 8, 142, 34, 'Practice: A12', () =>
       callbacks.onStartSession(

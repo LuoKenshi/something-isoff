@@ -1,3 +1,4 @@
+import type { DailyChallengeIdentity } from '../../shared/challenge.ts';
 import type { SimplifiedResultsMetrics } from '../../shared/scoring.ts';
 import type {
   AnomalyRuntimeSnapshot,
@@ -50,6 +51,7 @@ export type SessionManifest = {
   readonly allowDeveloperControls: boolean;
   readonly reducedMotionDefault?: boolean;
   readonly tutorial?: TutorialConfig;
+  readonly dailyIdentity?: DailyChallengeIdentity;
 };
 
 export type DraftDeduction = {

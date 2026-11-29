@@ -2,7 +2,11 @@ import {
   AnomalyRegistry,
   DEFAULT_ANOMALY_REGISTRY,
 } from './anomalyDefinitions.ts';
-import type { ActivationCondition, ScenarioManifest } from './anomalyTypes.ts';
+import type {
+  ActivationCondition,
+  AnomalyDefinition,
+  ScenarioManifest,
+} from './anomalyTypes.ts';
 import type { RoomDefinition } from './roomTypes.ts';
 
 export type ManifestValidationResult = {
@@ -11,6 +15,44 @@ export type ManifestValidationResult = {
 };
 
 const VIRTUAL_TARGET_IDS = new Set(['notebook']);
+
+/**
+ * Checks bidirectional compatibility between two anomaly definitions using explicit
+ * conflict lists and shared exclusive behaviour/rendering/interaction groups.
+ */
+export function areAnomaliesCompatible(
+  a: AnomalyDefinition,
+  b: AnomalyDefinition
+): boolean {
+  if (a.id === b.id) return false;
+  if (a.conflictsWith?.includes(b.id) || b.conflictsWith?.includes(a.id)) {
+    return false;
+  }
+
+  if (a.exclusiveGroups !== undefined && b.exclusiveGroups !== undefined) {
+    for (const grp of a.exclusiveGroups) {
+      if (b.exclusiveGroups.includes(grp)) {
+        return false;
+      }
+    }
+  }
+
+  // Prevent disabling/blocking an interaction required by another anomaly in the same reality
+  const aPreventsTvChannel =
+    a.exclusiveGroups?.includes('tv-blocks-channel') ?? false;
+  const bPreventsTvChannel =
+    b.exclusiveGroups?.includes('tv-blocks-channel') ?? false;
+  if (
+    (aPreventsTvChannel &&
+      (b.requiredInteractionTypes?.includes('tv_channel') ?? false)) ||
+    (bPreventsTvChannel &&
+      (a.requiredInteractionTypes?.includes('tv_channel') ?? false))
+  ) {
+    return false;
+  }
+
+  return true;
+}
 
 function validateActivationTiming(
   cond: ActivationCondition,
@@ -68,6 +110,8 @@ export function validateScenarioManifest(
   const roomObjectIds = new Set(room.objects.map((o) => o.id));
   const seenAnomalyIds = new Set<string>();
   const includedIds = new Set(manifest.anomalies.map((a) => a.anomalyId));
+  const includedDefs: AnomalyDefinition[] = [];
+  let totalReportCost = 0;
 
   for (const entry of manifest.anomalies) {
     if (seenAnomalyIds.has(entry.anomalyId)) {
@@ -81,6 +125,16 @@ export function validateScenarioManifest(
       errors.push(`Unknown anomaly id in scenario: ${entry.anomalyId}`);
       continue;
     }
+
+    for (const prev of includedDefs) {
+      if (!areAnomaliesCompatible(prev, def)) {
+        errors.push(
+          `Scenario ${manifest.id} pairs conflicting anomalies ${prev.id} and ${def.id}.`
+        );
+      }
+    }
+    includedDefs.push(def);
+    totalReportCost += def.reportBudgetCost ?? 1;
 
     if (!def.compatibleEnvironments.includes(room.id)) {
       errors.push(
@@ -103,18 +157,14 @@ export function validateScenarioManifest(
       errors.push(`Compound anomaly ${def.id} has no linkedObjectIds.`);
     }
 
-    if (def.conflictsWith !== undefined) {
-      for (const conflictId of def.conflictsWith) {
-        if (includedIds.has(conflictId)) {
-          errors.push(
-            `Scenario ${manifest.id} pairs conflicting anomalies ${def.id} and ${conflictId}.`
-          );
-        }
-      }
-    }
-
     const activation = entry.activationOverride ?? def.activation;
     validateActivationTiming(activation, def.id, includedIds, errors);
+  }
+
+  if (totalReportCost > 3) {
+    errors.push(
+      `Scenario ${manifest.id} exceeds 3-report budget (cost ${totalReportCost}).`
+    );
   }
 
   return {

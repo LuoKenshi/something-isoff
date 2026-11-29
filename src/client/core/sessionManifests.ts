@@ -6,6 +6,10 @@ import type { ScenarioManifest } from './anomalyTypes.ts';
 import { createSeededRng } from './prng.ts';
 import type { RoomDefinition } from './roomTypes.ts';
 import {
+  generateRandomPracticeManifest,
+  generateStandardInvestigationManifest,
+} from './scenarioGenerator.ts';
+import {
   createSingleAnomalyScenario,
   SCENARIO_NORMAL,
   SCENARIO_SHOWCASE_THREE,
@@ -404,3 +408,17 @@ export const ALL_LOCAL_SESSION_MANIFESTS: readonly SessionManifest[] = [
   SESSION_COMPOUND_TEST,
   SESSION_PRACTICE_UNTIMED,
 ];
+
+/**
+ * Creates a fresh randomized 3-reality Standard investigation manifest.
+ */
+export function createRandomStandardSession(seed?: string): SessionManifest {
+  return generateStandardInvestigationManifest(seed);
+}
+
+/**
+ * Creates a fresh randomized 3-reality Practice investigation manifest.
+ */
+export function createRandomPracticeSession(seed?: string): SessionManifest {
+  return generateRandomPracticeManifest(seed);
+}
