@@ -179,7 +179,11 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
     ],
     supportingConcepts: ['wardrobe_subject'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: ['wardrobe_void'],
+    wrongBehaviorConcepts: [
+      'wardrobe_void',
+      'wardrobe_flooded',
+      'wardrobe_floating_clothes',
+    ],
     positiveExamples: [
       'There is a smaller wardrobe inside the wardrobe.',
       'Opening the closet reveals nested copies of itself.',
@@ -210,7 +214,12 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
     ],
     supportingConcepts: ['door_loops_room', 'shows_bedroom'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: ['door_wrong_behavior'],
+    wrongBehaviorConcepts: [
+      'door_wrong_behavior',
+      'door_altered_bedroom',
+      'door_brick_wall',
+      'door_other_world',
+    ],
     positiveExamples: [
       'Opening the door leads right back into the same bedroom.',
       'Instead of a hallway, the doorway opens onto this room.',
@@ -764,6 +773,364 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
       'Time freezes only when I am watching the clock.',
     ],
     negativeExamples: ['Clock runs backwards.', 'Clock has four hands.'],
+  },
+  // --- Phase 4.2 Batch 4 (A23–A34) ---
+  {
+    anomalyId: 'A23',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['lamp'],
+    canonicalBehavior:
+      'The lamp continues glowing warmly even when switched off.',
+    playerExplanation:
+      'The bedside lamp stayed illuminated even though you switched it off.',
+    observableEvidenceSummary:
+      'Player switched the lamp off and saw it continue glowing without power.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'lamp:light-without-power',
+        matchType: 'full',
+        anyOfGroups: [['lamp_subject'], ['lamp_light_without_power']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['shadow_toward_light', 'lamp_opposite_pool'],
+    positiveExamples: [
+      'The lamp stays lit even after I switch it off.',
+      'The bedside light keeps glowing without power.',
+      'Turning the lamp off does not stop it from shining.',
+    ],
+    negativeExamples: [
+      'The lamp casts a shadow backwards.',
+      'The lamp is weird.',
+    ],
+  },
+  {
+    anomalyId: 'A24',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['lamp'],
+    canonicalBehavior:
+      'A bright pool of lamplight sits on the opposite side of the bedroom away from the lamp.',
+    playerExplanation:
+      'The lamp cast a pool of light across the opposite side of the room far away from the lamp itself.',
+    observableEvidenceSummary:
+      'Player observed the displaced opposite-side floor light pool while the lamp was on.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'lamp:opposite-light-pool',
+        matchType: 'full',
+        anyOfGroups: [['lamp_subject'], ['lamp_opposite_pool']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['lamp_follows_player'],
+    positiveExamples: [
+      'The lamp light pool sits on the opposite side of the room.',
+      'A spotlight shines far away from the lamp on the wrong side.',
+      'The glow from the lamp falls on the opposite side of the bedroom.',
+    ],
+    negativeExamples: [
+      'The light follows me around.',
+      'The lamp turns itself off.',
+    ],
+  },
+  {
+    anomalyId: 'A25',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['lamp'],
+    canonicalBehavior:
+      'The pool of light moves to follow the player across the floor independently of their shadow.',
+    playerExplanation:
+      'A bright pool of lamplight followed you across the floor independently of your shadow.',
+    observableEvidenceSummary:
+      'Player moved across the room while the lit lamp spotlight tracked their position.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'lamp:following-light-pool',
+        matchType: 'full',
+        anyOfGroups: [['lamp_subject'], ['lamp_follows_player']],
+      },
+    ],
+    supportingConcepts: ['shadow_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['lamp_opposite_pool'],
+    positiveExamples: [
+      'The light pool follows me everywhere I walk around the room.',
+      'A spotlight from the lamp tracks me across the floor independent of my shadow.',
+      'The circle of light moves with my character.',
+    ],
+    negativeExamples: [
+      'The light stays on when turned off.',
+      'The lamp is broken.',
+    ],
+  },
+  {
+    anomalyId: 'A26',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['wardrobe'],
+    canonicalBehavior:
+      'Opening the wardrobe reveals standing water flooding the interior.',
+    playerExplanation:
+      'Inside the open wardrobe, the cabinet was flooded with water.',
+    observableEvidenceSummary:
+      'Player opened the wardrobe while it contained standing water.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'wardrobe:flooded-interior',
+        matchType: 'full',
+        anyOfGroups: [['wardrobe_subject'], ['wardrobe_flooded']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['nested_interior', 'wardrobe_floating_clothes'],
+    positiveExamples: [
+      'The wardrobe is flooded with water inside.',
+      'Opening the wardrobe shows water filling the bottom.',
+      'The wardrobe is full of water.',
+    ],
+    negativeExamples: [
+      'Mini wardrobes are nested inside.',
+      'Clothes are floating inside the wardrobe.',
+    ],
+  },
+  {
+    anomalyId: 'A27',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['wardrobe'],
+    canonicalBehavior:
+      'Each time the wardrobe is opened, its stored contents change completely.',
+    playerExplanation:
+      'Closing and reopening the wardrobe swapped its stored contents into different objects.',
+    observableEvidenceSummary:
+      'Player opened and reopened the wardrobe multiple times and saw different interiors.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'wardrobe:changing-contents',
+        matchType: 'full',
+        anyOfGroups: [['wardrobe_subject'], ['wardrobe_changing_contents']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['wardrobe_flooded', 'nested_interior'],
+    positiveExamples: [
+      'Every time I open the wardrobe the contents inside are completely different.',
+      'Reopening the wardrobe swaps the items stored inside.',
+      'The clothes and objects inside change each time I reopen it.',
+    ],
+    negativeExamples: [
+      'The wardrobe is full of water.',
+      'There is a small wardrobe inside.',
+    ],
+  },
+  {
+    anomalyId: 'A28',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['wardrobe'],
+    canonicalBehavior:
+      'Coats inside the open wardrobe float in mid-air with no rod or hangers holding them.',
+    playerExplanation:
+      'Coats inside the open wardrobe floated in mid-air without any bar or hangers.',
+    observableEvidenceSummary:
+      'Player opened the wardrobe and observed garments suspended in mid-air.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'wardrobe:floating-clothes',
+        matchType: 'full',
+        anyOfGroups: [['wardrobe_subject'], ['wardrobe_floating_clothes']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['nested_interior', 'wardrobe_flooded'],
+    positiveExamples: [
+      'The clothes inside the wardrobe are floating in mid air with no rod.',
+      'Coats hover inside the closet without any hanger.',
+      'Hanging clothes are suspended without a bar holding them.',
+    ],
+    negativeExamples: ['The wardrobe is flooded.', 'The wardrobe is weird.'],
+  },
+  {
+    anomalyId: 'A29',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['door'],
+    canonicalBehavior:
+      'Opening the door reveals a starry night ocean or dark cosmos instead of a hallway.',
+    playerExplanation:
+      'Instead of a hallway, opening the door looked out onto a starry night ocean.',
+    observableEvidenceSummary:
+      'Player opened the bedroom door and observed an exterior starry sky / ocean world.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'door:other-world',
+        matchType: 'full',
+        anyOfGroups: [['door_subject'], ['door_other_world']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['door_brick_wall', 'door_loops_room'],
+    positiveExamples: [
+      'Opening the door shows a starry night sky over an ocean.',
+      'The doorway opens to another world with stars and water.',
+      'Outside the door there is an ocean under stars instead of a hallway.',
+    ],
+    negativeExamples: [
+      'There is a brick wall behind the door.',
+      'Opening the door leads back into the bedroom.',
+    ],
+  },
+  {
+    anomalyId: 'A30',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['door'],
+    canonicalBehavior:
+      'Opening the door reveals a rearranged, wrong version of the bedroom on the other side.',
+    playerExplanation:
+      'Opening the door revealed a wrong, rearranged version of this bedroom on the other side.',
+    observableEvidenceSummary:
+      'Player opened the bedroom door and observed the altered bedroom layout.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'door:altered-bedroom',
+        matchType: 'full',
+        anyOfGroups: [['door_subject'], ['door_altered_bedroom']],
+      },
+    ],
+    supportingConcepts: ['shows_bedroom'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['door_brick_wall', 'door_other_world'],
+    positiveExamples: [
+      'Opening the door shows a rearranged version of the bedroom on the other side.',
+      'There is a wrong version of this room with moved furniture behind the door.',
+      'Behind the doorway lies a mirrored bedroom where the bed and rug are swapped.',
+    ],
+    negativeExamples: [
+      'There is a brick wall behind the door.',
+      'The door opens to stars and ocean.',
+    ],
+  },
+  {
+    anomalyId: 'A31',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['door'],
+    canonicalBehavior:
+      'Opening the door reveals a solid brick wall blocking the threshold immediately behind it.',
+    playerExplanation:
+      'A solid brick wall sat directly behind the open door frame blocking any exit.',
+    observableEvidenceSummary:
+      'Player opened the door and saw a flush brick wall.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'door:brick-wall',
+        matchType: 'full',
+        anyOfGroups: [['door_subject'], ['door_brick_wall']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['door_other_world', 'door_loops_room'],
+    positiveExamples: [
+      'There is a solid brick wall behind the open door.',
+      'Opening the door reveals bricks walling off the doorway.',
+      'The doorway is blocked by a brick wall behind it.',
+    ],
+    negativeExamples: [
+      'The door opens into a hallway.',
+      'The door opens onto a starry ocean.',
+    ],
+  },
+  {
+    anomalyId: 'A32',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['window'],
+    canonicalBehavior:
+      'Left window pane pours storm rain while the right pane shows clear golden sunshine simultaneously.',
+    playerExplanation:
+      'The left pane showed heavy rain while the right pane showed sunny clear skies at the same time.',
+    observableEvidenceSummary:
+      'Player observed split storm/sunshine weather through the open window.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'window:split-weather',
+        matchType: 'full',
+        anyOfGroups: [['window_subject'], ['window_split_weather']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['upside_down', 'window_inside_outside'],
+    positiveExamples: [
+      'One window pane is raining storm while the other pane is sunny.',
+      'It is pouring rain on the left side of the window and clear sunshine on the right.',
+      'The window shows two impossible weather conditions at once.',
+    ],
+    negativeExamples: [
+      'The hills are upside down.',
+      'The window shows the bedroom inside.',
+    ],
+  },
+  {
+    anomalyId: 'A33',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['window'],
+    canonicalBehavior:
+      'Looking out the window looks directly back inside this same bedroom rather than outdoors.',
+    playerExplanation:
+      'The window did not look outdoors; looking through it showed the inside of this bedroom.',
+    observableEvidenceSummary:
+      'Player observed the bedroom interior reflected/framed outside the window panes.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'window:looks-into-room',
+        matchType: 'full',
+        anyOfGroups: [['window_subject'], ['window_inside_outside']],
+      },
+    ],
+    supportingConcepts: ['shows_bedroom'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['upside_down', 'window_split_weather'],
+    positiveExamples: [
+      'The window looks back into this same bedroom.',
+      'Looking outside the window shows the inside of the room.',
+      'Through the window panes I see the bedroom itself instead of outdoors.',
+    ],
+    negativeExamples: [
+      'Hills outside the window are upside down.',
+      'One pane is raining and one is sunny.',
+    ],
+  },
+  {
+    anomalyId: 'A34',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['window'],
+    canonicalBehavior:
+      'A full moon outside the night window slides across panes to follow the player horizontally.',
+    playerExplanation:
+      'Outside the night window, the moon slid across the panes to follow where you walked.',
+    observableEvidenceSummary:
+      'Player walked across the room while observing the moon shift across window panes.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'window:following-moon',
+        matchType: 'full',
+        anyOfGroups: [['window_subject'], ['window_following_moon']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['upside_down', 'window_split_weather'],
+    positiveExamples: [
+      'The moon outside the window moves to follow me across the room.',
+      'Outside the glass a full moon tracks me left and right.',
+      'The moon slides across the window panes following where I walk.',
+    ],
+    negativeExamples: [
+      'The hills outside are upside down.',
+      'It is raining on one side and sunny on the other.',
+    ],
   },
 ];
 

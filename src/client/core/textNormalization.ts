@@ -155,6 +155,17 @@ const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
   clossing: 'closing',
   closd: 'closed',
   turnd: 'turned',
+  floding: 'flooded',
+  flodded: 'flooded',
+  floading: 'floating',
+  floting: 'floating',
+  brik: 'brick',
+  briks: 'bricks',
+  unpluged: 'unplugged',
+  spotlight: 'spotlight',
+  rainning: 'raining',
+  suny: 'sunny',
+  reopenning: 'reopening',
 };
 
 const SAFE_FUZZY_LEXICON: readonly string[] = [
@@ -173,6 +184,7 @@ const SAFE_FUZZY_LEXICON: readonly string[] = [
   'duplicates',
   'miniature',
   'copies',
+  'version',
   'versions',
   'replaced',
   'bedroom',
@@ -205,6 +217,14 @@ const SAFE_FUZZY_LEXICON: readonly string[] = [
   'opened',
   'turned',
   'switched',
+  'flooded',
+  'floating',
+  'brick',
+  'spotlight',
+  'opposite',
+  'following',
+  'sunshine',
+  'raining',
 ];
 
 const PROTECTED_NEGATIONS = new Set([

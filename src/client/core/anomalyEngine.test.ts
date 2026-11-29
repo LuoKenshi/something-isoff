@@ -393,4 +393,129 @@ void describe('AnomalyEngine', async () => {
     assert.equal(resetOv.clockSecondaryOffsetSeconds, undefined);
     assert.equal(resetOv.reflectionOverride, undefined);
   });
+
+  await it('executes Batch 4 lamp, wardrobe, door & window anomalies (A23–A34) and resets cleanly', () => {
+    const engine = new AnomalyEngine(BEDROOM_ROOM);
+
+    // A23: Light Without Power
+    engine.loadScenario(createSingleAnomalyScenario('A23'));
+    engine.notifyObjectAction('lamp', 'primary', false, false);
+    const a23Ov = engine.update(baseTick({ dt: 0.2, lampIsOn: false }));
+    assert.equal(a23Ov.lampUnpoweredGlow, true);
+    assert.equal(engine.getInstance('A23')?.symptomVisible, true);
+
+    // A24: Unnatural Light (opposite side pool)
+    engine.loadScenario(createSingleAnomalyScenario('A24'));
+    for (let i = 0; i < 15; i += 1) {
+      engine.update(baseTick({ dt: 0.1, lampIsOn: true }));
+    }
+    const a24Ov = engine.update(baseTick({ dt: 0.1, lampIsOn: true }));
+    assert.equal(a24Ov.lampLightPoolOpposite, true);
+    assert.ok(
+      a24Ov.lampLightPoolPosition !== undefined &&
+        a24Ov.lampLightPoolPosition !== null
+    );
+    assert.ok(a24Ov.lampLightPoolPosition.x < 350);
+    assert.equal(engine.getInstance('A24')?.symptomVisible, true);
+
+    // A25: Following Light tracks player position
+    engine.loadScenario(createSingleAnomalyScenario('A25'));
+    engine.update(
+      baseTick({ dt: 0.1, lampIsOn: true, playerGround: { x: 250, y: 340 } })
+    );
+    const a25Ov = engine.update(
+      baseTick({ dt: 0.1, lampIsOn: true, playerGround: { x: 420, y: 360 } })
+    );
+    assert.equal(a25Ov.lampLightPoolFollowing, true);
+    assert.equal(a25Ov.lampLightPoolPosition?.x, 420);
+    assert.equal(engine.getInstance('A25')?.symptomVisible, true);
+
+    // A26: Flooded Interior
+    engine.loadScenario(createSingleAnomalyScenario('A26'));
+    engine.notifyObjectAction('wardrobe', 'primary', false, true);
+    const a26Ov = engine.update(baseTick({ dt: 0.1, wardrobeIsOpen: true }));
+    assert.equal(a26Ov.wardrobeInteriorMode, 'flooded');
+    assert.equal(engine.getInstance('A26')?.symptomVisible, true);
+
+    // A27: Changing Contents swaps variants across opens
+    engine.loadScenario(createSingleAnomalyScenario('A27'));
+    engine.notifyObjectAction('wardrobe', 'primary', false, true);
+    const v1 = engine.update(
+      baseTick({ dt: 0.1, wardrobeIsOpen: true })
+    ).wardrobeContentVariant;
+    engine.notifyObjectAction('wardrobe', 'primary', false, false);
+    engine.notifyObjectAction('wardrobe', 'primary', false, true);
+    const v2 = engine.update(
+      baseTick({ dt: 0.1, wardrobeIsOpen: true })
+    ).wardrobeContentVariant;
+    assert.notEqual(v1, v2);
+    assert.equal(engine.getInstance('A27')?.symptomVisible, true);
+
+    // A28: Floating Clothes
+    engine.loadScenario(createSingleAnomalyScenario('A28'));
+    engine.notifyObjectAction('wardrobe', 'primary', false, true);
+    const a28Ov = engine.update(baseTick({ dt: 0.1, wardrobeIsOpen: true }));
+    assert.equal(a28Ov.wardrobeInteriorMode, 'floating-clothes');
+    assert.equal(engine.getInstance('A28')?.symptomVisible, true);
+
+    // A29, A30, A31: Door modes
+    for (const [id, expectedMode] of [
+      ['A29', 'other-world'],
+      ['A30', 'bedroom-altered'],
+      ['A31', 'brick-wall'],
+    ] as const) {
+      engine.loadScenario(createSingleAnomalyScenario(id));
+      engine.notifyObjectAction('door', 'primary', false, true);
+      const ov = engine.update(baseTick({ dt: 0.1, doorIsOpen: true }));
+      assert.equal(ov.doorInteriorMode, expectedMode);
+      assert.equal(engine.getInstance(id)?.symptomVisible, true);
+    }
+
+    // A32, A33: Window modes
+    for (const [id, expectedWin] of [
+      ['A32', 'impossible-weather'],
+      ['A33', 'inside-outside'],
+    ] as const) {
+      engine.loadScenario(createSingleAnomalyScenario(id));
+      const ov = engine.update(
+        baseTick({
+          dt: 0.1,
+          playerGround: { x: 368, y: 205 },
+          windowCurtainsOpen: true,
+        })
+      );
+      assert.equal(ov.windowMode, expectedWin);
+      assert.equal(engine.getInstance(id)?.symptomVisible, true);
+    }
+
+    // A34: Following Moon shifts moonNormX with player X
+    engine.loadScenario(createSingleAnomalyScenario('A34'));
+    const moonLeft = engine.update(
+      baseTick({
+        dt: 0.1,
+        playerGround: { x: 260, y: 205 },
+        windowCurtainsOpen: true,
+      })
+    );
+    const moonRight = engine.update(
+      baseTick({
+        dt: 0.1,
+        playerGround: { x: 460, y: 205 },
+        windowCurtainsOpen: true,
+      })
+    );
+    assert.equal(moonRight.windowMode, 'following-moon');
+    assert.ok(
+      (moonRight.windowMoonNormX ?? 0) > (moonLeft.windowMoonNormX ?? 1)
+    );
+    assert.equal(engine.getInstance('A34')?.symptomVisible, true);
+
+    // Clean reset clears all A23-A34 overrides
+    engine.loadScenario(createSingleAnomalyScenario('A01'));
+    const cleared = engine.update(baseTick({ dt: 0.1 }));
+    assert.equal(cleared.lampUnpoweredGlow, undefined);
+    assert.equal(cleared.wardrobeInteriorMode, undefined);
+    assert.equal(cleared.doorInteriorMode, undefined);
+    assert.equal(cleared.windowMode, undefined);
+  });
 });

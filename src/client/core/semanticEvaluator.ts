@@ -16,7 +16,7 @@ const VAGUE_DESCRIPTOR_RE =
   /\b(?:weird|strange|odd|creepy|eerie|off|wrong|broken|glitch(?:ing|ed|y)?|buggy|suspicious|unusual|different|bizarre|messed up|acting up|something wrong)\b/;
 
 const OBSERVATION_CUE_RE =
-  /\b(?:saw|see|seen|look|looks|looking|notice|noticed|observ(?:e|ed|ing)|move|moves|moved|moving|chang(?:e|es|ed|ing)|turn(?:s|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|shut|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|act(?:s|ed|ing)?|happen(?:s|ed|ing)?|missing|gone|disappear(?:s|ed|ing)?|flicker(?:s|ed|ing)?|glow(?:s|ed|ing)?|pointing\s+(?:at|to|toward|towards|into)|fac(?:e|es|ing)|float(?:s|ed|ing)?|flood(?:s|ed|ing)?|water|writ(?:e|es|ing)|rewrit(?:e|es|ing)|word|words|text|note|message|hand|hands|time|clock|mirror|reflection|shadow|figure|person|someone|duplicate|duplicates|copy|copies|repeat(?:s|ed|ing)?|replac(?:e|es|ed|ing)|still|empty|void|dark|bright|light|lit|wall|floor|room|bedroom|atmosphere|ambience|luminescence|inside|outside|under|underneath|upside|backwards|reverse|tilted|spilled|rotated|spinning|same|frozen|stuck|stopped)\b/;
+  /\b(?:saw|see|seen|look|looks|looking|notice|noticed|observ(?:e|ed|ing)|move|moves|moved|moving|chang(?:e|es|ed|ing)|turn(?:s|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|shut|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|act(?:s|ed|ing)?|happen(?:s|ed|ing)?|missing|gone|disappear(?:s|ed|ing)?|flicker(?:s|ed|ing)?|glow(?:s|ed|ing)?|pointing\s+(?:at|to|toward|towards|into)|fac(?:e|es|ing)|float(?:s|ed|ing)?|flood(?:s|ed|ing)?|water|writ(?:e|es|ing)|rewrit(?:e|es|ing)|word|words|text|note|message|hand|hands|time|clock|mirror|reflection|shadow|figure|person|someone|duplicate|duplicates|copy|copies|repeat(?:s|ed|ing)?|replac(?:e|es|ed|ing)|still|empty|void|dark|bright|light|lit|wall|floor|room|bedroom|atmosphere|ambience|luminescence|inside|outside|under|underneath|upside|backwards|reverse|tilted|spilled|rotated|spinning|same|frozen|stuck|stopped|moon|bricks?|rain(?:ing)?|sun(?:ny|shine)?|pool|ocean|stars?|power(?:ed)?|unplugged)\b/;
 
 const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'not_copying',
@@ -56,6 +56,18 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'window_wrong_behavior',
   'duplicate_or_disappear',
   'shadow_vague',
+  'lamp_light_without_power',
+  'lamp_opposite_pool',
+  'lamp_follows_player',
+  'wardrobe_flooded',
+  'wardrobe_changing_contents',
+  'wardrobe_floating_clothes',
+  'door_other_world',
+  'door_altered_bedroom',
+  'door_brick_wall',
+  'window_split_weather',
+  'window_inside_outside',
+  'window_following_moon',
 ]);
 
 function computeTokenJaccard(

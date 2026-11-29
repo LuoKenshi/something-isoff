@@ -182,18 +182,59 @@ void describe('roomObjectFactory procedural rendering', async () => {
         tvMissingFurnitureId: 'bed',
         tvStillBroadcastingActive: true,
       }),
+      baseOverrides({
+        lampUnpoweredGlow: true,
+        lampLightPoolOpposite: true,
+        lampLightPoolPosition: { x: 268, y: 404 },
+        wardrobeInteriorMode: 'flooded',
+        doorInteriorMode: 'other-world',
+        doorOtherWorldVariant: 'ocean',
+        windowMode: 'impossible-weather',
+      }),
+      baseOverrides({
+        wardrobeInteriorMode: 'changing',
+        wardrobeContentVariant: 1,
+        doorInteriorMode: 'bedroom-altered',
+        windowMode: 'inside-outside',
+      }),
+      baseOverrides({
+        wardrobeInteriorMode: 'floating-clothes',
+        doorInteriorMode: 'brick-wall',
+        windowMode: 'following-moon',
+        windowMoonNormX: 0.75,
+      }),
     ];
+
+    const openStateRoom = new SessionObjectStateStore(BEDROOM_ROOM);
+    openStateRoom.setState('wardrobe', {
+      ...openStateRoom.getState('wardrobe'),
+      isOpen: true,
+    });
+    openStateRoom.setState('door', {
+      ...openStateRoom.getState('door'),
+      isOpen: true,
+    });
+    openStateRoom.setState('window', {
+      ...openStateRoom.getState('window'),
+      curtainsOpen: true,
+    });
+    openStateRoom.setState('lamp', {
+      ...openStateRoom.getState('lamp'),
+      isOn: false,
+    });
 
     for (const overrides of overrideVariants) {
       for (const def of BEDROOM_ROOM.objects) {
-        const rec = createRecordingGraphics();
-        drawRoomObjectGraphics(
-          rec.graphics,
-          def,
-          store.getState(def.id),
-          overrides
-        );
-        assert.ok(rec.getDrawCount() > 0);
+        for (const activeStore of [store, openStateRoom]) {
+          const rec = createRecordingGraphics();
+          drawRoomObjectGraphics(
+            rec.graphics,
+            def,
+            activeStore.getState(def.id),
+            overrides
+          );
+          assert.ok(rec.getDrawCount() > 0);
+        }
       }
     }
   });

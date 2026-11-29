@@ -126,6 +126,15 @@ export type ScenarioManifest = {
 export type TvOverrideFeedMode =
   'frozen-room' | 'missing-furniture' | 'still-broadcasting';
 
+export type WardrobeInteriorMode =
+  'nested' | 'flooded' | 'changing' | 'floating-clothes';
+
+export type DoorInteriorMode =
+  'bedroom-loop' | 'other-world' | 'bedroom-altered' | 'brick-wall';
+
+export type WindowVisualMode =
+  'inverted' | 'impossible-weather' | 'inside-outside' | 'following-moon';
+
 export type TvFrozenRoomSnapshot = {
   readonly playerX: number;
   readonly playerY: number;
@@ -146,9 +155,19 @@ export type AnomalyVisualOverrides = {
   readonly tvStillBroadcastingActive?: boolean;
   readonly lampWrongShadowActive: boolean;
   readonly lampShadowSourceId: string | null;
+  readonly lampUnpoweredGlow?: boolean;
+  readonly lampLightPoolPosition?: Point2D | null;
+  readonly lampLightPoolOpposite?: boolean;
+  readonly lampLightPoolFollowing?: boolean;
   readonly wardrobeNestedDepth: number;
+  readonly wardrobeInteriorMode?: WardrobeInteriorMode;
+  readonly wardrobeContentVariant?: 0 | 1 | 2;
   readonly doorImpossibleView: boolean;
+  readonly doorInteriorMode?: DoorInteriorMode;
+  readonly doorOtherWorldVariant?: 'ocean' | 'void';
   readonly windowInverted: boolean;
+  readonly windowMode?: WindowVisualMode;
+  readonly windowMoonNormX?: number;
   readonly pillowNote: {
     readonly visible: boolean;
     readonly text: string;

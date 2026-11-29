@@ -901,6 +901,7 @@ export class BedroomScene extends Phaser.Scene {
     const doorState = this.stateStore.getState('door');
     const bedState = this.stateStore.getState('bed');
     const tvState = this.stateStore.getState('television');
+    const windowState = this.stateStore.getState('window');
 
     let overrides: AnomalyVisualOverrides | undefined;
     if (
@@ -923,6 +924,7 @@ export class BedroomScene extends Phaser.Scene {
         pillowLifted: bedState.pillowLifted,
         tvIsOn: tvState.isOn,
         tvChannel: tvState.channel,
+        windowCurtainsOpen: windowState.curtainsOpen,
       });
       this.latestOverrides = overrides;
 

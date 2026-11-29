@@ -516,38 +516,92 @@ export class InspectionModal {
         break;
       }
       case 'window': {
-        const inverted = Boolean(overrides?.windowInverted);
+        const windowMode =
+          overrides?.windowMode ??
+          (overrides?.windowInverted ? 'inverted' : undefined);
+        const moonNormX = overrides?.windowMoonNormX ?? 0.5;
         g.fillStyle(PALETTE.windowFrame, 1);
         g.fillRect(cx - 104, cy - 42, 208, 84);
-        for (const px of [cx - 96, cx + 4]) {
-          g.fillStyle(PALETTE.windowGlassBright, 1);
-          g.fillRect(px, cy - 35, 92, 68);
-          if (inverted) {
-            g.fillStyle(0x7d8f98, 1);
-            g.beginPath();
-            g.moveTo(px, cy - 35);
-            g.lineTo(px, cy - 8);
-            g.lineTo(px + 42, cy + 4);
-            g.lineTo(px + 92, cy - 12);
-            g.lineTo(px + 92, cy - 35);
-            g.closePath();
-            g.fillPath();
-            g.fillStyle(0x5e6d75, 1);
-            g.fillRect(px + 12, cy - 35, 22, 23);
-            g.fillRect(px + 58, cy - 35, 18, 27);
+        const panePositions = [cx - 96, cx + 4] as const;
+        for (let idx = 0; idx < panePositions.length; idx += 1) {
+          const px = panePositions[idx] ?? cx - 96;
+          if (windowMode === 'impossible-weather') {
+            if (idx === 0) {
+              g.fillStyle(0x2c3747, 1);
+              g.fillRect(px, cy - 35, 92, 68);
+              g.fillStyle(0x525e70, 1);
+              g.fillEllipse(px + 46, cy - 22, 74, 16);
+              g.fillStyle(0xa8c6e8, 0.9);
+              for (let r = 0; r < 8; r += 1) {
+                g.fillRect(
+                  px + 10 + ((r * 11) % 72),
+                  cy - 8 + (r % 3) * 12,
+                  2,
+                  10
+                );
+              }
+            } else {
+              g.fillStyle(0x88ccf1, 1);
+              g.fillRect(px, cy - 35, 92, 68);
+              g.fillStyle(0xf6cf65, 1);
+              g.fillCircle(px + 68, cy - 18, 10);
+              g.fillStyle(0x6c8c69, 1);
+              g.fillRect(px, cy + 12, 92, 21);
+            }
+          } else if (windowMode === 'inside-outside') {
+            g.fillStyle(PALETTE.wallMain, 1);
+            g.fillRect(px, cy - 35, 92, 30);
+            g.fillStyle(PALETTE.floorBase, 1);
+            g.fillRect(px, cy - 5, 92, 38);
+            g.fillStyle(PALETTE.rugOuter, 1);
+            g.fillRect(px + 22, cy + 8, 48, 16);
+            g.fillStyle(PALETTE.fabricFront, 1);
+            g.fillRect(px + 64, cy - 2, 20, 24);
+            g.fillStyle(PALETTE.woodFront, 1);
+            g.fillRect(px + 8, cy - 2, 16, 22);
+          } else if (windowMode === 'following-moon') {
+            g.fillStyle(0x131d33, 1);
+            g.fillRect(px, cy - 35, 92, 68);
+            g.fillStyle(0x283650, 1);
+            g.fillRect(px, cy + 12, 92, 21);
+            const leftBound = cx - 84;
+            const rightBound = cx + 84;
+            const moonWorldX = leftBound + (rightBound - leftBound) * moonNormX;
+            if (moonWorldX >= px - 8 && moonWorldX <= px + 100) {
+              const mx = Math.max(px + 10, Math.min(px + 82, moonWorldX));
+              g.fillStyle(0xf5f2d8, 1);
+              g.fillCircle(mx, cy - 16, 9);
+            }
           } else {
-            g.fillStyle(0x7d8f98, 1);
-            g.beginPath();
-            g.moveTo(px, cy + 33);
-            g.lineTo(px, cy + 8);
-            g.lineTo(px + 42, cy - 4);
-            g.lineTo(px + 92, cy + 12);
-            g.lineTo(px + 92, cy + 33);
-            g.closePath();
-            g.fillPath();
-            g.fillStyle(0x5e6d75, 1);
-            g.fillRect(px + 12, cy + 10, 22, 23);
-            g.fillRect(px + 58, cy + 6, 18, 27);
+            g.fillStyle(PALETTE.windowGlassBright, 1);
+            g.fillRect(px, cy - 35, 92, 68);
+            if (windowMode === 'inverted') {
+              g.fillStyle(0x7d8f98, 1);
+              g.beginPath();
+              g.moveTo(px, cy - 35);
+              g.lineTo(px, cy - 8);
+              g.lineTo(px + 42, cy + 4);
+              g.lineTo(px + 92, cy - 12);
+              g.lineTo(px + 92, cy - 35);
+              g.closePath();
+              g.fillPath();
+              g.fillStyle(0x5e6d75, 1);
+              g.fillRect(px + 12, cy - 35, 22, 23);
+              g.fillRect(px + 58, cy - 35, 18, 27);
+            } else {
+              g.fillStyle(0x7d8f98, 1);
+              g.beginPath();
+              g.moveTo(px, cy + 33);
+              g.lineTo(px, cy + 8);
+              g.lineTo(px + 42, cy - 4);
+              g.lineTo(px + 92, cy + 12);
+              g.lineTo(px + 92, cy + 33);
+              g.closePath();
+              g.fillPath();
+              g.fillStyle(0x5e6d75, 1);
+              g.fillRect(px + 12, cy + 10, 22, 23);
+              g.fillRect(px + 58, cy + 6, 18, 27);
+            }
           }
         }
         if (!state.curtainsOpen) {
@@ -682,6 +736,137 @@ export class InspectionModal {
         } else {
           g.fillStyle(PALETTE.fabricFront, 0.8);
           g.fillRect(cx - 110, cy + 16, 220, 26);
+        }
+        break;
+      }
+      case 'lamp': {
+        const lit = state.isOn || Boolean(overrides?.lampUnpoweredGlow);
+        if (lit && !overrides?.lampLightPoolOpposite) {
+          g.fillStyle(PALETTE.lampGlow, 0.25);
+          g.fillCircle(cx, cy - 8, 42);
+        }
+        if (overrides?.lampLightPoolOpposite) {
+          g.fillStyle(PALETTE.lampGlow, 0.24);
+          g.fillEllipse(cx - 86, cy + 28, 56, 22);
+        }
+        g.fillStyle(PALETTE.darkDetail, 1);
+        g.fillRect(cx - 4, cy - 8, 8, 36);
+        g.fillEllipse(cx, cy + 30, 32, 10);
+        g.fillStyle(lit ? PALETTE.lampGlow : PALETTE.lampShade, 1);
+        g.beginPath();
+        g.moveTo(cx - 18, cy - 34);
+        g.lineTo(cx + 18, cy - 34);
+        g.lineTo(cx + 28, cy - 4);
+        g.lineTo(cx - 28, cy - 4);
+        g.closePath();
+        g.fillPath();
+        break;
+      }
+      case 'wardrobe': {
+        g.fillStyle(PALETTE.woodFront, 1);
+        g.fillRect(cx - 56, cy - 46, 112, 92);
+        if (state.isOpen) {
+          g.fillStyle(PALETTE.darkDetailDeep, 1);
+          g.fillRect(cx - 48, cy - 40, 96, 80);
+          const mode = overrides?.wardrobeInteriorMode;
+          if (mode === 'nested' || (overrides?.wardrobeNestedDepth ?? 0) > 0) {
+            g.fillStyle(PALETTE.woodFront, 1);
+            g.fillRect(cx - 34, cy - 28, 68, 58);
+            g.fillStyle(PALETTE.darkDetailDeep, 1);
+            g.fillRect(cx - 26, cy - 20, 52, 42);
+            g.fillStyle(PALETTE.woodTop, 1);
+            g.fillRect(cx - 16, cy - 12, 32, 26);
+          } else if (mode === 'flooded') {
+            g.fillStyle(0x28567a, 0.92);
+            g.fillRect(cx - 48, cy + 2, 96, 38);
+            g.fillStyle(0x6bb0de, 0.85);
+            g.fillRect(cx - 48, cy + 2, 96, 3);
+          } else if (mode === 'floating-clothes') {
+            g.fillStyle(PALETTE.fabricFront, 1);
+            g.fillRect(cx - 34, cy - 22, 24, 42);
+            g.fillStyle(0x6b7f94, 1);
+            g.fillRect(cx + 8, cy - 18, 24, 40);
+          } else if (
+            mode === 'changing' &&
+            overrides?.wardrobeContentVariant === 1
+          ) {
+            g.fillStyle(0xb85450, 1);
+            g.fillRect(cx - 38, cy - 30, 32, 16);
+            g.fillStyle(PALETTE.playerCoat, 1);
+            g.fillRect(cx + 4, cy - 12, 26, 44);
+          } else if (
+            mode === 'changing' &&
+            overrides?.wardrobeContentVariant === 2
+          ) {
+            g.fillStyle(0x7ca68c, 1);
+            g.fillRect(cx - 34, cy - 12, 24, 34);
+            g.fillStyle(PALETTE.clockFace, 1);
+            g.fillRect(cx + 8, cy - 10, 24, 32);
+          } else {
+            g.fillStyle(PALETTE.wallMain, 1);
+            g.fillRect(cx - 44, cy - 22, 88, 2);
+            g.fillStyle(PALETTE.fabricFront, 1);
+            g.fillRect(cx - 24, cy - 20, 24, 46);
+          }
+        } else {
+          g.fillStyle(PALETTE.woodTop, 0.5);
+          g.fillRect(cx - 48, cy - 40, 44, 80);
+          g.fillRect(cx + 4, cy - 40, 44, 80);
+        }
+        break;
+      }
+      case 'door': {
+        g.fillStyle(PALETTE.woodDark, 1);
+        g.fillRect(cx - 46, cy - 46, 92, 92);
+        if (state.isOpen) {
+          const mode =
+            overrides?.doorInteriorMode ??
+            (overrides?.doorImpossibleView ? 'bedroom-loop' : undefined);
+          if (mode === 'other-world') {
+            g.fillStyle(
+              overrides?.doorOtherWorldVariant === 'void' ? 0x0b0a18 : 0x0d1b33,
+              1
+            );
+            g.fillRect(cx - 38, cy - 38, 76, 80);
+            g.fillStyle(0xe8eefc, 0.9);
+            g.fillCircle(cx + 18, cy - 18, 7);
+            if (overrides?.doorOtherWorldVariant !== 'void') {
+              g.fillStyle(0x163859, 1);
+              g.fillRect(cx - 38, cy + 8, 76, 34);
+            }
+          } else if (mode === 'bedroom-altered') {
+            g.fillStyle(0x7c868d, 1);
+            g.fillRect(cx - 38, cy - 38, 76, 34);
+            g.fillStyle(0x9b7e62, 1);
+            g.fillRect(cx - 38, cy - 4, 76, 46);
+            g.fillStyle(0x8f4345, 1);
+            g.fillRect(cx - 16, cy + 12, 32, 18);
+          } else if (mode === 'brick-wall') {
+            g.fillStyle(0x6d635d, 1);
+            g.fillRect(cx - 38, cy - 38, 76, 80);
+            g.fillStyle(0x884c44, 1);
+            for (let row = 0; row < 6; row += 1) {
+              const offset = row % 2 === 0 ? 0 : 12;
+              for (let bx = cx - 36 + offset; bx < cx + 32; bx += 24) {
+                g.fillRect(bx, cy - 36 + row * 13, 20, 10);
+              }
+            }
+          } else if (mode === 'bedroom-loop') {
+            g.fillStyle(PALETTE.wallMain, 1);
+            g.fillRect(cx - 38, cy - 38, 76, 34);
+            g.fillStyle(PALETTE.floorBase, 1);
+            g.fillRect(cx - 38, cy - 4, 76, 46);
+            g.fillStyle(PALETTE.rugOuter, 1);
+            g.fillRect(cx - 16, cy + 12, 32, 18);
+          } else {
+            g.fillStyle(0x282d35, 1);
+            g.fillRect(cx - 38, cy - 38, 76, 80);
+          }
+        } else {
+          g.fillStyle(PALETTE.woodFront, 1);
+          g.fillRect(cx - 38, cy - 38, 76, 80);
+          g.fillStyle(PALETTE.playerAccent, 1);
+          g.fillRect(cx + 24, cy, 8, 5);
         }
         break;
       }

@@ -11,10 +11,13 @@ import type {
   AnomalyLifecycleState,
   AnomalyRuntimeSnapshot,
   AnomalyVisualOverrides,
+  DoorInteriorMode,
   ScenarioManifest,
   SeededAnomalyParams,
   TvFrozenRoomSnapshot,
   TvOverrideFeedMode,
+  WardrobeInteriorMode,
+  WindowVisualMode,
 } from './anomalyTypes.ts';
 import type { FacingDirection } from './movement.ts';
 import { DEFAULT_CLOCK_START_SECONDS } from './objectState.ts';
@@ -68,6 +71,13 @@ type InstanceRuntime = {
   clockJumpCount: number;
   watchedFreezeSeconds: number;
   watchedWasPaused: boolean;
+  lampTurnedOffObserved: boolean;
+  lampMovedPoolDistance: number;
+  wardrobeOpenCount: number;
+  wardrobeContentVariant: 0 | 1 | 2;
+  moonFollowedDistance: number;
+  lastObservedPlayerX: number | null;
+  lastObservedPlayerY: number | null;
   pendingRevert: {
     readonly objectId: string;
     readonly executeAtElapsed: number;
@@ -92,6 +102,7 @@ export type AnomalyTickContext = {
   readonly pillowLifted: boolean;
   readonly tvIsOn: boolean;
   readonly tvChannel: string;
+  readonly windowCurtainsOpen?: boolean;
 };
 
 /**
@@ -194,6 +205,13 @@ export class AnomalyEngine {
         clockJumpCount: 0,
         watchedFreezeSeconds: 0,
         watchedWasPaused: false,
+        lampTurnedOffObserved: false,
+        lampMovedPoolDistance: 0,
+        wardrobeOpenCount: 0,
+        wardrobeContentVariant: 0,
+        moonFollowedDistance: 0,
+        lastObservedPlayerX: null,
+        lastObservedPlayerY: null,
         pendingRevert: null,
         timeInfectionLastTarget: null,
         timeInfectionHasReverted: false,
@@ -291,7 +309,21 @@ export class AnomalyEngine {
         inst.interactionCount += 1;
       }
 
-      if (inst.def.id === 'A07' && objectId === 'window') {
+      if (
+        (inst.def.id === 'A07' ||
+          inst.def.id === 'A32' ||
+          inst.def.id === 'A33' ||
+          inst.def.id === 'A34') &&
+        objectId === 'window'
+      ) {
+        inst.interactionCount += 1;
+        inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+      }
+
+      if (
+        (inst.def.id === 'A24' || inst.def.id === 'A25') &&
+        objectId === 'lamp'
+      ) {
         inst.interactionCount += 1;
         inst.lifecycle = this.promoteToObservable(inst.lifecycle);
       }
@@ -429,6 +461,75 @@ export class AnomalyEngine {
               inst.tvToggledOffAfterOn = true;
               inst.lifecycle = this.promoteToObservable(inst.lifecycle);
               inst.debugDetail = 'still broadcasting after power off';
+            }
+          }
+          break;
+        }
+        case 'A23': {
+          if (objectId === 'lamp' && actionId === 'primary') {
+            inst.interactionCount += 1;
+            if (!nextIsOn) {
+              inst.lampTurnedOffObserved = true;
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail = 'lamp stayed lit without power';
+            }
+          }
+          break;
+        }
+        case 'A24':
+        case 'A25': {
+          if (objectId === 'lamp' && actionId === 'primary') {
+            inst.interactionCount += 1;
+            if (nextIsOn) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            }
+          }
+          break;
+        }
+        case 'A26':
+        case 'A28': {
+          if (objectId === 'wardrobe' && actionId === 'primary') {
+            inst.interactionCount += 1;
+            if (nextIsOpen) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail =
+                inst.def.id === 'A26'
+                  ? 'flooded cabinet revealed'
+                  : 'floating clothes revealed';
+            }
+          }
+          break;
+        }
+        case 'A27': {
+          if (objectId === 'wardrobe' && actionId === 'primary') {
+            inst.interactionCount += 1;
+            if (nextIsOpen) {
+              inst.wardrobeOpenCount += 1;
+              const mod = (inst.wardrobeOpenCount - 1) % 3;
+              inst.wardrobeContentVariant = mod === 1 ? 1 : mod === 2 ? 2 : 0;
+              if (inst.wardrobeOpenCount >= 2) {
+                inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              } else if (inst.lifecycle === 'configured') {
+                inst.lifecycle = 'active';
+              }
+              inst.debugDetail = `wardrobe variant #${inst.wardrobeContentVariant} (opens: ${inst.wardrobeOpenCount})`;
+            }
+          }
+          break;
+        }
+        case 'A29':
+        case 'A30':
+        case 'A31': {
+          if (objectId === 'door' && actionId === 'primary') {
+            inst.interactionCount += 1;
+            if (nextIsOpen) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail =
+                inst.def.id === 'A29'
+                  ? 'door opened onto other world'
+                  : inst.def.id === 'A30'
+                    ? 'door opened onto altered bedroom'
+                    : 'door blocked by brick wall';
             }
           }
           break;
@@ -658,14 +759,106 @@ export class AnomalyEngine {
             inst.debugDetail = 'lamp OFF -> shadow absent';
           }
           break;
-        case 'A07': {
-          const nearWindow =
-            Math.hypot(ctx.playerGround.x - 368, ctx.playerGround.y - 205) <
-            110;
-          if (nearWindow || ctx.activeInspectionObjectId === 'window') {
+        case 'A23':
+          if (!ctx.lampIsOn) {
+            inst.lampTurnedOffObserved = true;
+            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            inst.debugDetail = 'lamp switched off -> glow still burning';
+          } else {
+            inst.debugDetail = 'toggle lamp off to observe unpowered glow';
+          }
+          break;
+        case 'A24':
+          if (ctx.lampIsOn) {
+            if (
+              inst.elapsedActiveSeconds >= 1.2 ||
+              ctx.activeInspectionObjectId === 'lamp'
+            ) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            }
+            inst.debugDetail = 'light pool displaced to opposite side of room';
+          } else {
+            inst.debugDetail = 'lamp OFF -> opposite pool absent';
+          }
+          break;
+        case 'A25': {
+          if (ctx.lampIsOn) {
+            if (inst.lastObservedPlayerX !== null) {
+              inst.lampMovedPoolDistance += Math.abs(
+                ctx.playerGround.x - inst.lastObservedPlayerX
+              );
+              if (inst.lastObservedPlayerY !== null) {
+                inst.lampMovedPoolDistance += Math.abs(
+                  ctx.playerGround.y - inst.lastObservedPlayerY
+                );
+              }
+            }
+            inst.lastObservedPlayerX = ctx.playerGround.x;
+            inst.lastObservedPlayerY = ctx.playerGround.y;
+            if (
+              inst.lampMovedPoolDistance >= 28 ||
+              inst.elapsedActiveSeconds >= 2.0
+            ) {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+            }
+            inst.debugDetail = `light pool tracking player (dist ${Math.round(inst.lampMovedPoolDistance)}px)`;
+          } else {
+            inst.lastObservedPlayerX = null;
+            inst.lastObservedPlayerY = null;
+            inst.debugDetail = 'lamp OFF -> following pool absent';
+          }
+          break;
+        }
+        case 'A26':
+        case 'A28':
+          if (ctx.wardrobeIsOpen) {
             inst.lifecycle = this.promoteToObservable(inst.lifecycle);
           }
-          inst.debugDetail = 'exterior inverted';
+          break;
+        case 'A27':
+          if (ctx.wardrobeIsOpen && inst.wardrobeOpenCount >= 2) {
+            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+          }
+          break;
+        case 'A29':
+        case 'A30':
+        case 'A31':
+          if (ctx.doorIsOpen) {
+            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+          }
+          break;
+        case 'A07':
+        case 'A32':
+        case 'A33':
+        case 'A34': {
+          const curtainsOpen = ctx.windowCurtainsOpen ?? true;
+          const nearWindow =
+            Math.hypot(ctx.playerGround.x - 368, ctx.playerGround.y - 205) <
+            125;
+          if (
+            curtainsOpen &&
+            (nearWindow || ctx.activeInspectionObjectId === 'window')
+          ) {
+            if (inst.def.id === 'A34') {
+              if (inst.lastObservedPlayerX !== null) {
+                inst.moonFollowedDistance += Math.abs(
+                  ctx.playerGround.x - inst.lastObservedPlayerX
+                );
+              }
+              inst.lastObservedPlayerX = ctx.playerGround.x;
+              if (
+                inst.moonFollowedDistance >= 24 ||
+                ctx.activeInspectionObjectId === 'window' ||
+                inst.elapsedActiveSeconds >= 1.8
+              ) {
+                inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              }
+              inst.debugDetail = `moon tracking X (${Math.round(inst.moonFollowedDistance)}px)`;
+            } else {
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
+              inst.debugDetail = `${inst.def.internalName} observed through open window`;
+            }
+          }
           break;
         }
         case 'A09':
@@ -1131,16 +1324,85 @@ export class AnomalyEngine {
     const lampWrongShadowActive =
       a04 !== undefined && a04.lifecycle !== 'deactivated' && ctx.lampIsOn;
 
+    const a23 = this.instances.get('A23');
+    const lampUnpoweredGlow =
+      a23 !== undefined && a23.lifecycle !== 'deactivated' && !ctx.lampIsOn;
+
+    const a24 = this.instances.get('A24');
+    const a25 = this.instances.get('A25');
+    const lampLightPoolOpposite =
+      a24 !== undefined && a24.lifecycle !== 'deactivated' && ctx.lampIsOn;
+    const lampLightPoolFollowing =
+      a25 !== undefined && a25.lifecycle !== 'deactivated' && ctx.lampIsOn;
+    let lampLightPoolPosition: Point2D | null = null;
+    if (lampLightPoolOpposite) {
+      lampLightPoolPosition = { x: 268, y: 404 };
+    } else if (lampLightPoolFollowing) {
+      lampLightPoolPosition = {
+        x: Math.max(195, Math.min(755, ctx.playerGround.x)),
+        y: Math.max(245, Math.min(515, ctx.playerGround.y + 4)),
+      };
+    }
+
     const a05 = this.instances.get('A05');
+    const a26 = this.instances.get('A26');
+    const a27 = this.instances.get('A27');
+    const a28 = this.instances.get('A28');
     const wardrobeNestedDepth =
       a05 !== undefined && a05.wardrobeDepth > 0 ? a05.wardrobeDepth : 0;
+    let wardrobeInteriorMode: WardrobeInteriorMode | undefined;
+    let wardrobeContentVariant: 0 | 1 | 2 | undefined;
+    if (wardrobeNestedDepth > 0) {
+      wardrobeInteriorMode = 'nested';
+    } else if (a26 !== undefined && a26.lifecycle !== 'deactivated') {
+      wardrobeInteriorMode = 'flooded';
+    } else if (a27 !== undefined && a27.lifecycle !== 'deactivated') {
+      wardrobeInteriorMode = 'changing';
+      wardrobeContentVariant = a27.wardrobeContentVariant;
+    } else if (a28 !== undefined && a28.lifecycle !== 'deactivated') {
+      wardrobeInteriorMode = 'floating-clothes';
+    }
 
     const a06 = this.instances.get('A06');
+    const a29 = this.instances.get('A29');
+    const a30 = this.instances.get('A30');
+    const a31 = this.instances.get('A31');
     const doorImpossibleView =
       a06 !== undefined && a06.lifecycle !== 'deactivated';
+    let doorInteriorMode: DoorInteriorMode | undefined;
+    let doorOtherWorldVariant: 'ocean' | 'void' | undefined;
+    if (doorImpossibleView) {
+      doorInteriorMode = 'bedroom-loop';
+    } else if (a29 !== undefined && a29.lifecycle !== 'deactivated') {
+      doorInteriorMode = 'other-world';
+      doorOtherWorldVariant =
+        a29.seededParams?.variant === 'void' ? 'void' : 'ocean';
+    } else if (a30 !== undefined && a30.lifecycle !== 'deactivated') {
+      doorInteriorMode = 'bedroom-altered';
+    } else if (a31 !== undefined && a31.lifecycle !== 'deactivated') {
+      doorInteriorMode = 'brick-wall';
+    }
 
     const a07 = this.instances.get('A07');
+    const a32 = this.instances.get('A32');
+    const a33 = this.instances.get('A33');
+    const a34 = this.instances.get('A34');
     const windowInverted = a07 !== undefined && a07.lifecycle !== 'deactivated';
+    let windowMode: WindowVisualMode | undefined;
+    let windowMoonNormX: number | undefined;
+    if (windowInverted) {
+      windowMode = 'inverted';
+    } else if (a32 !== undefined && a32.lifecycle !== 'deactivated') {
+      windowMode = 'impossible-weather';
+    } else if (a33 !== undefined && a33.lifecycle !== 'deactivated') {
+      windowMode = 'inside-outside';
+    } else if (a34 !== undefined && a34.lifecycle !== 'deactivated') {
+      windowMode = 'following-moon';
+      windowMoonNormX = Math.max(
+        0,
+        Math.min(1, (ctx.playerGround.x - 160) / (760 - 160))
+      );
+    }
 
     const a08 = this.instances.get('A08');
     let pillowNote: AnomalyVisualOverrides['pillowNote'] = null;
@@ -1189,9 +1451,21 @@ export class AnomalyEngine {
       ...(tvStillBroadcastingActive ? { tvStillBroadcastingActive: true } : {}),
       lampWrongShadowActive,
       lampShadowSourceId: lampWrongShadowActive ? 'chair' : null,
+      ...(lampUnpoweredGlow ? { lampUnpoweredGlow: true } : {}),
+      ...(lampLightPoolPosition !== null ? { lampLightPoolPosition } : {}),
+      ...(lampLightPoolOpposite ? { lampLightPoolOpposite: true } : {}),
+      ...(lampLightPoolFollowing ? { lampLightPoolFollowing: true } : {}),
       wardrobeNestedDepth,
+      ...(wardrobeInteriorMode !== undefined ? { wardrobeInteriorMode } : {}),
+      ...(wardrobeContentVariant !== undefined
+        ? { wardrobeContentVariant }
+        : {}),
       doorImpossibleView,
+      ...(doorInteriorMode !== undefined ? { doorInteriorMode } : {}),
+      ...(doorOtherWorldVariant !== undefined ? { doorOtherWorldVariant } : {}),
       windowInverted,
+      ...(windowMode !== undefined ? { windowMode } : {}),
+      ...(windowMoonNormX !== undefined ? { windowMoonNormX } : {}),
       pillowNote,
       deskArrangement,
       chairPosition,

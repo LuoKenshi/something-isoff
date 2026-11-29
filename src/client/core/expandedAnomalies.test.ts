@@ -142,9 +142,147 @@ const BATCH_3_CASES: readonly ExpansionCase[] = [
   },
 ];
 
-void describe('Phase 4.2 Batch 3 (A13–A22) NL evaluation & disambiguation', async () => {
-  await it('correctly evaluates positives, typos, disambiguation, negatives, missing evidence & absent reality for A13–A22', () => {
-    for (const c of BATCH_3_CASES) {
+const BATCH_4_CASES: readonly ExpansionCase[] = [
+  {
+    anomalyId: 'A23',
+    deductionId: 'lamp:light-without-power',
+    objectId: 'lamp',
+    positives: [
+      'the lamp stays lit even when switched off',
+      'lamp keeps glowing after i turned it off',
+      'it is shining without power',
+    ],
+    negatives: ['lamp casts wrong shadow', 'lamp is strange'],
+  },
+  {
+    anomalyId: 'A24',
+    deductionId: 'lamp:opposite-light-pool',
+    objectId: 'lamp',
+    positives: [
+      'lamp casts a light pool on the opposite side of the room',
+      'the glow is shining across the room away from the lamp',
+      'bright spotlight on the wrong side of the room',
+    ],
+    negatives: ['light follows me around', 'lamp is broken'],
+  },
+  {
+    anomalyId: 'A25',
+    deductionId: 'lamp:following-light-pool',
+    objectId: 'lamp',
+    positives: [
+      'the light pool follows me everywhere around the bedroom',
+      'lamp light tracks me across the floor independent of my shadow',
+      'spotlight moves with me when i walk',
+    ],
+    negatives: ['light stays on when off', 'lamp is dim'],
+  },
+  {
+    anomalyId: 'A26',
+    deductionId: 'wardrobe:flooded-interior',
+    objectId: 'wardrobe',
+    positives: [
+      'the wardrobe is flooded with water inside',
+      'opening the wardrobe shows it is full of water',
+      'there is standing water submerged at the bottom of the wardrobe',
+    ],
+    negatives: ['mini wardrobes nested inside', 'wardrobe doors are closed'],
+  },
+  {
+    anomalyId: 'A27',
+    deductionId: 'wardrobe:changing-contents',
+    objectId: 'wardrobe',
+    positives: [
+      'every time i open the wardrobe the contents inside are different',
+      'reopening the wardrobe swaps the stored items inside',
+      'clothes inside the wardrobe changed after closing and reopening',
+    ],
+    negatives: ['wardrobe is full of water', 'mini wardrobes nested inside'],
+  },
+  {
+    anomalyId: 'A28',
+    deductionId: 'wardrobe:floating-clothes',
+    objectId: 'wardrobe',
+    positives: [
+      'coats inside the wardrobe float in mid air without a rod',
+      'clothes hover suspended inside the wardrobe with no hanger',
+      'the jackets are floating inside the open closet',
+    ],
+    negatives: ['wardrobe is flooded', 'wardrobe is weird'],
+  },
+  {
+    anomalyId: 'A29',
+    deductionId: 'door:other-world',
+    objectId: 'door',
+    positives: [
+      'opening the door shows a starry night sky over an ocean',
+      'the doorway leads out to another world with stars',
+      'outside the open door is a dark ocean and stars',
+    ],
+    negatives: [
+      'brick wall behind the door',
+      'door opens back into the bedroom',
+    ],
+  },
+  {
+    anomalyId: 'A30',
+    deductionId: 'door:altered-bedroom',
+    objectId: 'door',
+    positives: [
+      'opening the door reveals an altered rearranged bedroom on the other side',
+      'there is a wrong version of this room behind the door',
+      'behind the doorway the bedroom furniture is swapped around',
+    ],
+    negatives: ['brick wall behind door', 'starry ocean outside door'],
+  },
+  {
+    anomalyId: 'A31',
+    deductionId: 'door:brick-wall',
+    objectId: 'door',
+    positives: [
+      'there is a solid brick wall right behind the open door',
+      'opening the door shows bricks blocking the doorway',
+      'the door opens onto a brick wall',
+    ],
+    negatives: ['starry sky outside door', 'door leads to normal hallway'],
+  },
+  {
+    anomalyId: 'A32',
+    deductionId: 'window:split-weather',
+    objectId: 'window',
+    positives: [
+      'left pane is raining storm while the right pane shows clear sunshine',
+      'window shows pouring rain on one side and sunny sky on the other',
+      'impossible split weather outside the window',
+    ],
+    negatives: ['hills outside are upside down', 'window is pitch black'],
+  },
+  {
+    anomalyId: 'A33',
+    deductionId: 'window:looks-into-room',
+    objectId: 'window',
+    positives: [
+      'the window looks back into this same bedroom',
+      'looking through the window shows the inside of the bedroom',
+      'outside the window is just the room itself with no outside',
+    ],
+    negatives: ['hills are upside down', 'one pane raining one pane sunny'],
+  },
+  {
+    anomalyId: 'A34',
+    deductionId: 'window:following-moon',
+    objectId: 'window',
+    positives: [
+      'the moon outside the window moves to follow me across the room',
+      'a bright moon slides along the window panes tracking me',
+      'outside the window the moon follows where i walk',
+    ],
+    negatives: ['hills are upside down', 'storm and sun on opposite panes'],
+  },
+];
+
+void describe('Phase 4.2 expanded anomalies (A13–A34) NL evaluation & disambiguation', async () => {
+  await it('correctly evaluates positives, typos, disambiguation, negatives, missing evidence & absent reality for A13–A34', () => {
+    for (const c of [...BATCH_3_CASES, ...BATCH_4_CASES]) {
       const obs = makeEvidence(c.anomalyId, c.deductionId, true);
       const unobs = makeEvidence(c.anomalyId, c.deductionId, false);
       const absent: RealityEvidenceSnapshot = {

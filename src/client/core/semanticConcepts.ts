@@ -453,10 +453,103 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   },
   {
     concept: 'wardrobe_void',
+    patterns: [/\bempty\s+void\b/, /\bfeatureless\s+void\b/],
+  },
+  {
+    concept: 'lamp_light_without_power',
     patterns: [
-      /\bempty\s+void\b/,
-      /\bfeatureless\s+void\b/,
+      /\b(?:still\s+)?(?:on|lit|glowing|shining|bright|illuminated)\b.{0,28}\b(?:switched\s+off|turned\s+off|powered\s+off|unplugged|off|no\s+power|without\s+power)\b/,
+      /\b(?:switched\s+off|turned\s+off|powered\s+off|when\s+off|while\s+off|no\s+power|without\s+power)\b.{0,28}\b(?:still\s+)?(?:on|lit|glowing|shining|bright|stays?\s+on|stays?\s+lit|illuminated)\b/,
+      /\brefuses?\s+to\s+turn\s+off\b|\bwon.?t\s+turn\s+off\b|\bstays?\s+lit\b|\blight\s+without\s+power\b/,
+    ],
+  },
+  {
+    concept: 'lamp_opposite_pool',
+    patterns: [
+      /\b(?:opposite|far|wrong)\s+side(?:\s+of\s+(?:the\s+)?room)?\b/,
+      /\b(?:light\s+pool|pool\s+of\s+light|spotlight|glow|bright\s+spot|lit\s+patch)\b.{0,30}\b(?:opposite|across\s+the\s+room|away\s+from\s+(?:the\s+)?lamp|far\s+side|other\s+side|wrong\s+place)\b/,
+      /\bshining\s+(?:across|far\s+from|nowhere\s+near)\b/,
+    ],
+  },
+  {
+    concept: 'lamp_follows_player',
+    patterns: [
+      /\b(?:light|light\s+pool|pool\s+of\s+light|spotlight|glow|circle\s+of\s+light)\b.{0,30}\b(?:follow(?:s|ed|ing)?|track(?:s|ed|ing)?|chas(?:e|es|ed|ing)|mov(?:e|es|ed|ing)\s+with)\s+(?:me|you|my\s+character|the\s+player|around)\b/,
+      /\bfollow(?:s|ed|ing)?\s+me\b.{0,24}\b(?:shadow|independent|independently|lamp|light)\b|\bindependent\s+of\s+(?:my\s+|the\s+)?shadow\b/,
+    ],
+  },
+  {
+    concept: 'wardrobe_flooded',
+    patterns: [
+      /\bflood(?:ed|ing)?\b/,
       /\bfull\s+of\s+water\b/,
+      /\bwater\b.{0,24}\b(?:inside|wardrobe|filling|bottom|rippling|submerged|pool)\b/,
+      /\bunderwater\b|\bsubmerged\b|\bpuddle\b/,
+    ],
+  },
+  {
+    concept: 'wardrobe_changing_contents',
+    patterns: [
+      /\b(?:contents?|items?|clothes?|inside)\b.{0,45}\b(?:chang(?:e|es|ed|ing)|swaps?|swapped|swapping|different|replaced)\b.{0,45}\b(?:every\s+time|each\s+time|reopen(?:ed|ing)?|open(?:ed|ing)?|again)\b/,
+      /\b(?:every|each)\s+time\s+i\s+(?:open|reopen|close)\b.{0,45}\b(?:different|new|changed?|swaps?|swapped|other)\b/,
+      /\breopen(?:ed|ing)?\b.{0,40}\b(?:different|changed?|new|other|swaps?|swapped|swapping)\b/,
+    ],
+  },
+  {
+    concept: 'wardrobe_floating_clothes',
+    patterns: [
+      /\bfloat(?:s|ed|ing)?\b/,
+      /\bhover(?:s|ed|ing)?\b/,
+      /\bsuspended\s+in\s+(?:mid\s+)?air\b|\bin\s+mid\s*air\b/,
+      /\b(?:no|without)\s+(?:a\s+)?(?:rod|bar|hanger|hangers)\b/,
+    ],
+  },
+  {
+    concept: 'door_other_world',
+    patterns: [
+      /\b(?:other|outer|alien|different)\s+world\b/,
+      /\bocean\b|\bsea\b|\bstars?\b|\bstarry\b|\bcosmos\b|\bouter\s+space\b|\bnight\s+sky\b/,
+    ],
+  },
+  {
+    concept: 'door_altered_bedroom',
+    patterns: [
+      /\b(?:altered|rearranged|wrong|twisted|different|mirrored)\s+(?:versions?\s+of\s+)?(?:the\s+|this\s+|a\s+)?(?:bedroom|room)\b/,
+      /\bother\s+side\b.{0,28}\b(?:bedroom|room|rearranged|different)\b/,
+      /\bfurniture\s+(?:is\s+)?(?:moved|swapped|rearranged|in\s+(?:the\s+)?wrong\s+places?)\b/,
+    ],
+  },
+  {
+    concept: 'door_brick_wall',
+    patterns: [
+      /\bbrick\s+wall\b|\bbricks?\b/,
+      /\bwall(?:ed)?\s+(?:behind|blocking|off|shut)\b/,
+      /\bsolid\s+wall\b|\bblocked\s+by\s+(?:a\s+)?wall\b/,
+    ],
+  },
+  {
+    concept: 'window_split_weather',
+    patterns: [
+      /\brain(?:ing|storm)?\b.{0,64}\bsun(?:shine|ny|light)?\b|\bsun(?:shine|ny|light)?\b.{0,64}\brain(?:ing|storm)?\b/,
+      /\bone\s+(?:pane|side)\b.{0,36}\b(?:other\s+(?:pane|side)|second\s+pane)\b/,
+      /\bsplit\s+weather\b|\bimpossible\s+weather\b|\btwo\s+(?:weathers?|climates?|skies)\b/,
+      /\bstorm(?:ing|y)?\b.{0,45}\b(?:clear|sunny|daylight)\b/,
+    ],
+  },
+  {
+    concept: 'window_inside_outside',
+    patterns: [
+      /\blooks?\s+(?:back\s+)?into\s+(?:(?:the|this|same)\s+)*(?:bedroom|room)\b/,
+      /\b(?:shows?|see(?:s|ing)?)\s+(?:(?:this|the|same)\s+)*(?:inside\s+of\s+(?:the\s+)?)?(?:bedroom|room)\b/,
+      /\b(?:outside|through)\s+(?:the\s+)?window\b.{0,28}\b(?:room\s+itself|same\s+bedroom|bedroom\s+itself|inside\s+of)\b/,
+      /\binside\s+outside\b|\bno\s+outside\b/,
+    ],
+  },
+  {
+    concept: 'window_following_moon',
+    patterns: [
+      /\bmoon\b.{0,55}\b(?:follow(?:s|ed|ing)?|track(?:s|ed|ing)?|mov(?:e|es|ed|ing)\s+with|slid(?:e|es|ing)\s+(?:across|with)|chas(?:e|es|ed|ing))\b/,
+      /\bfollowing\s+moon\b/,
     ],
   },
   {
@@ -772,16 +865,32 @@ export function extractSemanticConcepts(
     concepts.has('nested_interior'),
     concepts.has('door_loops_room'),
     concepts.has('upside_down'),
-    concepts.has('note_changes'),
+    concepts.has('note_changes') &&
+      (concepts.has('bed_subject') ||
+        concepts.has('desk_subject') ||
+        concepts.has('notebook_subject')),
     concepts.has('duplicate_or_disappear') && !concepts.has('nested_interior'),
     concepts.has('delayed_reflection'),
-    concepts.has('wrong_appearance'),
+    concepts.has('wrong_appearance') &&
+      (concepts.has('mirror_subject') || concepts.has('reflection_subject')),
     concepts.has('figure_behind'),
     concepts.has('tv_frozen_room'),
     concepts.has('tv_missing_furniture'),
     concepts.has('tv_still_on_when_off'),
     concepts.has('clock_skips_minutes'),
     concepts.has('clock_two_times'),
+    concepts.has('lamp_light_without_power'),
+    concepts.has('lamp_opposite_pool'),
+    concepts.has('lamp_follows_player'),
+    concepts.has('wardrobe_flooded'),
+    concepts.has('wardrobe_changing_contents'),
+    concepts.has('wardrobe_floating_clothes'),
+    concepts.has('door_other_world'),
+    concepts.has('door_altered_bedroom'),
+    concepts.has('door_brick_wall'),
+    concepts.has('window_split_weather'),
+    concepts.has('window_inside_outside'),
+    concepts.has('window_following_moon'),
   ];
   const unrelatedAnomalyClaimCount = signatureBuckets.filter(Boolean).length;
 

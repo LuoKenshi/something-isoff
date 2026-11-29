@@ -1,5 +1,10 @@
 import type * as Phaser from 'phaser';
-import type { AnomalyVisualOverrides } from '../core/anomalyTypes.ts';
+import type {
+  AnomalyVisualOverrides,
+  DoorInteriorMode,
+  WardrobeInteriorMode,
+  WindowVisualMode,
+} from '../core/anomalyTypes.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import {
   computeClockReading,
@@ -201,6 +206,16 @@ export function createRenderedRoomObject(
     extraWorldObjects.push(wrongShadowGraphic);
   }
 
+  // Anomalous displaced / player-tracking light pool (A24, A25) attached to Lamp
+  let lampFloorPoolGraphic: Phaser.GameObjects.Graphics | null = null;
+  if (definition.kind === 'lamp') {
+    lampFloorPoolGraphic = scene.add
+      .graphics()
+      .setDepth(computeRenderDepth('floor', 0, 2))
+      .setVisible(false);
+    extraWorldObjects.push(lampFloorPoolGraphic);
+  }
+
   let currentGroundX = definition.groundPosition.x;
   let currentGroundY = definition.groundPosition.y;
 
@@ -263,15 +278,21 @@ export function createRenderedRoomObject(
 
     if (lampGlow !== null && prev.isOn !== nextState.isOn) {
       scene.tweens.killTweensOf(lampGlow);
+      const targetAlpha =
+        nextState.isOn || Boolean(overrides?.lampUnpoweredGlow)
+          ? overrides?.lampLightPoolOpposite
+            ? 0.16
+            : 1
+          : 0;
       if (animate) {
         scene.tweens.add({
           targets: lampGlow,
-          alpha: nextState.isOn ? 1 : 0,
+          alpha: targetAlpha,
           duration: 180,
           ease: 'Sine.easeOut',
         });
       } else {
-        lampGlow.setAlpha(nextState.isOn ? 1 : 0);
+        lampGlow.setAlpha(targetAlpha);
       }
     }
 
@@ -314,6 +335,37 @@ export function createRenderedRoomObject(
           overrides
         );
         visual.setTexture(nextKey);
+      }
+    }
+
+    if (lampGlow !== null) {
+      const shouldGlow =
+        currentState.isOn || Boolean(overrides?.lampUnpoweredGlow);
+      const targetGlowAlpha = shouldGlow
+        ? overrides?.lampLightPoolOpposite
+          ? 0.16
+          : 1
+        : 0;
+      if (!scene.tweens.isTweening(lampGlow)) {
+        lampGlow.setAlpha(targetGlowAlpha);
+      }
+    }
+
+    if (lampFloorPoolGraphic !== null) {
+      const poolPos = overrides?.lampLightPoolPosition ?? null;
+      const showPool =
+        poolPos !== null &&
+        (Boolean(overrides?.lampLightPoolOpposite) ||
+          Boolean(overrides?.lampLightPoolFollowing));
+      lampFloorPoolGraphic.setVisible(showPool);
+      if (showPool) {
+        lampFloorPoolGraphic.clear();
+        lampFloorPoolGraphic.fillStyle(PALETTE.lampGlow, 0.22);
+        lampFloorPoolGraphic.fillEllipse(poolPos.x, poolPos.y, 124, 62);
+        lampFloorPoolGraphic.fillStyle(PALETTE.lampGlow, 0.28);
+        lampFloorPoolGraphic.fillEllipse(poolPos.x, poolPos.y, 76, 38);
+        lampFloorPoolGraphic.fillStyle(0xfff4cf, 0.24);
+        lampFloorPoolGraphic.fillEllipse(poolPos.x, poolPos.y, 38, 18);
       }
     }
 
@@ -448,11 +500,18 @@ function computeRelevantOverrideSignature(
 ): string {
   switch (kind) {
     case 'door':
-      return `door:${String(overrides.doorImpossibleView)}`;
-    case 'window':
-      return `win:${String(overrides.windowInverted)}`;
+      return `door:${String(overrides.doorImpossibleView)}:${overrides.doorInteriorMode ?? 'none'}:${overrides.doorOtherWorldVariant ?? 'ocean'}`;
+    case 'window': {
+      const moonBucket =
+        overrides.windowMode === 'following-moon'
+          ? Math.round((overrides.windowMoonNormX ?? 0.5) * 10)
+          : -1;
+      return `win:${String(overrides.windowInverted)}:${overrides.windowMode ?? 'none'}:${moonBucket}`;
+    }
     case 'wardrobe':
-      return `ward:${overrides.wardrobeNestedDepth}`;
+      return `ward:${overrides.wardrobeNestedDepth}:${overrides.wardrobeInteriorMode ?? 'none'}:${overrides.wardrobeContentVariant ?? 0}`;
+    case 'lamp':
+      return `lamp:${String(Boolean(overrides.lampUnpoweredGlow))}:${String(Boolean(overrides.lampLightPoolOpposite))}`;
     case 'bed':
       return `bed:${String(overrides.pillowNote?.visible ?? false)}:${overrides.pillowNote?.cycleIndex ?? -1}`;
     case 'desk':
@@ -519,7 +578,15 @@ export function drawRoomObjectGraphics(
       drawRug(g, w, h);
       break;
     case 'door':
-      drawDoor(g, w, h, state.isOpen, Boolean(overrides?.doorImpossibleView));
+      drawDoor(
+        g,
+        w,
+        h,
+        state.isOpen,
+        overrides?.doorInteriorMode ??
+          (overrides?.doorImpossibleView ? 'bedroom-loop' : undefined),
+        overrides?.doorOtherWorldVariant ?? 'ocean'
+      );
       break;
     case 'window':
       drawWindow(
@@ -527,7 +594,9 @@ export function drawRoomObjectGraphics(
         w,
         h,
         state.curtainsOpen,
-        Boolean(overrides?.windowInverted)
+        overrides?.windowMode ??
+          (overrides?.windowInverted ? 'inverted' : undefined),
+        overrides?.windowMoonNormX ?? 0.5
       );
       break;
     case 'wall_clock':
@@ -537,7 +606,15 @@ export function drawRoomObjectGraphics(
       drawMirror(g, w, h);
       break;
     case 'wardrobe':
-      drawWardrobe(g, w, h, state.isOpen, overrides?.wardrobeNestedDepth ?? 0);
+      drawWardrobe(
+        g,
+        w,
+        h,
+        state.isOpen,
+        overrides?.wardrobeNestedDepth ?? 0,
+        overrides?.wardrobeInteriorMode,
+        overrides?.wardrobeContentVariant ?? 0
+      );
       break;
     case 'bed':
       drawBed(
@@ -552,7 +629,7 @@ export function drawRoomObjectGraphics(
       drawBedsideTable(g, w, h);
       break;
     case 'lamp':
-      drawLamp(g, w, h, state.isOn);
+      drawLamp(g, w, h, state.isOn, Boolean(overrides?.lampUnpoweredGlow));
       break;
     case 'desk':
       drawDesk(g, w, h, state.deskFocus, overrides?.deskArrangement ?? 0);
@@ -599,18 +676,20 @@ function drawDoor(
   w: number,
   h: number,
   isOpen: boolean,
-  impossibleView: boolean
+  interiorMode: DoorInteriorMode | undefined,
+  otherWorldVariant: 'ocean' | 'void'
 ): void {
   g.fillStyle(PALETTE.woodDark, 1);
   g.fillRect(2, 2, w - 4, h - 2);
 
   if (isOpen) {
-    if (impossibleView) {
+    const ix = 8;
+    const iy = 8;
+    const iw = w - 16;
+    const ih = h - 10;
+
+    if (interiorMode === 'bedroom-loop') {
       // A06: Miniature procedural view back into the same bedroom
-      const ix = 8;
-      const iy = 8;
-      const iw = w - 16;
-      const ih = h - 10;
       g.fillStyle(PALETTE.wallMain, 1);
       g.fillRect(ix, iy, iw, Math.round(ih * 0.42));
       g.fillStyle(PALETTE.floorBase, 1);
@@ -627,6 +706,64 @@ function drawDoor(
       g.fillRect(ix + 27, iy + 50, 5, 10);
       g.fillStyle(PALETTE.playerAccent, 1);
       g.fillRect(ix + 27, iy + 48, 5, 2);
+    } else if (interiorMode === 'other-world') {
+      // A29: Starry expanse over dark ocean or twilight void
+      g.fillStyle(otherWorldVariant === 'void' ? 0x0b0a18 : 0x0d1b33, 1);
+      g.fillRect(ix, iy, iw, ih);
+      g.fillStyle(0xe8eefc, 0.9);
+      g.fillCircle(ix + iw - 12, iy + 14, 5);
+      const starCoords: readonly (readonly [number, number])[] = [
+        [10, 12],
+        [22, 20],
+        [34, 10],
+        [16, 30],
+        [28, 28],
+        [38, 22],
+      ];
+      for (const [sx, sy] of starCoords) {
+        g.fillStyle(0xffffff, 0.85);
+        g.fillRect(ix + sx, iy + sy, 2, 2);
+      }
+      if (otherWorldVariant === 'ocean') {
+        g.fillStyle(0x163859, 1);
+        g.fillRect(ix, iy + Math.round(ih * 0.58), iw, Math.round(ih * 0.42));
+        g.fillStyle(0x88b4e3, 0.45);
+        g.fillRect(ix + 6, iy + Math.round(ih * 0.65), iw - 16, 2);
+        g.fillRect(ix + 12, iy + Math.round(ih * 0.76), iw - 24, 2);
+      }
+    } else if (interiorMode === 'bedroom-altered') {
+      // A30: Rearranged / wrong bedroom layout (bed moved left, wardrobe swapped right, deep crimson rug)
+      g.fillStyle(0x7c868d, 1);
+      g.fillRect(ix, iy, iw, Math.round(ih * 0.44));
+      g.fillStyle(0x9b7e62, 1);
+      g.fillRect(ix, iy + Math.round(ih * 0.44), iw, Math.round(ih * 0.56));
+      // Mirror-swapped dark crimson rug and swapped furniture positions
+      g.fillStyle(0x8f4345, 1);
+      g.fillRect(ix + 14, iy + 52, 24, 16);
+      g.fillStyle(PALETTE.fabricFront, 1);
+      g.fillRect(ix + 6, iy + 36, 14, 24);
+      g.fillStyle(PALETTE.woodDark, 1);
+      g.fillRect(ix + 36, iy + 26, 12, 24);
+      g.fillStyle(PALETTE.pillow, 1);
+      g.fillRect(ix + 8, iy + 38, 8, 5);
+    } else if (interiorMode === 'brick-wall') {
+      // A31: Solid mortared brick wall flush directly behind open door
+      g.fillStyle(0x6d635d, 1);
+      g.fillRect(ix, iy, iw, ih);
+      const brickH = 10;
+      const rows = Math.floor(ih / brickH);
+      for (let r = 0; r < rows; r += 1) {
+        const y = iy + r * brickH;
+        const offset = r % 2 === 0 ? 0 : 8;
+        g.fillStyle(0x884c44, 0.92);
+        for (let bx = ix + offset - 8; bx < ix + iw; bx += 16) {
+          const rx = Math.max(ix + 1, bx + 1);
+          const rw = Math.min(ix + iw - rx - 1, 14);
+          if (rw > 2) {
+            g.fillRect(rx, y + 1, rw, brickH - 2);
+          }
+        }
+      }
     } else {
       g.fillStyle(0x282d35, 1);
       g.fillRect(8, 8, w - 16, h - 8);
@@ -685,7 +822,8 @@ function drawWindow(
   w: number,
   h: number,
   curtainsOpen: boolean,
-  inverted: boolean
+  windowMode: WindowVisualMode | undefined,
+  moonNormX: number
 ): void {
   g.fillStyle(PALETTE.windowGlassBright, curtainsOpen ? 0.14 : 0.06);
   g.fillRect(4, h - 6, w - 8, 6);
@@ -695,40 +833,113 @@ function drawWindow(
 
   const paneW = (w - 22) / 2;
   const paneH = h - 20;
+  const panes = [9, 13 + paneW] as const;
 
-  for (const px of [9, 13 + paneW]) {
-    g.fillStyle(PALETTE.windowGlassBright, 1);
-    g.fillRect(px, 7, paneW, paneH);
+  for (let idx = 0; idx < panes.length; idx += 1) {
+    const px = panes[idx] ?? 9;
+    const isLeftPane = idx === 0;
 
-    if (inverted) {
-      // A07: Hills and rooftops hanging upside down from the top edge
-      g.fillStyle(0x7d8f98, 1);
-      g.beginPath();
-      g.moveTo(px, 7);
-      g.lineTo(px, 7 + paneH * 0.38);
-      g.lineTo(px + paneW * 0.45, 7 + paneH * 0.54);
-      g.lineTo(px + paneW, 7 + paneH * 0.34);
-      g.lineTo(px + paneW, 7);
-      g.closePath();
-      g.fillPath();
-
-      g.fillStyle(0x5e6d75, 1);
-      g.fillRect(px + 4, 7, 14, paneH * 0.34);
-      g.fillRect(px + paneW - 18, 7, 12, paneH * 0.42);
+    if (windowMode === 'impossible-weather') {
+      if (isLeftPane) {
+        // Left pane: pouring storm rain under dark grey cloud
+        g.fillStyle(0x2c3747, 1);
+        g.fillRect(px, 7, paneW, paneH);
+        g.fillStyle(0x525e70, 1);
+        g.fillEllipse(px + paneW * 0.5, 14, paneW * 0.85, 12);
+        g.fillStyle(0xa8c6e8, 0.85);
+        for (let r = 0; r < 6; r += 1) {
+          const rx = px + 6 + ((r * 9) % (paneW - 10));
+          const ry = 22 + (r % 3) * 10;
+          g.fillRect(rx, ry, 2, 8);
+        }
+      } else {
+        // Right pane: crisp golden sunshine sky
+        g.fillStyle(0x88ccf1, 1);
+        g.fillRect(px, 7, paneW, paneH);
+        g.fillStyle(0xf6cf65, 1);
+        g.fillCircle(px + paneW * 0.72, 18, 7);
+        g.fillStyle(0x6c8c69, 1);
+        g.fillRect(px, 7 + paneH * 0.72, paneW, paneH * 0.28);
+      }
+    } else if (windowMode === 'inside-outside') {
+      // A33: Window looks directly back inside this bedroom
+      g.fillStyle(PALETTE.wallMain, 1);
+      g.fillRect(px, 7, paneW, Math.round(paneH * 0.45));
+      g.fillStyle(PALETTE.floorBase, 1);
+      g.fillRect(
+        px,
+        7 + Math.round(paneH * 0.45),
+        paneW,
+        Math.round(paneH * 0.55)
+      );
+      g.fillStyle(PALETTE.rugOuter, 1);
+      g.fillRect(
+        px + paneW * 0.25,
+        7 + paneH * 0.62,
+        paneW * 0.5,
+        paneH * 0.24
+      );
+      g.fillStyle(PALETTE.fabricFront, 1);
+      g.fillRect(
+        px + paneW * 0.68,
+        7 + paneH * 0.42,
+        paneW * 0.22,
+        paneH * 0.34
+      );
+      g.fillStyle(PALETTE.woodFront, 1);
+      g.fillRect(px + paneW * 0.1, 7 + paneH * 0.42, paneW * 0.18, paneH * 0.3);
+    } else if (windowMode === 'following-moon') {
+      // A34: Deep night sky with a full moon spanning laterally across both panes
+      g.fillStyle(0x131d33, 1);
+      g.fillRect(px, 7, paneW, paneH);
+      g.fillStyle(0x283650, 1);
+      g.fillRect(px, 7 + paneH * 0.72, paneW, paneH * 0.28);
+      const totalSpanLeft = 9 + 10;
+      const totalSpanRight = 13 + paneW + paneW - 10;
+      const moonWorldX =
+        totalSpanLeft + (totalSpanRight - totalSpanLeft) * moonNormX;
+      if (moonWorldX >= px - 4 && moonWorldX <= px + paneW + 4) {
+        const clampedMoonX = Math.max(
+          px + 6,
+          Math.min(px + paneW - 6, moonWorldX)
+        );
+        g.fillStyle(0xf5f2d8, 1);
+        g.fillCircle(clampedMoonX, 20, 6);
+      }
     } else {
-      g.fillStyle(0x7d8f98, 1);
-      g.beginPath();
-      g.moveTo(px, 7 + paneH);
-      g.lineTo(px, 7 + paneH * 0.64);
-      g.lineTo(px + paneW * 0.45, 7 + paneH * 0.48);
-      g.lineTo(px + paneW, 7 + paneH * 0.68);
-      g.lineTo(px + paneW, 7 + paneH);
-      g.closePath();
-      g.fillPath();
+      g.fillStyle(PALETTE.windowGlassBright, 1);
+      g.fillRect(px, 7, paneW, paneH);
 
-      g.fillStyle(0x5e6d75, 1);
-      g.fillRect(px + 4, 7 + paneH * 0.66, 14, paneH * 0.34);
-      g.fillRect(px + paneW - 18, 7 + paneH * 0.58, 12, paneH * 0.42);
+      if (windowMode === 'inverted') {
+        // A07: Hills and rooftops hanging upside down from the top edge
+        g.fillStyle(0x7d8f98, 1);
+        g.beginPath();
+        g.moveTo(px, 7);
+        g.lineTo(px, 7 + paneH * 0.38);
+        g.lineTo(px + paneW * 0.45, 7 + paneH * 0.54);
+        g.lineTo(px + paneW, 7 + paneH * 0.34);
+        g.lineTo(px + paneW, 7);
+        g.closePath();
+        g.fillPath();
+
+        g.fillStyle(0x5e6d75, 1);
+        g.fillRect(px + 4, 7, 14, paneH * 0.34);
+        g.fillRect(px + paneW - 18, 7, 12, paneH * 0.42);
+      } else {
+        g.fillStyle(0x7d8f98, 1);
+        g.beginPath();
+        g.moveTo(px, 7 + paneH);
+        g.lineTo(px, 7 + paneH * 0.64);
+        g.lineTo(px + paneW * 0.45, 7 + paneH * 0.48);
+        g.lineTo(px + paneW, 7 + paneH * 0.68);
+        g.lineTo(px + paneW, 7 + paneH);
+        g.closePath();
+        g.fillPath();
+
+        g.fillStyle(0x5e6d75, 1);
+        g.fillRect(px + 4, 7 + paneH * 0.66, 14, paneH * 0.34);
+        g.fillRect(px + paneW - 18, 7 + paneH * 0.58, 12, paneH * 0.42);
+      }
     }
 
     g.fillStyle(0xffffff, 0.16);
@@ -817,7 +1028,9 @@ function drawWardrobe(
   w: number,
   h: number,
   isOpen: boolean,
-  nestedDepth: number
+  nestedDepth: number,
+  interiorMode?: WardrobeInteriorMode,
+  contentVariant: 0 | 1 | 2 = 0
 ): void {
   const depth = 32;
   const bodyHeight = h - depth - 8;
@@ -874,6 +1087,76 @@ function drawWardrobe(
         g.fillRect(nx + 1, ny + 4, 2, nh - 6);
         g.fillRect(nx + nw - 3, ny + 4, 2, nh - 6);
       }
+    } else if (interiorMode === 'flooded') {
+      // A26: Rippling dark water filling the wardrobe bottom
+      const cavityX = 6;
+      const cavityW = frontW - 12;
+      const waterH = Math.round((bodyHeight - 16) * 0.56);
+      const waterY = frontTop + bodyHeight - 6 - waterH;
+      g.fillStyle(0x28567a, 0.92);
+      g.fillRect(cavityX, waterY, cavityW, waterH);
+      g.fillStyle(0x6bb0de, 0.85);
+      g.fillRect(cavityX, waterY, cavityW, 3);
+      g.fillRect(cavityX + 6, waterY + 12, cavityW * 0.45, 2);
+      g.fillRect(cavityX + cavityW * 0.4, waterY + 24, cavityW * 0.45, 2);
+    } else if (interiorMode === 'changing') {
+      // A27: Completely swapped stored items on successive opens
+      if (contentVariant === 1) {
+        g.fillStyle(PALETTE.woodFront, 1);
+        g.fillRect(6, frontTop + 26, frontW - 12, 4);
+        g.fillStyle(0xb85450, 1);
+        g.fillRect(10, frontTop + 12, 22, 14);
+        g.fillStyle(0xe8c468, 1);
+        g.fillRect(38, frontTop + 14, 14, 12);
+        g.fillStyle(PALETTE.playerCoat, 1);
+        g.fillRect(24, frontTop + 36, 20, 42);
+      } else if (contentVariant === 2) {
+        g.fillStyle(PALETTE.woodFront, 1);
+        g.fillRect(6, frontTop + 26, frontW - 12, 4);
+        g.fillRect(6, frontTop + 56, frontW - 12, 4);
+        g.fillStyle(0x7ca68c, 1);
+        g.fillRect(12, frontTop + 34, 16, 22);
+        g.fillStyle(PALETTE.clockFace, 1);
+        g.fillRect(34, frontTop + 36, 16, 20);
+      } else {
+        g.fillStyle(PALETTE.woodFront, 1);
+        g.fillRect(6, frontTop + 26, frontW - 12, 4);
+        g.fillStyle(PALETTE.pillowShadow, 1);
+        g.fillRect(10, frontTop + 14, 18, 12);
+        g.fillStyle(PALETTE.playerAccent, 1);
+        g.fillRect(36, frontTop + 18, 16, 8);
+        g.fillStyle(PALETTE.wallMain, 1);
+        g.fillRect(7, frontTop + 34, frontW - 14, 2);
+        g.fillStyle(PALETTE.fabricFront, 1);
+        g.beginPath();
+        g.moveTo(18, frontTop + 36);
+        g.lineTo(34, frontTop + 36);
+        g.lineTo(38, frontTop + 74);
+        g.lineTo(14, frontTop + 74);
+        g.closePath();
+        g.fillPath();
+      }
+    } else if (interiorMode === 'floating-clothes') {
+      // A28: Hanging garments suspended mid-air with no rod or hanger
+      g.fillStyle(PALETTE.fabricFront, 1);
+      g.beginPath();
+      g.moveTo(16, frontTop + 18);
+      g.lineTo(32, frontTop + 18);
+      g.lineTo(36, frontTop + 56);
+      g.lineTo(12, frontTop + 56);
+      g.closePath();
+      g.fillPath();
+      g.fillStyle(0x6b7f94, 1);
+      g.beginPath();
+      g.moveTo(38, frontTop + 22);
+      g.lineTo(52, frontTop + 22);
+      g.lineTo(55, frontTop + 58);
+      g.lineTo(35, frontTop + 58);
+      g.closePath();
+      g.fillPath();
+      g.fillStyle(PALETTE.contactShadow, 0.45);
+      g.fillEllipse(24, frontTop + bodyHeight - 10, 18, 6);
+      g.fillEllipse(45, frontTop + bodyHeight - 10, 16, 6);
     } else {
       g.fillStyle(PALETTE.woodFront, 1);
       g.fillRect(6, frontTop + 26, frontW - 12, 4);
@@ -1097,11 +1380,13 @@ function drawLamp(
   g: ProceduralGraphics,
   w: number,
   h: number,
-  isOn: boolean
+  isOn: boolean,
+  unpoweredGlow = false
 ): void {
   const cx = w / 2;
+  const lit = isOn || unpoweredGlow;
 
-  if (isOn) {
+  if (lit) {
     g.fillStyle(PALETTE.lampGlow, 0.25);
     g.fillCircle(cx, 18, 15);
   }
@@ -1121,7 +1406,7 @@ function drawLamp(
   g.fillStyle(PALETTE.darkDetail, 1);
   g.fillRect(cx - 2, 22, 4, h - 30);
 
-  g.fillStyle(isOn ? PALETTE.lampGlow : PALETTE.lampShade, 1);
+  g.fillStyle(lit ? PALETTE.lampGlow : PALETTE.lampShade, 1);
   g.beginPath();
   g.moveTo(cx - 7, 8);
   g.lineTo(cx + 7, 8);
@@ -1130,7 +1415,7 @@ function drawLamp(
   g.closePath();
   g.fillPath();
 
-  g.fillStyle(PALETTE.lampShadeShadow, isOn ? 0.35 : 0.65);
+  g.fillStyle(PALETTE.lampShadeShadow, lit ? 0.35 : 0.65);
   g.beginPath();
   g.moveTo(cx + 2, 8);
   g.lineTo(cx + 7, 8);
