@@ -518,4 +518,165 @@ void describe('AnomalyEngine', async () => {
     assert.equal(cleared.doorInteriorMode, undefined);
     assert.equal(cleared.windowMode, undefined);
   });
+
+  await it('executes Batch 5 bed, desk, chair & notebook anomalies (A35–A48) and resets cleanly', () => {
+    const engine = new AnomalyEngine(BEDROOM_ROOM);
+
+    // A35: Returning Pillow emits targetPillowLifted revert
+    engine.loadScenario(createSingleAnomalyScenario('A35'));
+    engine.notifyObjectAction('bed', 'primary', false, false);
+    for (let i = 0; i < 20; i += 1) {
+      engine.update(baseTick({ dt: 0.1, pillowLifted: true }));
+    }
+    const reverts = engine.consumePendingReverts();
+    assert.equal(
+      reverts.some(
+        (r) => r.objectId === 'bed' && r.targetPillowLifted === false
+      ),
+      true
+    );
+    assert.equal(engine.getInstance('A35')?.symptomVisible, true);
+
+    // A36, A37, A38: Bed visual anomalies
+    engine.loadScenario(createSingleAnomalyScenario('A36'));
+    const a36Ov = engine.update(
+      baseTick({ dt: 0.2, playerGround: { x: 700, y: 310 } })
+    );
+    assert.equal(a36Ov.bedUnderneathBumpActive, true);
+    assert.equal(engine.getInstance('A36')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A37'));
+    const a37Ov = engine.update(
+      baseTick({ dt: 0.2, playerGround: { x: 700, y: 310 } })
+    );
+    assert.equal(a37Ov.bedPillowFloating, true);
+    assert.equal(engine.getInstance('A37')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A38'));
+    const a38Ov = engine.update(
+      baseTick({ dt: 0.2, playerGround: { x: 700, y: 310 } })
+    );
+    assert.equal(a38Ov.bedImpossibleExtended, true);
+    assert.equal(engine.getInstance('A38')?.symptomVisible, true);
+
+    // A39, A40, A41, A42: Desk & mug anomalies
+    engine.loadScenario(createSingleAnomalyScenario('A39'));
+    engine.notifyObjectAction('desk', 'turn_page', false, false);
+    engine.notifyObjectAction('desk', 'turn_page', false, false);
+    const a39Ov = engine.update(baseTick({ dt: 0.1 }));
+    assert.equal(a39Ov.deskEndlessPageActive, true);
+    assert.equal(engine.getInstance('A39')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A40'));
+    engine.notifyObjectAction('desk', 'inspect_notebook', false, false);
+    for (let i = 0; i < 25; i += 1) {
+      engine.update(baseTick({ dt: 0.1, activeInspectionObjectId: 'desk' }));
+    }
+    const a40Ov = engine.update(
+      baseTick({ dt: 0.1, activeInspectionObjectId: 'desk' })
+    );
+    assert.ok(
+      a40Ov.deskRewritingText !== undefined &&
+        a40Ov.deskRewritingText.length > 0
+    );
+    assert.equal(engine.getInstance('A40')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A41'));
+    const a41Ov = engine.update(
+      baseTick({ dt: 0.1, activeInspectionObjectId: 'desk' })
+    );
+    assert.equal(a41Ov.deskMugTilted, true);
+    assert.equal(engine.getInstance('A41')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A42'));
+    for (let i = 0; i < 70; i += 1) {
+      engine.update(baseTick({ dt: 0.1 }));
+    }
+    const a42Ov = engine.update(baseTick({ dt: 0.1 }));
+    assert.ok((a42Ov.deskMugCount ?? 1) >= 2 && (a42Ov.deskMugCount ?? 1) <= 4);
+    assert.equal(engine.getInstance('A42')?.symptomVisible, true);
+
+    // A43, A44, A45: Chair anomalies
+    engine.loadScenario(createSingleAnomalyScenario('A43'));
+    for (let i = 0; i < 15; i += 1) {
+      engine.update(baseTick({ dt: 0.1, playerGround: { x: 520, y: 278 } }));
+    }
+    const a43Ov = engine.update(
+      baseTick({ dt: 0.1, playerGround: { x: 520, y: 278 } })
+    );
+    assert.equal(a43Ov.chairFacingDir, 'e');
+    assert.equal(engine.getInstance('A43')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A44'));
+    for (let i = 0; i < 15; i += 1) {
+      engine.update(baseTick({ dt: 0.1 }));
+    }
+    const a44Ov = engine.update(baseTick({ dt: 0.1 }));
+    assert.ok((a44Ov.chairElevationOffset ?? 0) > 10);
+    assert.equal(engine.getInstance('A44')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A45'));
+    const a45Far = engine.update(
+      baseTick({ dt: 0.1, playerGround: { x: 700, y: 400 } })
+    );
+    assert.equal(a45Far.chairEmptyHidden, undefined);
+    const a45Near = engine.update(
+      baseTick({ dt: 0.1, playerGround: { x: 380, y: 290 } })
+    );
+    assert.equal(a45Near.chairEmptyHidden, true);
+    assert.equal(engine.getInstance('A45')?.symptomVisible, true);
+
+    // A46, A47, A48: Investigation Notebook anomalies
+    engine.loadScenario(createSingleAnomalyScenario('A46'));
+    for (let i = 0; i < 50; i += 1) {
+      engine.update(baseTick({ dt: 0.1 }));
+    }
+    const a46Actions = engine.consumePendingFictionalLogActions();
+    assert.equal(
+      a46Actions.filter((a) => a.anomalyId === 'A46' && a.mode === 'add')
+        .length,
+      3
+    );
+    assert.equal(engine.getInstance('A46')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A47'));
+    for (let i = 0; i < 65; i += 1) {
+      engine.update(baseTick({ dt: 0.1 }));
+    }
+    const a47Actions = engine.consumePendingFictionalLogActions();
+    assert.ok(
+      a47Actions.some((a) => a.anomalyId === 'A47' && a.mode === 'add')
+    );
+    assert.ok(
+      a47Actions.some((a) => a.anomalyId === 'A47' && a.mode === 'update')
+    );
+    assert.equal(engine.getInstance('A47')?.symptomVisible, true);
+
+    engine.loadScenario(createSingleAnomalyScenario('A48'));
+    engine.update(baseTick({ dt: 0.1 }));
+    const a48Actions = engine.consumePendingFictionalLogActions();
+    assert.ok(
+      a48Actions.some(
+        (a) =>
+          a.anomalyId === 'A48' && a.clockFormattedOverride === 'PRE 09:58:00'
+      )
+    );
+    engine.notifyObjectInspected('notebook');
+    assert.equal(engine.getInstance('A48')?.symptomVisible, true);
+
+    // Clean reset clears all Batch 5 overrides & log queues
+    engine.loadScenario(createSingleAnomalyScenario('A01'));
+    const resetOv = engine.update(baseTick({ dt: 0.1 }));
+    assert.equal(resetOv.bedUnderneathBumpActive, undefined);
+    assert.equal(resetOv.bedPillowFloating, undefined);
+    assert.equal(resetOv.bedImpossibleExtended, undefined);
+    assert.equal(resetOv.deskEndlessPageActive, undefined);
+    assert.equal(resetOv.deskRewritingText, undefined);
+    assert.equal(resetOv.deskMugTilted, undefined);
+    assert.equal(resetOv.deskMugCount, undefined);
+    assert.equal(resetOv.chairFacingDir, undefined);
+    assert.equal(resetOv.chairElevationOffset, undefined);
+    assert.equal(resetOv.chairEmptyHidden, undefined);
+    assert.equal(engine.consumePendingFictionalLogActions().length, 0);
+  });
 });

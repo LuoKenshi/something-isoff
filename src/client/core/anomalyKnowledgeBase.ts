@@ -286,7 +286,13 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
     ],
     supportingConcepts: ['pillow_subject', 'note_subject'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: ['moved_position', 'wrong_bed_length'],
+    wrongBehaviorConcepts: [
+      'moved_position',
+      'wrong_bed_length',
+      'bed_floating_pillow',
+      'bed_underneath_bump',
+      'desk_rewriting_book',
+    ],
     positiveExamples: [
       'The note under the pillow keeps changing each time I lift it.',
       'There is a different message under the pillow every time.',
@@ -357,7 +363,12 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
     ],
     supportingConcepts: ['unobserved'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: ['shadow_toward_light'],
+    wrongBehaviorConcepts: [
+      'shadow_toward_light',
+      'chair_watches_player',
+      'chair_floating',
+      'chair_empty_seat',
+    ],
     positiveExamples: [
       'The chair moved to another part of the room on its own.',
       'The desk chair keeps relocating when I look away.',
@@ -392,7 +403,12 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
     ],
     supportingConcepts: ['notebook_subject'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: ['moved_position'],
+    wrongBehaviorConcepts: [
+      'moved_position',
+      'notebook_repeating_entry',
+      'notebook_changing_date',
+      'notebook_predicts_action',
+    ],
     positiveExamples: [
       'There is an entry in the notebook I did not write.',
       'My investigation log has a ??? note added by someone else.',
@@ -1130,6 +1146,448 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
     negativeExamples: [
       'The hills outside are upside down.',
       'It is raining on one side and sunny on the other.',
+    ],
+  },
+  // --- Phase 4.2 Batch 5 (A35–A48) ---
+  {
+    anomalyId: 'A35',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['bed'],
+    canonicalBehavior:
+      'Lifting the pillow causes it to replace itself back onto the bed moments later.',
+    playerExplanation:
+      'The pillow kept putting itself back into place shortly after you lifted it.',
+    observableEvidenceSummary:
+      'Player lifted the pillow and saw it automatically return to its original resting state.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'bed:returning-pillow',
+        matchType: 'full',
+        anyOfGroups: [['pillow_subject', 'bed_subject'], ['pillow_returned']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['bed_floating_pillow'],
+    positiveExamples: [
+      'The pillow replaced itself back onto the bed.',
+      'Every time I lift the pillow it puts itself back.',
+      'The pillow returned to where it was on its own.',
+    ],
+    negativeExamples: [
+      'The pillow floats in mid air.',
+      'There is something moving under the blanket.',
+    ],
+  },
+  {
+    anomalyId: 'A36',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['bed'],
+    canonicalBehavior:
+      'A shifting shape or bulge presses upward from underneath the bed blanket.',
+    playerExplanation:
+      'A shifting bulge moved beneath the bed covers as if something were underneath the blanket.',
+    observableEvidenceSummary:
+      'Player observed the animated mound moving beneath the blanket on the bed.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'bed:something-underneath',
+        matchType: 'full',
+        anyOfGroups: [['bed_subject'], ['bed_underneath_bump']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['bed_floating_pillow', 'pillow_returned'],
+    positiveExamples: [
+      'There is something moving underneath the bed blanket.',
+      'A bulge is shifting beneath the covers on the bed.',
+      'The blanket moves like something is hiding underneath it.',
+    ],
+    negativeExamples: ['The pillow floats in the air.', 'The bed is giant.'],
+  },
+  {
+    anomalyId: 'A37',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['bed'],
+    canonicalBehavior:
+      'The pillow floats in mid-air suspended above the mattress with a gap underneath.',
+    playerExplanation:
+      'The bed pillow floated suspended in mid-air above the mattress.',
+    observableEvidenceSummary:
+      'Player observed the floating pillow elevated above its shadow on the bed.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'bed:floating-pillow',
+        matchType: 'full',
+        anyOfGroups: [['bed_subject'], ['bed_floating_pillow']],
+      },
+    ],
+    supportingConcepts: ['pillow_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['bed_underneath_bump', 'pillow_returned'],
+    positiveExamples: [
+      'The pillow is floating in mid air above the bed.',
+      'The bed pillow hovers off the mattress.',
+      'Pillow levitates over its shadow on the bed.',
+    ],
+    negativeExamples: [
+      'The pillow replaced itself.',
+      'Something is under the blanket.',
+    ],
+  },
+  {
+    anomalyId: 'A38',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['bed'],
+    canonicalBehavior:
+      'The bed frame and mattress stretch impossibly longer onto the floor.',
+    playerExplanation:
+      'The bed frame stretched impossibly longer out across the floor.',
+    observableEvidenceSummary:
+      'Player observed the elongated bed extension stretching southward onto the floor.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'bed:impossible-length',
+        matchType: 'full',
+        anyOfGroups: [['bed_subject'], ['bed_impossible_length']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['bed_floating_pillow', 'bed_underneath_bump'],
+    positiveExamples: [
+      'The bed stretched impossibly longer onto the floor.',
+      'The bed grew huge and elongated to an impossible length.',
+      'The mattress and frame extended way too long across the room.',
+    ],
+    negativeExamples: [
+      'The pillow is floating.',
+      'Something is moving under the sheet.',
+    ],
+  },
+  {
+    anomalyId: 'A39',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['desk'],
+    canonicalBehavior:
+      'Turning pages in the desk notebook increments page numbers while showing identical repeating text.',
+    playerExplanation:
+      'Every time you turned a page in the desk notebook, the page count rose while the exact same words repeated.',
+    observableEvidenceSummary:
+      'Player turned pages repeatedly inside the desk notebook and saw identical content.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'desk:endless-page',
+        matchType: 'full',
+        anyOfGroups: [['desk_subject'], ['desk_endless_page']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['desk_impossible_mug', 'desk_duplicating_mug'],
+    positiveExamples: [
+      'Turning pages in the desk notebook repeats the exact same text every time.',
+      'Every next page in the desk book stays identical.',
+      'The notebook on the desk has endless pages that never change when flipped.',
+    ],
+    negativeExamples: [
+      'The mug is sideways.',
+      'Extra mugs appeared on the desk.',
+    ],
+  },
+  {
+    anomalyId: 'A40',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['desk'],
+    canonicalBehavior:
+      'Words inside the desk notebook rewrite and shift themselves while the player watches.',
+    playerExplanation:
+      'Words inside the desk notebook actively rewrote themselves right while you were reading.',
+    observableEvidenceSummary:
+      'Player observed desk notebook phrases changing while inspecting the desk.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'desk:rewriting-book',
+        matchType: 'full',
+        anyOfGroups: [['desk_subject'], ['desk_rewriting_book']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['pillow_subject', 'desk_impossible_mug'],
+    positiveExamples: [
+      'The notebook on the desk rewrites its words while I watch.',
+      'Text inside the desk book morphs by itself in front of me.',
+      'Words in the desk notebook keep rewriting themselves as I read.',
+    ],
+    negativeExamples: [
+      'The mug is tilted sideways.',
+      'Turning pages repeats the same text.',
+    ],
+  },
+  {
+    anomalyId: 'A41',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['desk'],
+    canonicalBehavior:
+      'The ceramic mug on the desk tilts onto its side while its coffee stays sideways without spilling.',
+    playerExplanation:
+      'The desk mug was tilted on its side while the liquid inside defied gravity without spilling.',
+    observableEvidenceSummary:
+      'Player observed the tilted desk mug holding unspilled sideways liquid.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'desk:impossible-mug',
+        matchType: 'full',
+        anyOfGroups: [['desk_subject'], ['desk_impossible_mug']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['desk_duplicating_mug', 'desk_endless_page'],
+    positiveExamples: [
+      'The mug on the desk is tilted on its side but the coffee does not spill.',
+      'Liquid inside the tipped ceramic mug stays sideways against gravity.',
+      'The cup is tilted sideways without spilling any coffee.',
+    ],
+    negativeExamples: [
+      'Extra mugs are multiplying on the desk.',
+      'Notebook pages keep repeating.',
+    ],
+  },
+  {
+    anomalyId: 'A42',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['desk'],
+    canonicalBehavior:
+      'Multiple extra identical ceramic mugs duplicate across the desk surface.',
+    playerExplanation:
+      'Extra identical ceramic mugs multiplied across the desk surface.',
+    observableEvidenceSummary:
+      'Player observed multiple duplicated mugs on the desk (>= 2).',
+    matchRules: [
+      {
+        canonicalDeductionId: 'desk:duplicating-mug',
+        matchType: 'full',
+        anyOfGroups: [['desk_subject'], ['desk_duplicating_mug']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['desk_impossible_mug', 'moved_position'],
+    positiveExamples: [
+      'Extra mugs keep duplicating on the desk.',
+      'Multiple identical coffee mugs multiplied on top of the desk.',
+      'There are four ceramic mugs appearing on the desk.',
+    ],
+    negativeExamples: [
+      'The mug is tilted sideways.',
+      'The mug and notebook swapped places.',
+    ],
+  },
+  {
+    anomalyId: 'A43',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['chair'],
+    canonicalBehavior:
+      'The desk chair turns and rotates on its own to keep facing wherever the player walks.',
+    playerExplanation:
+      'The desk chair rotated by itself to stay facing you wherever you moved.',
+    observableEvidenceSummary:
+      'Player walked around the chair while its orientation tracked them.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'chair:watches-player',
+        matchType: 'full',
+        anyOfGroups: [['chair_subject'], ['chair_watches_player']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['chair_floating', 'chair_empty_seat'],
+    positiveExamples: [
+      'The chair rotates to face me wherever I stand.',
+      'The desk chair turns by itself to watch me.',
+      'Whenever I walk around the room the chair turns to look at me.',
+    ],
+    negativeExamples: [
+      'The chair is floating above the floor.',
+      'The chair disappeared when I approached.',
+    ],
+  },
+  {
+    anomalyId: 'A44',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['chair'],
+    canonicalBehavior:
+      'The desk chair floats in mid-air clearly separated above its floor shadow.',
+    playerExplanation:
+      'The desk chair hovered visibly in mid-air above the wooden floor.',
+    observableEvidenceSummary:
+      'Player observed the elevated chair suspended above its shadow.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'chair:floating',
+        matchType: 'full',
+        anyOfGroups: [['chair_subject'], ['chair_floating']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['chair_watches_player', 'chair_empty_seat'],
+    positiveExamples: [
+      'The chair is floating off the floor above its shadow.',
+      'The desk chair hovers in mid air.',
+      'The chair levitates above the ground.',
+    ],
+    negativeExamples: [
+      'The chair rotates to watch me.',
+      'The chair shadow points toward the lamp.',
+    ],
+  },
+  {
+    anomalyId: 'A45',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['chair'],
+    canonicalBehavior:
+      'The desk chair disappears completely when approached closely and reappears when stepping away.',
+    playerExplanation:
+      'The chair vanished completely whenever you walked close to it and reappeared from a distance.',
+    observableEvidenceSummary:
+      'Player entered close range of the chair and observed it vanish.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'chair:disappears-close',
+        matchType: 'full',
+        anyOfGroups: [['chair_subject'], ['chair_empty_seat']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['chair_floating', 'chair_watches_player'],
+    positiveExamples: [
+      'The chair disappears when I get close to it.',
+      'Walking near the desk chair makes it vanish until I step back.',
+      'The chair vanished as soon as I approached it.',
+    ],
+    negativeExamples: [
+      'The chair floats in mid air.',
+      'The chair turns toward me.',
+    ],
+  },
+  {
+    anomalyId: 'A46',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['notebook'],
+    canonicalBehavior:
+      'A fictional log entry repeats verbatim three times inside the Investigation Notebook.',
+    playerExplanation:
+      'The same unexplained entry repeated three times verbatim inside your Investigation Notebook.',
+    observableEvidenceSummary:
+      'Repeated fictional entries recorded in InvestigationLog and viewed in notebook.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'notebook:repeating-entry',
+        matchType: 'full',
+        anyOfGroups: [['notebook_subject'], ['notebook_repeating_entry']],
+      },
+      {
+        canonicalDeductionId: 'notebook:repeating-entry',
+        matchType: 'full',
+        anyOfGroups: [['notebook_repeating_entry']],
+      },
+    ],
+    supportingConcepts: ['notebook_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: [
+      'notebook_changing_date',
+      'notebook_predicts_action',
+    ],
+    positiveExamples: [
+      'The same entry repeats three times inside my notebook.',
+      'A log line is duplicated multiple times in the notebook.',
+      'My investigation log has identical repeated entries.',
+    ],
+    negativeExamples: [
+      'The entry predicts what I will do next.',
+      'The timestamp date changes to 2087.',
+    ],
+  },
+  {
+    anomalyId: 'A47',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['notebook'],
+    canonicalBehavior:
+      'A fictional entry inside the Investigation Notebook changes its date to impossible values.',
+    playerExplanation:
+      'A log entry in your Investigation Notebook kept changing its timestamp into impossible dates.',
+    observableEvidenceSummary:
+      'Mutable fictional entry timestamp cycled across impossible dates in InvestigationLog.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'notebook:changing-date',
+        matchType: 'full',
+        anyOfGroups: [['notebook_subject'], ['notebook_changing_date']],
+      },
+      {
+        canonicalDeductionId: 'notebook:changing-date',
+        matchType: 'full',
+        anyOfGroups: [['notebook_changing_date']],
+      },
+    ],
+    supportingConcepts: ['notebook_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: [
+      'notebook_repeating_entry',
+      'notebook_predicts_action',
+    ],
+    positiveExamples: [
+      'A log entry in the notebook keeps changing its timestamp to impossible dates.',
+      'The date on an investigation log entry shifts to 1994 and 2087.',
+      'Notebook timestamps are changing to wrong dates.',
+    ],
+    negativeExamples: [
+      'The same note repeats three times.',
+      'The notebook predicted my actions.',
+    ],
+  },
+  {
+    anomalyId: 'A48',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['notebook'],
+    canonicalBehavior:
+      'A pre-timestamped entry inside the Investigation Notebook predicts an ordinary action before the player performs it.',
+    playerExplanation:
+      'An entry written before you acted predicted your next investigation move inside the notebook.',
+    observableEvidenceSummary:
+      'Pre-logged fictional prediction entry observed or matched by player action.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'notebook:predicts-action',
+        matchType: 'full',
+        anyOfGroups: [['notebook_subject'], ['notebook_predicts_action']],
+      },
+      {
+        canonicalDeductionId: 'notebook:predicts-action',
+        matchType: 'full',
+        anyOfGroups: [['notebook_predicts_action']],
+      },
+    ],
+    supportingConcepts: ['notebook_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: [
+      'notebook_repeating_entry',
+      'notebook_changing_date',
+    ],
+    positiveExamples: [
+      'The notebook has a prediction entry written before I acted.',
+      'My investigation log already logged what I would do before I touched the lamp.',
+      'A pre-timestamped note predicted my next action ahead of time.',
+    ],
+    negativeExamples: [
+      'The date changed to 1994.',
+      'The same line repeated three times.',
     ],
   },
 ];

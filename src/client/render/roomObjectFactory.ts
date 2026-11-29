@@ -216,6 +216,22 @@ export function createRenderedRoomObject(
     extraWorldObjects.push(lampFloorPoolGraphic);
   }
 
+  // Anomalous stretched footboard/mattress extension (A38) extending below bed footprint without trapping player
+  let bedExtensionGraphic: Phaser.GameObjects.Graphics | null = null;
+  if (definition.kind === 'bed') {
+    bedExtensionGraphic = scene.add
+      .graphics()
+      .setDepth(
+        computeRenderDepth(
+          definition.layer,
+          definition.groundPosition.y + 44,
+          definition.depthOffset - 0.5
+        )
+      )
+      .setVisible(false);
+    extraWorldObjects.push(bedExtensionGraphic);
+  }
+
   let currentGroundX = definition.groundPosition.x;
   let currentGroundY = definition.groundPosition.y;
 
@@ -385,6 +401,37 @@ export function createRenderedRoomObject(
       }
     }
 
+    if (definition.kind === 'chair') {
+      const hidden = Boolean(overrides?.chairEmptyHidden);
+      visual.setVisible(!hidden);
+      shadow?.setVisible(!hidden);
+      const liftY = overrides?.chairElevationOffset ?? 0;
+      const baseY =
+        currentGroundY - (definition.visualSize.elevation ?? 0) - liftY;
+      visual.setY(baseY);
+    }
+
+    if (bedExtensionGraphic !== null) {
+      const extActive = Boolean(overrides?.bedImpossibleExtended);
+      bedExtensionGraphic.setVisible(extActive);
+      if (extActive) {
+        bedExtensionGraphic.clear();
+        const bx = currentGroundX - definition.visualSize.width / 2;
+        const by = currentGroundY - 12;
+        const bw = definition.visualSize.width;
+        bedExtensionGraphic.fillStyle(PALETTE.contactShadow, 0.25);
+        bedExtensionGraphic.fillEllipse(currentGroundX, by + 48, bw - 8, 18);
+        bedExtensionGraphic.fillStyle(PALETTE.woodFront, 1);
+        bedExtensionGraphic.fillRect(bx + 4, by + 34, bw - 8, 12);
+        bedExtensionGraphic.fillStyle(PALETTE.woodTop, 1);
+        bedExtensionGraphic.fillRect(bx, by + 28, bw, 8);
+        bedExtensionGraphic.fillStyle(PALETTE.fabricFront, 1);
+        bedExtensionGraphic.fillRect(bx + 4, by, bw - 8, 30);
+        bedExtensionGraphic.fillStyle(PALETTE.fabricTop, 1);
+        bedExtensionGraphic.fillRect(bx + 6, by - 4, bw - 12, 20);
+      }
+    }
+
     if (
       clockHourHand !== null &&
       clockMinuteHand !== null &&
@@ -512,10 +559,16 @@ function computeRelevantOverrideSignature(
       return `ward:${overrides.wardrobeNestedDepth}:${overrides.wardrobeInteriorMode ?? 'none'}:${overrides.wardrobeContentVariant ?? 0}`;
     case 'lamp':
       return `lamp:${String(Boolean(overrides.lampUnpoweredGlow))}:${String(Boolean(overrides.lampLightPoolOpposite))}`;
-    case 'bed':
-      return `bed:${String(overrides.pillowNote?.visible ?? false)}:${overrides.pillowNote?.cycleIndex ?? -1}`;
+    case 'bed': {
+      const bumpFrame = overrides.bedUnderneathBumpActive
+        ? Math.floor((overrides.bedBumpPhase ?? 0) * 2) % 4
+        : -1;
+      return `bed:${String(overrides.pillowNote?.visible ?? false)}:${overrides.pillowNote?.cycleIndex ?? -1}:${bumpFrame}:${String(Boolean(overrides.bedPillowFloating))}`;
+    }
     case 'desk':
-      return `desk:${overrides.deskArrangement}`;
+      return `desk:${overrides.deskArrangement}:${String(Boolean(overrides.deskEndlessPageActive))}:${overrides.deskRewritingText ? 1 : 0}:${String(Boolean(overrides.deskMugTilted))}:${overrides.deskMugCount ?? 1}`;
+    case 'chair':
+      return `chair:${overrides.chairFacingDir ?? 'n'}`;
     case 'television': {
       const snap = overrides.tvFrozenSnapshot;
       const snapKey =
@@ -622,7 +675,8 @@ export function drawRoomObjectGraphics(
         w,
         h,
         state.pillowLifted,
-        Boolean(overrides?.pillowNote?.visible)
+        Boolean(overrides?.pillowNote?.visible),
+        overrides
       );
       break;
     case 'bedside_table':
@@ -632,10 +686,17 @@ export function drawRoomObjectGraphics(
       drawLamp(g, w, h, state.isOn, Boolean(overrides?.lampUnpoweredGlow));
       break;
     case 'desk':
-      drawDesk(g, w, h, state.deskFocus, overrides?.deskArrangement ?? 0);
+      drawDesk(
+        g,
+        w,
+        h,
+        state.deskFocus,
+        overrides?.deskArrangement ?? 0,
+        overrides
+      );
       break;
     case 'chair':
-      drawChair(g, w, h);
+      drawChair(g, w, h, overrides?.chairFacingDir ?? 'n');
       break;
     case 'television':
       drawTelevision(g, w, h, state.isOn, state.channel, overrides);
@@ -1211,7 +1272,8 @@ function drawBed(
   w: number,
   h: number,
   pillowLifted: boolean,
-  pillowNoteVisible: boolean
+  pillowNoteVisible: boolean,
+  overrides?: AnomalyVisualOverrides
 ): void {
   const bevel = 10;
   const frameW = w - bevel;
@@ -1273,6 +1335,21 @@ function drawBed(
   g.fillStyle(PALETTE.pillow, 0.9);
   g.fillRect(8, h - 119, frameW - 14, 9);
 
+  if (overrides?.bedUnderneathBumpActive) {
+    // A36: Shifting humanoid-like mound pressing upward beneath the blanket
+    const phase = overrides.bedBumpPhase ?? 0;
+    const shiftX = Math.sin(phase * 1.8) * 5;
+    const shiftY = Math.cos(phase * 1.4) * 4;
+    const cx = w * 0.46 + shiftX;
+    const cy = h - 78 + shiftY;
+    g.fillStyle(PALETTE.fabricSide, 0.9);
+    g.fillEllipse(cx, cy, 44, 52);
+    g.fillStyle(PALETTE.fabricTop, 0.95);
+    g.fillEllipse(cx - 2, cy - 3, 34, 40);
+    g.fillStyle(PALETTE.windowGlassBright, 0.45);
+    g.fillEllipse(cx - 4, cy - 8, 18, 20);
+  }
+
   drawObliqueBox(g, {
     x: 0,
     bottomY: 46,
@@ -1309,6 +1386,23 @@ function drawBed(
       width: w - 54,
       depth: 22,
       height: 10,
+      colors: {
+        top: PALETTE.pillow,
+        front: PALETTE.pillowShadow,
+        side: PALETTE.wallMainTrim,
+      },
+      bevelRatio: 0.1,
+    });
+  } else if (overrides?.bedPillowFloating) {
+    // A37: Pillow hovers suspended in mid-air above the headboard casting a separated ground shadow
+    g.fillStyle(PALETTE.contactShadow, 0.36);
+    g.fillEllipse(20 + (w - 48) / 2, 62, w - 52, 16);
+    drawObliqueBox(g, {
+      x: 20,
+      bottomY: 42,
+      width: w - 48,
+      depth: 24,
+      height: 8,
       colors: {
         top: PALETTE.pillow,
         front: PALETTE.pillowShadow,
@@ -1433,7 +1527,8 @@ function drawDesk(
   w: number,
   h: number,
   deskFocus: RuntimeObjectState['deskFocus'],
-  arrangement: 0 | 1 | 2
+  arrangement: 0 | 1 | 2,
+  overrides?: AnomalyVisualOverrides
 ): void {
   const legH = 26;
   const frontW = w - 12;
@@ -1509,16 +1604,56 @@ function drawDesk(
 
   g.fillStyle(PALETTE.fabricTop, 1);
   g.fillRect(nbX, nbY, 24, 16);
-  g.fillStyle(PALETTE.pillow, 0.75);
+  g.fillStyle(PALETTE.pillow, 0.85);
   g.fillRect(nbX + 2, nbY + 2, 20, 2);
+  if (
+    overrides?.deskEndlessPageActive ||
+    overrides?.deskRewritingText !== undefined
+  ) {
+    g.fillStyle(PALETTE.clockFace, 1);
+    g.fillRect(nbX + 2, nbY + 4, 20, 10);
+    g.fillStyle(
+      overrides?.deskRewritingText !== undefined
+        ? 0xb85450
+        : PALETTE.darkDetail,
+      0.85
+    );
+    g.fillRect(nbX + 4, nbY + 6, 14, 1.5);
+    g.fillRect(nbX + 4, nbY + 9, 10, 1.5);
+  }
 
-  g.fillStyle(PALETTE.pillow, 1);
-  g.fillCircle(mugX, mugY, 4.5);
-  g.fillStyle(PALETTE.darkDetailDeep, 0.45);
-  g.fillCircle(mugX, mugY, 2);
+  if (overrides?.deskMugTilted) {
+    // A41: Mug lies tipped on its side yet liquid sits sideways perpendicular to gravity
+    g.fillStyle(PALETTE.pillow, 1);
+    g.fillRect(mugX - 6, mugY - 3, 11, 7);
+    g.fillStyle(0x4b3123, 1);
+    g.fillRect(mugX - 6, mugY - 2, 4, 5);
+  } else {
+    const mugCount = Math.max(1, Math.min(4, overrides?.deskMugCount ?? 1));
+    const offsets: readonly (readonly [number, number])[] = [
+      [0, 0],
+      [11, -3],
+      [-10, -4],
+      [4, -8],
+    ];
+    for (let i = 0; i < mugCount; i += 1) {
+      const pair = offsets[i];
+      const ox = pair?.[0] ?? 0;
+      const oy = pair?.[1] ?? 0;
+      g.fillStyle(PALETTE.pillow, 1);
+      g.fillCircle(mugX + ox, mugY + oy, 4.5);
+      g.fillStyle(PALETTE.darkDetailDeep, 0.45);
+      g.fillCircle(mugX + ox, mugY + oy, 2);
+    }
+  }
 }
 
-function drawChair(g: ProceduralGraphics, w: number, h: number): void {
+function drawChair(
+  g: ProceduralGraphics,
+  w: number,
+  h: number,
+  facingDir: 'n' | 's' | 'e' | 'w' = 'n'
+): void {
   const legH = 16;
   const frontW = w - 6;
 
@@ -1539,6 +1674,22 @@ function drawChair(g: ProceduralGraphics, w: number, h: number): void {
     },
   ]);
 
+  if (facingDir === 's') {
+    // Backrest behind cushion facing camera (South)
+    drawObliqueBox(g, {
+      x: 4,
+      bottomY: h - legH - 12,
+      width: w - 8,
+      depth: 7,
+      height: 26,
+      colors: {
+        top: PALETTE.darkDetailLight,
+        front: PALETTE.darkDetail,
+        side: PALETTE.darkDetailDeep,
+      },
+    });
+  }
+
   drawObliqueBox(g, {
     x: 2,
     bottomY: h - legH + 2,
@@ -1552,18 +1703,46 @@ function drawChair(g: ProceduralGraphics, w: number, h: number): void {
     },
   });
 
-  drawObliqueBox(g, {
-    x: 4,
-    bottomY: h - legH + 3,
-    width: w - 8,
-    depth: 7,
-    height: 26,
-    colors: {
-      top: PALETTE.darkDetailLight,
-      front: PALETTE.darkDetail,
-      side: PALETTE.darkDetailDeep,
-    },
-  });
+  if (facingDir === 'n') {
+    drawObliqueBox(g, {
+      x: 4,
+      bottomY: h - legH + 3,
+      width: w - 8,
+      depth: 7,
+      height: 26,
+      colors: {
+        top: PALETTE.darkDetailLight,
+        front: PALETTE.darkDetail,
+        side: PALETTE.darkDetailDeep,
+      },
+    });
+  } else if (facingDir === 'w') {
+    drawObliqueBox(g, {
+      x: w - 12,
+      bottomY: h - legH + 2,
+      width: 10,
+      depth: 20,
+      height: 26,
+      colors: {
+        top: PALETTE.darkDetailLight,
+        front: PALETTE.darkDetail,
+        side: PALETTE.darkDetailDeep,
+      },
+    });
+  } else if (facingDir === 'e') {
+    drawObliqueBox(g, {
+      x: 2,
+      bottomY: h - legH + 2,
+      width: 10,
+      depth: 20,
+      height: 26,
+      colors: {
+        top: PALETTE.darkDetailLight,
+        front: PALETTE.darkDetail,
+        side: PALETTE.darkDetailDeep,
+      },
+    });
+  }
 }
 
 function drawTelevision(

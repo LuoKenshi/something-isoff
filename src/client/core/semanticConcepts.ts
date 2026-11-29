@@ -107,6 +107,29 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     ],
   },
   {
+    concept: 'bed_subject',
+    patterns: [
+      /\bbed\b/,
+      /\bpillow\b/,
+      /\bblanket\b/,
+      /\bsheet\b/,
+      /\bmattress\b/,
+      /\bduvet\b/,
+      /\bcovers\b/,
+    ],
+  },
+  {
+    concept: 'desk_subject',
+    patterns: [
+      /\bdesk\b/,
+      /\bnotebook\b/,
+      /\bbook\b/,
+      /\bmug\b/,
+      /\bcup\b/,
+      /\bpages?\b/,
+    ],
+  },
+  {
     concept: 'note_subject',
     patterns: [
       /\bnote\b/,
@@ -622,12 +645,107 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'pillow_returned',
     patterns: [
-      /\bpillow\b.{0,18}\breplac(?:e|es|ed|ing)\s+itself\b/,
+      /\bpillow\b.{0,22}\b(?:replacements?|replac(?:e|es|ed|ing)\s+itself|returns?|returned|goes?\s+back|moves?\s+back|puts?\s+(?:itself\s+)?back)\b/,
       /\breplac(?:e|es|ed|ing)\s+itself\b/,
-      /\bpillow\b.{0,22}\b(?:put|placed|returned|moved|went)\s+(?:itself\s+)?back\b/,
+      /\bpillow\b.{0,26}\b(?:put|placed|returned|moved|went)\s+(?:itself\s+)?back\b/,
       /\b(?:put|placed|returned|moved|went)\s+itself\s+back\b/,
     ],
     negatable: true,
+  },
+  {
+    concept: 'bed_underneath_bump',
+    patterns: [
+      /\bsomething\s+(?:is\s+)?(?:(?:moving|shifting|breathing|hiding|lurking)\s+)?(?:underneath|under|beneath)\b/,
+      /\b(?:bump|bulge|shape|figure|lump|mound|movement|moving)\b.{0,30}\b(?:under|beneath|underneath)\b.{0,28}\b(?:blanket|sheet|covers?|bed|duvet)\b/,
+      /\b(?:blanket|sheet|covers?|bed)\b.{0,30}\b(?:moving|breathing|bulge|bump|lump|something\s+under|pushing\s+up)\b/,
+    ],
+  },
+  {
+    concept: 'bed_floating_pillow',
+    patterns: [
+      /\bfloating\s+pillow\b/,
+      /\bpillow\b.{0,32}\b(?:float(?:s|ed|ing)?|hover(?:s|ed|ing)?|levitat(?:e|es|ing)|in\s+mid\s*air|above\s+(?:the\s+)?(?:bed|mattress|sheet))\b/,
+    ],
+  },
+  {
+    concept: 'bed_impossible_length',
+    patterns: [
+      /\bchanged?\s+length\b/,
+      /\b(?:bed|mattress|frame)\b.{0,34}\b(?:stretch(?:ed|es|ing)?|longer|elongated|extended|grew|too\s+long|huge|giant|impossible\s+length)\b/,
+    ],
+  },
+  {
+    concept: 'desk_endless_page',
+    patterns: [
+      /\b(?:same|identical)\s+(?:page|text|words?|content|sentence|line)\b.{0,36}\b(?:every|each|turn|flip|next|page|over\s+and\s+over|repeats?)\b/,
+      /\b(?:every|each)\s+(?:next\s+)?pages?\b.{0,38}\b(?:same|identical|unchanged|repeats?)\b/,
+      /\bturn(?:ing|ed|s)?\s+(?:the\s+)?pages?\b.{0,42}\b(?:same|never\s+changes?|repeats?|nothing\s+new|identical)\b/,
+      /\bendless\s+pages?\b|\bpages?\s+(?:keep\s+repeating|never\s+end|stay(?:s)?\s+(?:the\s+)?(?:same|identical)|never\s+change)\b/,
+    ],
+  },
+  {
+    concept: 'desk_rewriting_book',
+    patterns: [
+      /\b(?:notebook|book|page|words?|text)\b.{0,36}\b(?:rewrit(?:e|es|ing)|rearrang(?:e|es|ing)|morph(?:s|ed|ing)?|shift(?:s|ed|ing)?|chang(?:e|es|ed|ing))\b.{0,36}\b(?:while\s+i\s+(?:watch|look|read)|as\s+i\s+(?:read|look|watch)|on\s+(?:its|their)\s+own|by\s+(?:itself|themselves)|in\s+front\s+of\s+me)\b/,
+      /\brewrit(?:e|es|ing)\s+(?:itself|themselves)\b|\brewriting\s+book\b/,
+    ],
+  },
+  {
+    concept: 'desk_impossible_mug',
+    patterns: [
+      /\btilt(?:ed|s|ing)?\b.{0,38}\b(?:not\s+spill(?:ing)?|does\s+not\s+spill|never\s+spills?|sideways|liquid|coffee|stay)\b/,
+      /\b(?:coffee|liquid)\b.{0,38}\b(?:sideways|vertical|against\s+gravity|not\s+spilling|tipped|tilted|defying\s+gravity)\b/,
+      /\b(?:mug|cup)\b.{0,28}\b(?:tipped|tilted|on\s+its\s+side)\b/,
+    ],
+  },
+  {
+    concept: 'desk_duplicating_mug',
+    patterns: [
+      /\b(?:extra|multiple|more|two|three|four|several|many|duplicat(?:e|ed|es|ing)|multiply(?:ing)?|cloned)\s+(?:ceramic\s+|coffee\s+)?(?:mugs?|cups?)\b/,
+      /\b(?:mugs?|cups?)\b.{0,30}\b(?:duplicat(?:e|ed|es|ing)|multiply(?:ing)?|copied|appearing)\b/,
+    ],
+  },
+  {
+    concept: 'chair_watches_player',
+    patterns: [
+      /\b(?:turns?|turned|turning|rotat(?:e|es|ed|ing)|spins?|swivels?|pivots?|faces?|facing)\b.{0,34}\b(?:to\s+(?:face|look\s+at|watch)\s+me|toward(?:s)?\s+me|at\s+me|wherever\s+i\s+(?:go|stand|walk)|follow(?:s|ing)\s+me)\b/,
+      /\bchair\b.{0,28}\b(?:watch(?:es|ing)|staring\s+at|facing)\s+me\b/,
+    ],
+  },
+  {
+    concept: 'chair_floating',
+    patterns: [
+      /\b(?:chair|seat)\b.{0,30}\b(?:float(?:s|ed|ing)?|hover(?:s|ed|ing)?|levitat(?:e|es|ing)|in\s+mid\s*air|off\s+the\s+floor|above\s+(?:the\s+)?(?:floor|ground|shadow))\b/,
+      /\bfloating\s+chair\b/,
+    ],
+  },
+  {
+    concept: 'chair_empty_seat',
+    patterns: [
+      /\b(?:chair|seat)\b.{0,38}\b(?:disappear(?:s|ed|ing)?|vanish(?:es|ed|ing)?|fades?\s+(?:out|away)|gone)\b.{0,38}\b(?:closed?|near|approach(?:ing|ed)?|walk(?:ing)?\s+(?:up|near|close)|step\s+(?:up|close))\b/,
+      /\b(?:walking\s+near|getting\s+close|approaching|when\s+i\s+(?:get\s+close|approach|walk\s+up|step\s+near))\b.{0,45}\b(?:vanish(?:es|ed|ing)?|disappear(?:s|ed|ing)?|gone|empty)\b/,
+      /\bempty\s+seat\b|\bdisappears?\s+when\s+i\s+approach\b|\bvanish(?:es|ed)?\s+(?:when\s+(?:i\s+)?(?:get\s+)?(?:closed?|near|approach)|up\s+close)\b/,
+    ],
+  },
+  {
+    concept: 'notebook_repeating_entry',
+    patterns: [
+      /\b(?:same|identical)\s+(?:entry|entries|log|note|line)\b.{0,34}\b(?:repeat(?:s|ed|ing)?|three\s+times|multiple\s+times|several\s+times|duplicated?|over\s+and\s+over)\b/,
+      /\b(?:entry|entries|log|line)\b.{0,32}\b(?:repeated|repeating|duplicated|three\s+times|multiple\s+times|copied\s+over)\b/,
+    ],
+  },
+  {
+    concept: 'notebook_changing_date',
+    patterns: [
+      /\b(?:date|dates|timestamp|timestamps|year)\b.{0,34}\b(?:chang(?:e|es|ed|ing)|wrong|impossible|1994|2087|fake|shift(?:s|ed|ing)?|mutat(?:e|es|ing)|different)\b/,
+      /\bchanging\s+date\b|\bimpossible\s+(?:date|dates|timestamp)\b/,
+    ],
+  },
+  {
+    concept: 'notebook_predicts_action',
+    patterns: [
+      /\b(?:predict(?:s|ed|ing)?|prediction|wrote\s+before|logged\s+before|already\s+(?:logged|predicted|knew|written)|before\s+i\s+(?:did|even|touched|switched|acted|moved))\b/,
+    ],
   },
   {
     concept: 'moved_position',
@@ -891,6 +1009,19 @@ export function extractSemanticConcepts(
     concepts.has('window_split_weather'),
     concepts.has('window_inside_outside'),
     concepts.has('window_following_moon'),
+    concepts.has('bed_underneath_bump'),
+    concepts.has('bed_floating_pillow'),
+    concepts.has('bed_impossible_length'),
+    concepts.has('desk_endless_page'),
+    concepts.has('desk_rewriting_book'),
+    concepts.has('desk_impossible_mug'),
+    concepts.has('desk_duplicating_mug'),
+    concepts.has('chair_watches_player'),
+    concepts.has('chair_floating'),
+    concepts.has('chair_empty_seat'),
+    concepts.has('notebook_repeating_entry'),
+    concepts.has('notebook_changing_date'),
+    concepts.has('notebook_predicts_action'),
   ];
   const unrelatedAnomalyClaimCount = signatureBuckets.filter(Boolean).length;
 

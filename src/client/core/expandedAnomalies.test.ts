@@ -280,9 +280,181 @@ const BATCH_4_CASES: readonly ExpansionCase[] = [
   },
 ];
 
-void describe('Phase 4.2 expanded anomalies (A13–A34) NL evaluation & disambiguation', async () => {
-  await it('correctly evaluates positives, typos, disambiguation, negatives, missing evidence & absent reality for A13–A34', () => {
-    for (const c of [...BATCH_3_CASES, ...BATCH_4_CASES]) {
+const BATCH_5_CASES: readonly ExpansionCase[] = [
+  {
+    anomalyId: 'A35',
+    deductionId: 'bed:returning-pillow',
+    objectId: 'bed',
+    positives: [
+      'the pillow replaced itself back onto the bed',
+      'every time i lift the pilow it puts itself back',
+      'pillow returned to where it was on its own',
+    ],
+    negatives: [
+      'pillow floats in mid air',
+      'something is moving under the blanket',
+    ],
+  },
+  {
+    anomalyId: 'A36',
+    deductionId: 'bed:something-underneath',
+    objectId: 'bed',
+    positives: [
+      'there is something moving underneath the bed blanket',
+      'a bulge is shifting beneath the covers on the bed',
+      'the blnket is breathing like something is under it',
+    ],
+    negatives: ['pillow floats in mid air', 'bed is giant'],
+  },
+  {
+    anomalyId: 'A37',
+    deductionId: 'bed:floating-pillow',
+    objectId: 'bed',
+    positives: [
+      'the pillow is floating in mid air above the bed',
+      'the bed pilow hovers above the mattress',
+      'pillow levitates over the bed',
+    ],
+    negatives: ['pillow replaced itself', 'something under the blanket'],
+  },
+  {
+    anomalyId: 'A38',
+    deductionId: 'bed:impossible-length',
+    objectId: 'bed',
+    positives: [
+      'the bed stretched impossibly longer onto the floor',
+      'the bed is streched too long across the room',
+      'mattress grew extended to an impossible length',
+    ],
+    negatives: ['pillow is floating', 'something under the blanket'],
+  },
+  {
+    anomalyId: 'A39',
+    deductionId: 'desk:endless-page',
+    objectId: 'desk',
+    positives: [
+      'turning pages in the desk notebook repeats the same text every time',
+      'every next page in the desk book stays identical',
+      'the notebook on the desk has endless pages that never change when flipped',
+    ],
+    negatives: ['the mug is tilted sideways', 'extra mugs on the desk'],
+  },
+  {
+    anomalyId: 'A40',
+    deductionId: 'desk:rewriting-book',
+    objectId: 'desk',
+    positives: [
+      'the notebook on the desk rewrites its words while i watch',
+      'words in the desk book keep morphing by themselves as i read',
+      'the rewriting book on the desk changes text in front of me',
+    ],
+    negatives: ['mug is tilted sideways', 'turning pages shows same text'],
+  },
+  {
+    anomalyId: 'A41',
+    deductionId: 'desk:impossible-mug',
+    objectId: 'desk',
+    positives: [
+      'the mug on the desk is tilted sideways without spilling any coffee',
+      'coffee inside the tiltted cup stays sideways against gravity',
+      'ceramic mug on the desk is tipped on its side and does not spill',
+    ],
+    negatives: ['extra mugs appeared on the desk', 'notebook pages repeat'],
+  },
+  {
+    anomalyId: 'A42',
+    deductionId: 'desk:duplicating-mug',
+    objectId: 'desk',
+    positives: [
+      'extra mugs keep duplicating on the desk',
+      'multiple ceramic mugs multiplied on the desk surface',
+      'there are four mugs appearing on top of the desk',
+    ],
+    negatives: [
+      'mug is tilted without spilling',
+      'mug and notebook swapped spots',
+    ],
+  },
+  {
+    anomalyId: 'A43',
+    deductionId: 'chair:watches-player',
+    objectId: 'chair',
+    positives: [
+      'the chair rotates to face me wherever i stand',
+      'desk chair turns by itself to watch me',
+      'every time i walk around the chair it turns to look at me',
+    ],
+    negatives: [
+      'chair is floating off the floor',
+      'chair disappeared when i approached',
+    ],
+  },
+  {
+    anomalyId: 'A44',
+    deductionId: 'chair:floating',
+    objectId: 'chair',
+    positives: [
+      'the chair is floating off the floor above its shadow',
+      'desk chair hovers in mid air',
+      'chair levitates above the floor',
+    ],
+    negatives: ['chair rotates to watch me', 'chair shadow points toward lamp'],
+  },
+  {
+    anomalyId: 'A45',
+    deductionId: 'chair:disappears-close',
+    objectId: 'chair',
+    positives: [
+      'the chair disappears when i get close to it',
+      'walking near the desk chair makes it vanish until i step back',
+      'the chair disapears as soon as i approach it',
+    ],
+    negatives: ['chair floats in mid air', 'chair turns to face me'],
+  },
+  {
+    anomalyId: 'A46',
+    deductionId: 'notebook:repeating-entry',
+    objectId: 'notebook',
+    positives: [
+      'the same entry repeats three times inside my notebook',
+      'a log line is duplicated multiple times in the notebook',
+      'my investigation log has identical repeated entries',
+    ],
+    negatives: [
+      'entry changes its date to 2087',
+      'entry predicts what i will do',
+    ],
+  },
+  {
+    anomalyId: 'A47',
+    deductionId: 'notebook:changing-date',
+    objectId: 'notebook',
+    positives: [
+      'a log entry in the notebook keeps changing its timstamp to impossible dates',
+      'the date on a notebook log shifts to 1994 and 2087',
+      'notebook dates keep changing to wrong impossible dates',
+    ],
+    negatives: [
+      'same entry repeats three times',
+      'notebook predicts my action',
+    ],
+  },
+  {
+    anomalyId: 'A48',
+    deductionId: 'notebook:predicts-action',
+    objectId: 'notebook',
+    positives: [
+      'the notebook has a prediciton entry written before i acted',
+      'my investigation log already logged what i would do before i touched the lamp',
+      'a pre timestamped note predicted my next action',
+    ],
+    negatives: ['date changes to 1994', 'same line repeated three times'],
+  },
+];
+
+void describe('Phase 4.2 expanded anomalies (A13–A48) NL evaluation & disambiguation', async () => {
+  await it('correctly evaluates positives, typos, disambiguation, negatives, missing evidence & absent reality for A13–A48', () => {
+    for (const c of [...BATCH_3_CASES, ...BATCH_4_CASES, ...BATCH_5_CASES]) {
       const obs = makeEvidence(c.anomalyId, c.deductionId, true);
       const unobs = makeEvidence(c.anomalyId, c.deductionId, false);
       const absent: RealityEvidenceSnapshot = {

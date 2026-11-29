@@ -5,7 +5,7 @@
  */
 
 export const GENERATOR_VERSION = 'gen-v1.0';
-export const ANOMALY_REGISTRY_VERSION = 'reg-v1.0';
+export const ANOMALY_REGISTRY_VERSION = 'reg-v2.0';
 export const DAILY_REALITY_COUNT = 3;
 export const DAILY_REALITY_DURATION_SECONDS = 150;
 export const DAILY_FINALIZING_DURATION_SECONDS = 30;

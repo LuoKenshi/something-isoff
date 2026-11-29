@@ -166,6 +166,15 @@ const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
   rainning: 'raining',
   suny: 'sunny',
   reopenning: 'reopening',
+  blnket: 'blanket',
+  streched: 'stretched',
+  matress: 'mattress',
+  spiling: 'spilling',
+  tiltted: 'tilted',
+  rotatting: 'rotating',
+  disapears: 'disappears',
+  prediciton: 'prediction',
+  timstamp: 'timestamp',
 };
 
 const SAFE_FUZZY_LEXICON: readonly string[] = [
@@ -213,6 +222,7 @@ const SAFE_FUZZY_LEXICON: readonly string[] = [
   'facing',
   'direction',
   'towards',
+  'close',
   'closed',
   'opened',
   'turned',
@@ -225,6 +235,16 @@ const SAFE_FUZZY_LEXICON: readonly string[] = [
   'following',
   'sunshine',
   'raining',
+  'blanket',
+  'mattress',
+  'stretched',
+  'spilling',
+  'tilted',
+  'rotating',
+  'hovering',
+  'prediction',
+  'timestamp',
+  'repeating',
 ];
 
 const PROTECTED_NEGATIONS = new Set([

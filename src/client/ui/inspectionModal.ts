@@ -320,6 +320,7 @@ export class InspectionModal {
       this.activeDef.kind === 'wall_clock' ||
       this.activeDef.kind === 'mirror' ||
       this.activeDef.kind === 'desk' ||
+      this.activeDef.kind === 'bed' ||
       this.activeDef.kind === 'television'
     ) {
       this.summaryText.setText(
@@ -708,24 +709,72 @@ export class InspectionModal {
         }
         g.fillStyle(PALETTE.fabricFront, 1);
         g.fillRect(nbX, nbY, 54, 38);
-        g.fillStyle(PALETTE.pillow, 0.85);
-        g.fillRect(nbX + 4, nbY + 4, 46, 5);
+        if (
+          overrides?.deskEndlessPageActive ||
+          overrides?.deskRewritingText !== undefined
+        ) {
+          g.fillStyle(PALETTE.clockFace, 1);
+          g.fillRect(nbX + 4, nbY + 4, 46, 30);
+          g.fillStyle(
+            overrides?.deskRewritingText !== undefined
+              ? 0xb85450
+              : PALETTE.darkDetail,
+            0.85
+          );
+          g.fillRect(nbX + 8, nbY + 9, 36, 3);
+          g.fillRect(nbX + 8, nbY + 16, 28, 3);
+          g.fillRect(nbX + 8, nbY + 23, 32, 3);
+        } else {
+          g.fillStyle(PALETTE.pillow, 0.85);
+          g.fillRect(nbX + 4, nbY + 4, 46, 5);
+        }
 
         if (state.deskFocus === 'mug') {
           g.lineStyle(2, PALETTE.playerAccent, 0.9);
           g.strokeCircle(mugX, mugY, 22);
         }
-        g.fillStyle(PALETTE.pillow, 1);
-        g.fillCircle(mugX, mugY, 16);
-        g.fillStyle(PALETTE.darkDetailDeep, 0.45);
-        g.fillCircle(mugX, mugY, 10);
-        g.lineStyle(3, PALETTE.pillow, 1);
-        g.strokeCircle(mugX + 16, mugY, 5);
+        if (overrides?.deskMugTilted) {
+          g.fillStyle(PALETTE.pillow, 1);
+          g.fillRoundedRect(mugX - 18, mugY - 12, 36, 22, 4);
+          g.fillStyle(0x4b3123, 1);
+          g.fillRect(mugX - 16, mugY - 9, 12, 16);
+          g.lineStyle(3, PALETTE.pillow, 1);
+          g.strokeCircle(mugX + 20, mugY - 2, 5);
+        } else {
+          const mugCount = Math.max(
+            1,
+            Math.min(4, overrides?.deskMugCount ?? 1)
+          );
+          const offsets: readonly (readonly [number, number])[] = [
+            [0, 0],
+            [24, -10],
+            [-24, 10],
+            [22, 14],
+          ];
+          for (let i = 0; i < mugCount; i += 1) {
+            const pair = offsets[i];
+            const mx = mugX + (pair?.[0] ?? 0);
+            const my = mugY + (pair?.[1] ?? 0);
+            g.fillStyle(PALETTE.pillow, 1);
+            g.fillCircle(mx, my, 12);
+            g.fillStyle(PALETTE.darkDetailDeep, 0.45);
+            g.fillCircle(mx, my, 7);
+            g.lineStyle(2.5, PALETTE.pillow, 1);
+            g.strokeCircle(mx + 12, my, 4);
+          }
+        }
         break;
       }
       case 'bed': {
+        const isExtended = Boolean(overrides?.bedImpossibleExtended);
+        const frameW = isExtended ? 250 : 220;
+        const leftX = cx - frameW / 2;
         g.fillStyle(PALETTE.pillow, 1);
-        g.fillRoundedRect(cx - 110, cy - 42, 220, 84, 4);
+        g.fillRoundedRect(leftX, cy - 42, frameW, 84, 4);
+        if (isExtended) {
+          g.lineStyle(2, PALETTE.woodFront, 1);
+          g.strokeRoundedRect(leftX, cy - 42, frameW, 84, 4);
+        }
         if (state.pillowLifted && overrides?.pillowNote?.visible) {
           g.fillStyle(PALETTE.clockFace, 1);
           g.fillRect(cx - 94, cy - 32, 188, 64);
@@ -735,8 +784,32 @@ export class InspectionModal {
           this.pillowNoteText.setVisible(true);
         } else {
           g.fillStyle(PALETTE.fabricFront, 0.8);
-          g.fillRect(cx - 110, cy + 16, 220, 26);
+          g.fillRect(leftX, cy + 16, frameW, 26);
+          if (overrides?.bedUnderneathBumpActive) {
+            const phase = overrides.bedBumpPhase ?? 0;
+            const bx = cx + Math.sin(phase * 1.8) * 14;
+            g.fillStyle(PALETTE.fabricSide, 0.95);
+            g.fillEllipse(bx, cy + 20, 56, 34);
+          }
+          if (overrides?.bedPillowFloating && !state.pillowLifted) {
+            g.fillStyle(PALETTE.contactShadow, 0.36);
+            g.fillEllipse(cx - 56, cy - 8, 56, 18);
+            g.fillStyle(PALETTE.pillow, 1);
+            g.fillRoundedRect(cx - 84, cy - 38, 56, 22, 4);
+            g.lineStyle(1.5, PALETTE.pillowShadow, 0.9);
+            g.strokeRoundedRect(cx - 84, cy - 38, 56, 22, 4);
+          }
         }
+        break;
+      }
+      case 'chair': {
+        const lift = overrides?.chairElevationOffset ?? 0;
+        g.fillStyle(PALETTE.contactShadow, 0.35);
+        g.fillEllipse(cx, cy + 32, 54, 16);
+        g.fillStyle(PALETTE.fabricFront, 1);
+        g.fillRect(cx - 24, cy - lift, 48, 20);
+        g.fillStyle(PALETTE.darkDetail, 1);
+        g.fillRect(cx - 22, cy - 26 - lift, 44, 26);
         break;
       }
       case 'lamp': {

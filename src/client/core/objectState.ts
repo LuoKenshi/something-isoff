@@ -14,6 +14,7 @@ export type RuntimeObjectState = {
   readonly pillowLifted: boolean;
   readonly curtainsOpen: boolean;
   readonly deskFocus: DeskFocusItem;
+  readonly deskNotebookPage?: number;
   readonly variant: string;
   readonly interactionCount: number;
 };
@@ -106,6 +107,7 @@ export function createDefaultObjectState(
       pillowLifted: false,
       curtainsOpen: true,
       deskFocus: 'overview',
+      deskNotebookPage: 1,
       variant: 'default',
       interactionCount: 0,
     };
@@ -118,6 +120,7 @@ export function createDefaultObjectState(
     pillowLifted: false,
     curtainsOpen: true,
     deskFocus: 'overview',
+    deskNotebookPage: 1,
     variant: def.baseState.variant ?? 'default',
     interactionCount: 0,
   };
@@ -277,20 +280,35 @@ export function getInspectionActions(
         },
       ];
     case 'desk':
-      return [
-        {
-          id: 'inspect_notebook',
-          label: 'Inspect notebook',
-          shortLabel: 'Notebook',
-          enabled: true,
-        },
-        {
-          id: 'inspect_mug',
-          label: 'Inspect ceramic mug',
-          shortLabel: 'Mug',
-          enabled: true,
-        },
-      ];
+      return state.deskFocus === 'notebook'
+        ? [
+            {
+              id: 'turn_page',
+              label: 'Turn page',
+              shortLabel: 'Turn Page',
+              enabled: true,
+            },
+            {
+              id: 'inspect_mug',
+              label: 'Inspect ceramic mug',
+              shortLabel: 'Mug',
+              enabled: true,
+            },
+          ]
+        : [
+            {
+              id: 'inspect_notebook',
+              label: 'Inspect notebook',
+              shortLabel: 'Notebook',
+              enabled: true,
+            },
+            {
+              id: 'inspect_mug',
+              label: 'Inspect ceramic mug',
+              shortLabel: 'Mug',
+              enabled: true,
+            },
+          ];
     case 'bed':
       return [
         {
@@ -373,8 +391,15 @@ export function describeObjectState(
         ? 'Pillow is lifted aside.'
         : 'Single bed with a pillow and folded blanket.';
     case 'desk': {
+      const page = state.deskNotebookPage ?? 1;
       if (state.deskFocus === 'notebook') {
-        return 'A closed blue notebook rests on the desk.';
+        if (overrides?.deskRewritingText !== undefined) {
+          return `Desk notebook (Page ${page}): "${overrides.deskRewritingText}"`;
+        }
+        if (overrides?.deskEndlessPageActive) {
+          return `Desk notebook (Page ${page}): "Day 1 — Everything looks ordinary."`;
+        }
+        return `A blue notebook rests on the desk (Page ${page}).`;
       }
       if (state.deskFocus === 'mug') {
         return 'A ceramic mug sits on the desk.';
@@ -548,6 +573,16 @@ export function applyObjectAction(
         };
         actionLabel = 'Checked notebook';
         audioCue = 'desk-inspect';
+      } else if (actionId === 'turn_page') {
+        const nextPage = (prev.deskNotebookPage ?? 1) + 1;
+        next = {
+          ...prev,
+          deskFocus: 'notebook',
+          deskNotebookPage: nextPage,
+          interactionCount: prev.interactionCount + 1,
+        };
+        actionLabel = `Turned notebook page (${nextPage})`;
+        audioCue = 'desk-inspect';
       } else if (actionId === 'inspect_mug') {
         next = {
           ...prev,
@@ -597,7 +632,8 @@ export function applyObjectAction(
     prev.channel !== next.channel ||
     prev.pillowLifted !== next.pillowLifted ||
     prev.curtainsOpen !== next.curtainsOpen ||
-    prev.deskFocus !== next.deskFocus;
+    prev.deskFocus !== next.deskFocus ||
+    (prev.deskNotebookPage ?? 1) !== (next.deskNotebookPage ?? 1);
 
   return {
     objectId,

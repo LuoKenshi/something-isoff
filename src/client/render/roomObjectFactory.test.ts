@@ -203,6 +203,22 @@ void describe('roomObjectFactory procedural rendering', async () => {
         windowMode: 'following-moon',
         windowMoonNormX: 0.75,
       }),
+      baseOverrides({
+        bedUnderneathBumpActive: true,
+        bedBumpPhase: 1.4,
+        bedPillowFloating: true,
+        bedImpossibleExtended: true,
+        deskEndlessPageActive: true,
+        deskRewritingText: 'Stop reading this.',
+        deskMugTilted: true,
+        chairFacingDir: 's',
+        chairElevationOffset: 18,
+      }),
+      baseOverrides({
+        deskMugCount: 4,
+        chairFacingDir: 'w',
+        chairEmptyHidden: true,
+      }),
     ];
 
     const openStateRoom = new SessionObjectStateStore(BEDROOM_ROOM);

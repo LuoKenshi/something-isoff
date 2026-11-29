@@ -22,6 +22,7 @@ export type ObservationRecord = {
   readonly realityNumber?: number;
   readonly phaseLabel?: string;
   readonly locked?: boolean;
+  readonly anomalyTag?: string;
   readonly draftId?: string;
   readonly evidenceMeta?: {
     readonly sessionOrdinal: number;
@@ -41,9 +42,11 @@ export type AddObservationInput = {
   readonly kind: ObservationRecordKind;
   readonly verified?: boolean;
   readonly clockTotalSeconds?: number;
+  readonly clockFormattedOverride?: string;
   readonly realityNumber?: number;
   readonly phaseLabel?: string;
   readonly locked?: boolean;
+  readonly anomalyTag?: string;
   readonly draftId?: string;
   readonly deductionId?: string;
   readonly linkedObjectId?: string;
@@ -97,7 +100,7 @@ export class InvestigationLog {
       actionPerformed: input.actionPerformed,
       stateSummary: input.stateSummary,
       timestampSeconds: input.timestampSeconds,
-      clockFormatted: clock.formatted,
+      clockFormatted: input.clockFormattedOverride ?? clock.formatted,
       kind: input.kind,
       verified: input.verified ?? false,
       ...(input.realityNumber !== undefined
@@ -107,6 +110,9 @@ export class InvestigationLog {
         ? { phaseLabel: input.phaseLabel }
         : {}),
       ...(input.locked !== undefined ? { locked: input.locked } : {}),
+      ...(input.anomalyTag !== undefined
+        ? { anomalyTag: input.anomalyTag }
+        : {}),
       ...(input.draftId !== undefined ? { draftId: input.draftId } : {}),
       evidenceMeta,
     };
@@ -114,6 +120,28 @@ export class InvestigationLog {
     const next = [record, ...this.records];
     this.records = this.enforceCap(next);
     return record;
+  }
+
+  updateFictionalRecord(
+    anomalyTag: string,
+    nextClockFormatted: string,
+    nextText?: string
+  ): boolean {
+    let changed = false;
+    this.records = this.records.map((r) => {
+      if (r.kind !== 'fictional' || r.anomalyTag !== anomalyTag) {
+        return r;
+      }
+      changed = true;
+      return {
+        ...r,
+        clockFormatted: nextClockFormatted,
+        ...(nextText !== undefined
+          ? { actionPerformed: nextText, stateSummary: nextText }
+          : {}),
+      };
+    });
+    return changed;
   }
 
   removeRecord(recordId: string): boolean {

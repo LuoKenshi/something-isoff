@@ -928,7 +928,7 @@ export class BedroomScene extends Phaser.Scene {
       });
       this.latestOverrides = overrides;
 
-      // Apply pending A12 Time Infection reverts (origin = 'anomaly', non-recursive)
+      // Apply pending A12 Time Infection / A35 Returning Pillow reverts (origin = 'anomaly', non-recursive)
       for (const revert of this.anomalyEngine.consumePendingReverts()) {
         const prevState = this.stateStore.getState(revert.objectId);
         const nextState = {
@@ -938,6 +938,9 @@ export class BedroomScene extends Phaser.Scene {
             : {}),
           ...(revert.targetIsOpen !== undefined
             ? { isOpen: revert.targetIsOpen }
+            : {}),
+          ...(revert.targetPillowLifted !== undefined
+            ? { pillowLifted: revert.targetPillowLifted }
             : {}),
         };
         this.stateStore.setState(revert.objectId, nextState);
@@ -981,6 +984,42 @@ export class BedroomScene extends Phaser.Scene {
           realityNumber: currentRealityNum,
           phaseLabel: this.getCurrentRecordPhaseLabel(),
         });
+        this.observationLogOverlay?.updateRecords(
+          this.investigationLog.getRecords()
+        );
+      }
+      // Apply pending A46–A48 fictional notebook entries / date mutations
+      const fictionalActions =
+        this.anomalyEngine.consumePendingFictionalLogActions();
+      if (fictionalActions.length > 0) {
+        const currentRealityNum = this.getCurrentRecordRealityNumber();
+        const currentPhaseLabel = this.getCurrentRecordPhaseLabel();
+        for (const fa of fictionalActions) {
+          if (fa.mode === 'add') {
+            this.investigationLog.addRecord({
+              objectId: 'notebook',
+              objectLabel: fa.objectLabel,
+              actionPerformed: fa.text,
+              stateSummary: fa.text,
+              timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
+              clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
+              ...(fa.clockFormattedOverride !== undefined
+                ? { clockFormattedOverride: fa.clockFormattedOverride }
+                : {}),
+              kind: 'fictional',
+              verified: false,
+              anomalyTag: fa.anomalyId,
+              realityNumber: currentRealityNum,
+              phaseLabel: currentPhaseLabel,
+            });
+          } else if (fa.clockFormattedOverride !== undefined) {
+            this.investigationLog.updateFictionalRecord(
+              fa.anomalyId,
+              fa.clockFormattedOverride,
+              fa.text
+            );
+          }
+        }
         this.observationLogOverlay?.updateRecords(
           this.investigationLog.getRecords()
         );
@@ -2237,6 +2276,7 @@ export class BedroomScene extends Phaser.Scene {
     if (this.tutorialController.isActive()) {
       this.tutorialController.onNotebookOpened();
     }
+    this.anomalyEngine.notifyObjectInspected('notebook');
 
     this.inputController?.resetMovement();
     this.virtualControls?.setSuppressed(true);
