@@ -653,9 +653,9 @@ function buildDataset(): {
 void describe('Phase 4.1 NL evaluation dataset benchmark', async () => {
   const { dataset, heldOut } = buildDataset();
 
-  await it('contains >= 30 examples per anomaly across all 12 anomalies plus held-out set', () => {
-    assert.equal(ANOMALY_KNOWLEDGE_BASE.length, 12);
-    for (const entry of ANOMALY_KNOWLEDGE_BASE) {
+  await it('contains >= 30 examples per anomaly across all Phase 4.1 baseline anomalies plus held-out set', () => {
+    assert.ok(ANOMALY_KNOWLEDGE_BASE.length >= 12);
+    for (const entry of ANOMALY_KNOWLEDGE_BASE.slice(0, 12)) {
       const count = dataset.filter(
         (d) => d.anomalyId === entry.anomalyId
       ).length;

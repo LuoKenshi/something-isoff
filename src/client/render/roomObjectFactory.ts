@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser';
 import type { AnomalyVisualOverrides } from '../core/anomalyTypes.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import {
+  computeClockReading,
   createDefaultObjectState,
   type ClockReading,
   type RuntimeObjectState,
@@ -110,6 +111,8 @@ export function createRenderedRoomObject(
   let clockHourHand: Phaser.GameObjects.Rectangle | null = null;
   let clockMinuteHand: Phaser.GameObjects.Rectangle | null = null;
   let clockSecondHand: Phaser.GameObjects.Rectangle | null = null;
+  let clockAltHourHand: Phaser.GameObjects.Rectangle | null = null;
+  let clockAltMinuteHand: Phaser.GameObjects.Rectangle | null = null;
   if (definition.kind === 'wall_clock') {
     const elevation = definition.visualSize.elevation ?? 0;
     const cx = definition.groundPosition.x;
@@ -135,6 +138,16 @@ export function createRenderedRoomObject(
       .rectangle(cx, cy, 1, 11, PALETTE.playerAccent)
       .setOrigin(0.5, 0.85)
       .setDepth(baseDepth + 0.3);
+    clockAltHourHand = scene.add
+      .rectangle(cx, cy, 2, 7, 0xb85450)
+      .setOrigin(0.5, 0.85)
+      .setDepth(baseDepth + 0.25)
+      .setVisible(false);
+    clockAltMinuteHand = scene.add
+      .rectangle(cx, cy, 1.5, 10, 0xb85450)
+      .setOrigin(0.5, 0.85)
+      .setDepth(baseDepth + 0.26)
+      .setVisible(false);
     const clockCenterDot = scene.add
       .circle(cx, cy, 2, PALETTE.playerAccent)
       .setDepth(baseDepth + 0.4);
@@ -143,6 +156,8 @@ export function createRenderedRoomObject(
       clockHourHand,
       clockMinuteHand,
       clockSecondHand,
+      clockAltHourHand,
+      clockAltMinuteHand,
       clockCenterDot
     );
   }
@@ -332,12 +347,38 @@ export function createRenderedRoomObject(
       clockHourHand.setRotation(hourAngle);
       clockMinuteHand.setRotation(minAngle);
       clockSecondHand.setRotation(secAngle);
+
+      if (clockAltHourHand !== null && clockAltMinuteHand !== null) {
+        const altOffset = overrides?.clockSecondaryOffsetSeconds;
+        if (altOffset !== undefined) {
+          const altClock = computeClockReading(
+            clock.totalSeconds + altOffset,
+            0
+          );
+          const altMinAngle =
+            ((altClock.minutes + altClock.seconds / 60) / 60) * Math.PI * 2;
+          const altHourAngle =
+            (((altClock.hours12 % 12) + altClock.minutes / 60) / 12) *
+            Math.PI *
+            2;
+          clockAltHourHand.setRotation(altHourAngle).setVisible(true);
+          clockAltMinuteHand.setRotation(altMinAngle).setVisible(true);
+        } else {
+          clockAltHourHand.setVisible(false);
+          clockAltMinuteHand.setVisible(false);
+        }
+      }
     }
 
-    if (tvScanBar !== null && currentState.isOn) {
-      const progress = (elapsedSeconds * 0.55) % 1;
-      tvScanBar.setY(tvScreenTopY + 2 + progress * (tvScreenHeight - 4));
-      tvScanBar.setAlpha(visual.alpha * 0.16);
+    const tvVisible =
+      currentState.isOn || Boolean(overrides?.tvStillBroadcastingActive);
+    if (tvScanBar !== null) {
+      tvScanBar.setVisible(tvVisible);
+      if (tvVisible) {
+        const progress = (elapsedSeconds * 0.55) % 1;
+        tvScanBar.setY(tvScreenTopY + 2 + progress * (tvScreenHeight - 4));
+        tvScanBar.setAlpha(visual.alpha * 0.16);
+      }
     }
   };
 
@@ -416,6 +457,14 @@ function computeRelevantOverrideSignature(
       return `bed:${String(overrides.pillowNote?.visible ?? false)}:${overrides.pillowNote?.cycleIndex ?? -1}`;
     case 'desk':
       return `desk:${overrides.deskArrangement}`;
+    case 'television': {
+      const snap = overrides.tvFrozenSnapshot;
+      const snapKey =
+        snap !== undefined
+          ? `${Math.round(snap.playerX)},${Math.round(snap.playerY)},${String(snap.lampOn)},${String(snap.wardrobeOpen)}`
+          : 'none';
+      return `tv:${overrides.tvFeedOverride ?? 'none'}:${overrides.tvMissingFurnitureId ?? 'none'}:${String(Boolean(overrides.tvStillBroadcastingActive))}:${snapKey}`;
+    }
     default:
       return '';
   }
@@ -512,7 +561,7 @@ export function drawRoomObjectGraphics(
       drawChair(g, w, h);
       break;
     case 'television':
-      drawTelevision(g, w, h, state.isOn, state.channel);
+      drawTelevision(g, w, h, state.isOn, state.channel, overrides);
       break;
   }
 }
@@ -1237,7 +1286,8 @@ function drawTelevision(
   w: number,
   h: number,
   isOn: boolean,
-  channel: TelevisionChannel
+  channel: TelevisionChannel,
+  overrides?: AnomalyVisualOverrides
 ): void {
   const standLegH = 10;
   const standFrontW = w - 12;
@@ -1306,7 +1356,8 @@ function drawTelevision(
   const screenW = w - 50;
   const screenH = 28;
 
-  if (!isOn) {
+  const showPicture = isOn || Boolean(overrides?.tvStillBroadcastingActive);
+  if (!showPicture) {
     g.fillStyle(PALETTE.tvScreen, 1);
     g.fillRect(screenX, screenY, screenW, screenH);
     g.fillStyle(PALETTE.tvScreenReflection, 0.65);
@@ -1317,7 +1368,15 @@ function drawTelevision(
     g.closePath();
     g.fillPath();
   } else {
-    drawTvChannelContent(g, screenX, screenY, screenW, screenH, channel);
+    drawTvChannelContent(
+      g,
+      screenX,
+      screenY,
+      screenW,
+      screenH,
+      channel,
+      overrides
+    );
   }
 
   g.fillStyle(isOn ? 0x6fcf97 : PALETTE.playerAccent, 0.95);
@@ -1334,8 +1393,82 @@ export function drawTvChannelContent(
   y: number,
   w: number,
   h: number,
-  channel: TelevisionChannel
+  channel: TelevisionChannel,
+  overrides?: AnomalyVisualOverrides
 ): void {
+  if (
+    overrides?.tvFeedOverride === 'frozen-room' ||
+    overrides?.tvFeedOverride === 'missing-furniture'
+  ) {
+    const isFrozen = overrides.tvFeedOverride === 'frozen-room';
+    const missing = overrides.tvMissingFurnitureId;
+    const snap = overrides.tvFrozenSnapshot;
+
+    const wallH = Math.round(h * 0.42);
+    g.fillStyle(PALETTE.wallMain, 1);
+    g.fillRect(x, y, w, wallH);
+    g.fillStyle(PALETTE.floorBase, 1);
+    g.fillRect(x, y + wallH, w, h - wallH);
+    // Window & Door on back wall
+    g.fillStyle(PALETTE.windowGlassBright, 0.9);
+    g.fillRect(x + w * 0.36, y + h * 0.08, w * 0.16, h * 0.22);
+    g.fillStyle(PALETTE.woodFront, 1);
+    g.fillRect(x + w * 0.08, y + h * 0.14, w * 0.11, h * 0.34);
+
+    // Desk (+ chair) unless missing-furniture omitted 'desk'
+    if (missing !== 'desk') {
+      g.fillStyle(PALETTE.woodTop, 1);
+      g.fillRect(x + w * 0.34, y + h * 0.42, w * 0.18, h * 0.14);
+      g.fillStyle(PALETTE.fabricFront, 1);
+      g.fillRect(x + w * 0.4, y + h * 0.56, w * 0.06, h * 0.1);
+    }
+
+    // Wardrobe (west) unless missing-furniture omitted 'wardrobe'
+    if (missing !== 'wardrobe') {
+      g.fillStyle(PALETTE.woodDark, 1);
+      g.fillRect(x + w * 0.07, y + h * 0.52, w * 0.13, h * 0.26);
+      if (snap?.wardrobeOpen) {
+        g.fillStyle(PALETTE.woodDark, 0.7);
+        g.fillRect(x + w * 0.05, y + h * 0.54, w * 0.03, h * 0.22);
+      }
+    }
+
+    // Bed (east) unless missing-furniture omitted 'bed'
+    if (missing !== 'bed') {
+      g.fillStyle(PALETTE.fabricFront, 1);
+      g.fillRect(x + w * 0.76, y + h * 0.48, w * 0.18, h * 0.32);
+      g.fillStyle(PALETTE.pillow, 1);
+      g.fillRect(x + w * 0.78, y + h * 0.49, w * 0.14, h * 0.09);
+    }
+
+    // Lamp glow if snap is on (or default on for room feed)
+    if (snap === undefined || snap.lampOn) {
+      g.fillStyle(PALETTE.lampGlow, 0.55);
+      g.fillCircle(x + w * 0.68, y + h * 0.4, Math.max(3, h * 0.1));
+    }
+
+    if (isFrozen && snap !== undefined) {
+      // Draw character marker frozen at earlier coordinates
+      const normX = Math.max(0.16, Math.min(0.84, (snap.playerX - 100) / 760));
+      const normY = Math.max(
+        0.45,
+        Math.min(0.88, 0.42 + ((snap.playerY - 180) / 460) * 0.48)
+      );
+      const px = x + w * normX;
+      const py = y + h * normY;
+      g.fillStyle(PALETTE.playerCoat, 1);
+      g.fillRect(
+        px - Math.max(2, w * 0.03),
+        py - Math.max(4, h * 0.14),
+        Math.max(4, w * 0.06),
+        Math.max(4, h * 0.14)
+      );
+      g.fillStyle(PALETTE.playerAccent, 1);
+      g.fillCircle(px, py - Math.max(5, h * 0.17), Math.max(1.8, w * 0.025));
+    }
+    return;
+  }
+
   if (channel === 'weather') {
     g.fillStyle(0x7aa4b8, 1);
     g.fillRect(x, y, w, h);

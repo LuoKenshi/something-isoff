@@ -249,4 +249,148 @@ void describe('AnomalyEngine', async () => {
     assert.equal(engine.consumePendingReverts().length, 0);
     assert.equal(engine.getInstance('A12')?.lifecycle, 'configured');
   });
+
+  await it('executes Phase 4.2 mirror, TV, and clock anomalies (A13–A22) cleanly and resets without leakage', () => {
+    const engine = new AnomalyEngine(BEDROOM_ROOM);
+
+    // A13: Delayed reflection replays earlier movement after seeded delay
+    engine.loadScenario(createSingleAnomalyScenario('A13'));
+    for (let i = 0; i < 15; i += 1) {
+      engine.update(
+        baseTick({
+          dt: 0.1,
+          playerGround: { x: 525, y: 205 },
+          playerFacing: 'e',
+          playerIsMoving: true,
+        })
+      );
+    }
+    let a13Ov = engine.update(
+      baseTick({
+        dt: 0.1,
+        playerGround: { x: 620, y: 205 },
+        playerFacing: 'n',
+        playerIsMoving: false,
+      })
+    );
+    assert.ok(a13Ov.reflectionOverride !== undefined);
+    assert.equal(a13Ov.reflectionOverride?.isMoving, true);
+    assert.equal(engine.getInstance('A13')?.symptomVisible, true);
+
+    // A14: Empty mirror hides reflection in observation zone
+    engine.loadScenario(createSingleAnomalyScenario('A14'));
+    for (let i = 0; i < 8; i += 1) {
+      a13Ov = engine.update(
+        baseTick({ dt: 0.1, playerGround: { x: 576, y: 210 } })
+      );
+    }
+    assert.equal(a13Ov.reflectionOverride?.visible, false);
+    assert.equal(engine.getInstance('A14')?.symptomVisible, true);
+
+    // A15: Wrong appearance overrides silhouette/variant
+    engine.loadScenario(createSingleAnomalyScenario('A15'));
+    for (let i = 0; i < 7; i += 1) {
+      a13Ov = engine.update(
+        baseTick({ dt: 0.1, playerGround: { x: 576, y: 210 } })
+      );
+    }
+    assert.ok(a13Ov.reflectionOverride?.appearanceVariant !== undefined);
+    assert.equal(engine.getInstance('A15')?.symptomVisible, true);
+
+    // A16: Someone behind you
+    engine.loadScenario(createSingleAnomalyScenario('A16'));
+    for (let i = 0; i < 9; i += 1) {
+      a13Ov = engine.update(
+        baseTick({ dt: 0.1, playerGround: { x: 576, y: 210 } })
+      );
+    }
+    assert.equal(a13Ov.reflectionOverride?.extraFigureVisible, true);
+    assert.equal(engine.getInstance('A16')?.symptomVisible, true);
+
+    // A17: Frozen room captures initial snapshot & holds it while player moves
+    engine.loadScenario(createSingleAnomalyScenario('A17'));
+    engine.update(baseTick({ dt: 0.1, playerGround: { x: 458, y: 416 } }));
+    const a17Ov = engine.update(
+      baseTick({
+        dt: 0.1,
+        playerGround: { x: 640, y: 540 },
+        tvIsOn: true,
+      })
+    );
+    assert.equal(a17Ov.tvFeedOverride, 'frozen-room');
+    assert.equal(a17Ov.tvFrozenSnapshot?.playerX, 458);
+    assert.equal(engine.getInstance('A17')?.symptomVisible, true);
+
+    // A18: Missing furniture
+    engine.loadScenario({
+      id: 'test-a18',
+      label: 'A18',
+      seed: 'a18',
+      environmentId: 'bedroom-01',
+      anomalies: [
+        { anomalyId: 'A18', seededParams: { missingFurnitureId: 'wardrobe' } },
+      ],
+    });
+    const a18Ov = engine.update(baseTick({ dt: 0.1, tvIsOn: true }));
+    assert.equal(a18Ov.tvFeedOverride, 'missing-furniture');
+    assert.equal(a18Ov.tvMissingFurnitureId, 'wardrobe');
+    assert.equal(engine.getInstance('A18')?.symptomVisible, true);
+
+    // A19: Still broadcasting after switching TV off
+    engine.loadScenario(createSingleAnomalyScenario('A19'));
+    engine.update(baseTick({ dt: 0.1, tvIsOn: true }));
+    engine.notifyObjectAction(
+      'television',
+      'power_toggle',
+      false,
+      false,
+      'player'
+    );
+    const a19Ov = engine.update(baseTick({ dt: 0.1, tvIsOn: false }));
+    assert.equal(a19Ov.tvStillBroadcastingActive, true);
+    assert.equal(engine.getInstance('A19')?.symptomVisible, true);
+
+    // A20: Lost minutes jumps forward beyond normal elapsed seconds
+    engine.loadScenario(createSingleAnomalyScenario('A20'));
+    for (let i = 0; i < 110; i += 1) {
+      engine.update(baseTick({ dt: 0.1 }));
+    }
+    assert.ok(
+      engine.getEffectiveClockSeconds() >= DEFAULT_CLOCK_START_SECONDS + 540
+    );
+    assert.equal(engine.getInstance('A20')?.symptomVisible, true);
+
+    // A21: Two times sets secondary offset
+    engine.loadScenario(createSingleAnomalyScenario('A21'));
+    for (let i = 0; i < 30; i += 1) {
+      engine.update(baseTick({ dt: 0.1 }));
+    }
+    const a21Ov = engine.update(baseTick({ dt: 0.1 }));
+    assert.ok(a21Ov.clockSecondaryOffsetSeconds !== undefined);
+    assert.equal(engine.getInstance('A21')?.symptomVisible, true);
+
+    // A22: Watched time freezes while watched, resumes when looking away
+    engine.loadScenario(createSingleAnomalyScenario('A22'));
+    const beforeWatch = engine.getEffectiveClockSeconds();
+    for (let i = 0; i < 15; i += 1) {
+      engine.update(
+        baseTick({
+          dt: 0.1,
+          playerGround: { x: 498, y: 210 },
+          playerFacing: 'n',
+        })
+      );
+    }
+    assert.equal(engine.getEffectiveClockSeconds(), beforeWatch);
+    assert.equal(engine.getInstance('A22')?.symptomVisible, true);
+    engine.update(baseTick({ dt: 0.1, playerFacing: 's' }));
+    assert.ok(engine.getEffectiveClockSeconds() > beforeWatch);
+
+    // Clean reset clears all A13-A22 overrides
+    engine.loadScenario(createSingleAnomalyScenario('A07'));
+    const resetOv = engine.update(baseTick({ dt: 0.1 }));
+    assert.equal(resetOv.tvFeedOverride, undefined);
+    assert.equal(resetOv.clockSecondaryOffsetSeconds, undefined);
+    assert.equal(resetOv.reflectionOverride, undefined);
+  });
 });

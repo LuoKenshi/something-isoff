@@ -123,12 +123,27 @@ export type ScenarioManifest = {
   >;
 };
 
+export type TvOverrideFeedMode =
+  'frozen-room' | 'missing-furniture' | 'still-broadcasting';
+
+export type TvFrozenRoomSnapshot = {
+  readonly playerX: number;
+  readonly playerY: number;
+  readonly lampOn: boolean;
+  readonly wardrobeOpen: boolean;
+};
+
 export type AnomalyVisualOverrides = {
   readonly reflectionOverride?: ReflectionOverride;
   readonly clockDirection: 1 | -1;
   readonly clockSpeed: number;
+  readonly clockSecondaryOffsetSeconds?: number;
   readonly tvHiddenChannelUnlocked: boolean;
   readonly tvChannelZeroActive: boolean;
+  readonly tvFeedOverride?: TvOverrideFeedMode;
+  readonly tvFrozenSnapshot?: TvFrozenRoomSnapshot;
+  readonly tvMissingFurnitureId?: 'bed' | 'wardrobe' | 'desk';
+  readonly tvStillBroadcastingActive?: boolean;
   readonly lampWrongShadowActive: boolean;
   readonly lampShadowSourceId: string | null;
   readonly wardrobeNestedDepth: number;

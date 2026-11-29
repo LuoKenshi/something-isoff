@@ -31,6 +31,8 @@ export class MirrorReflectionRenderer {
   private readonly rightArm: Phaser.GameObjects.Image;
   private readonly torso: Phaser.GameObjects.Image;
   private readonly head: Phaser.GameObjects.Image;
+  private readonly extraFigureGraphics: Phaser.GameObjects.Graphics;
+  private readonly appearanceGraphics: Phaser.GameObjects.Graphics;
 
   private currentCardinal: CardinalFacing = 's';
   private walkPhase = 0;
@@ -82,13 +84,18 @@ export class MirrorReflectionRenderer {
       part.setTint(PALETTE.mirrorHighlight);
     }
 
+    this.extraFigureGraphics = scene.add.graphics();
+    this.appearanceGraphics = scene.add.graphics();
+
     this.worldObject.add([
+      this.extraFigureGraphics,
       this.leftLeg,
       this.rightLeg,
       this.leftArm,
       this.torso,
       this.rightArm,
       this.head,
+      this.appearanceGraphics,
     ]);
     this.worldObject.setVisible(false);
 
@@ -133,6 +140,50 @@ export class MirrorReflectionRenderer {
     this.worldObject.setPosition(state.worldX, state.worldY);
     this.worldObject.setScale(state.scale);
     this.worldObject.setAlpha(state.alpha);
+
+    const coatTint =
+      state.appearanceVariant === 'crimson-coat'
+        ? 0xb54848
+        : state.appearanceVariant === 'tall-crest'
+          ? 0x436a6e
+          : PALETTE.mirrorHighlight;
+    this.torso.setTint(coatTint);
+    this.leftArm.setTint(coatTint);
+    this.rightArm.setTint(coatTint);
+
+    this.appearanceGraphics.clear();
+    if (state.appearanceVariant === 'hat') {
+      this.appearanceGraphics.fillStyle(0x1f242c, 0.96);
+      this.appearanceGraphics.fillRect(-13, -55, 26, 4);
+      this.appearanceGraphics.fillRoundedRect(-8, -66, 16, 12, 3);
+    } else if (state.appearanceVariant === 'crimson-coat') {
+      this.appearanceGraphics.fillStyle(0xc85a5a, 0.94);
+      this.appearanceGraphics.fillRoundedRect(-12, -41, 24, 24, 3);
+      this.appearanceGraphics.fillStyle(0xe8d5b7, 0.9);
+      this.appearanceGraphics.fillRect(-7, -42, 14, 5);
+    } else if (state.appearanceVariant === 'tall-crest') {
+      this.appearanceGraphics.fillStyle(0x28363c, 0.96);
+      this.appearanceGraphics.beginPath();
+      this.appearanceGraphics.moveTo(-10, -52);
+      this.appearanceGraphics.lineTo(0, -70);
+      this.appearanceGraphics.lineTo(10, -52);
+      this.appearanceGraphics.closePath();
+      this.appearanceGraphics.fillPath();
+      this.appearanceGraphics.fillRoundedRect(-11, -40, 22, 23, 2);
+    }
+
+    this.extraFigureGraphics.clear();
+    if (state.extraFigureVisible) {
+      const dx =
+        ((state.extraFigureX ?? state.worldX - 9) - state.worldX) /
+        Math.max(0.2, state.scale);
+      this.extraFigureGraphics.fillStyle(0x10141c, 0.9);
+      this.extraFigureGraphics.fillRoundedRect(dx - 8, -42, 16, 26, 3);
+      this.extraFigureGraphics.fillCircle(dx, -49, 6);
+      this.extraFigureGraphics.fillStyle(0xd8d4cb, 0.72);
+      this.extraFigureGraphics.fillCircle(dx - 2, -50, 1.3);
+      this.extraFigureGraphics.fillCircle(dx + 2, -50, 1.3);
+    }
 
     if (state.armWaveAngle !== undefined) {
       this.rightArm.setRotation(state.armWaveAngle);

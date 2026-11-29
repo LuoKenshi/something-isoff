@@ -8,6 +8,8 @@ export type MirrorReflectionConfig = {
   readonly observationZone: Rect;
 };
 
+export type MirrorAppearanceVariant = 'hat' | 'crimson-coat' | 'tall-crest';
+
 export type MirrorReflectionState = {
   readonly visible: boolean;
   readonly worldX: number;
@@ -17,6 +19,9 @@ export type MirrorReflectionState = {
   readonly scale: number;
   readonly alpha: number;
   readonly armWaveAngle?: number;
+  readonly appearanceVariant?: MirrorAppearanceVariant;
+  readonly extraFigureVisible?: boolean;
+  readonly extraFigureX?: number;
 };
 
 /**

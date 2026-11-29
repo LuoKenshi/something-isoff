@@ -457,6 +457,314 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
       'Nothing seems wrong with the lamp.',
     ],
   },
+  {
+    anomalyId: 'A13',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['mirror'],
+    canonicalBehavior:
+      'The reflection repeats player movement several seconds after it occurs.',
+    playerExplanation:
+      'Your reflection was replaying your movements after a delay.',
+    observableEvidenceSummary:
+      'Player stood in mirror zone while delayed replay diverged noticeably.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'mirror:delayed-reflection',
+        matchType: 'full',
+        anyOfGroups: [
+          ['mirror_subject', 'reflection_subject'],
+          ['delayed_reflection'],
+        ],
+      },
+    ],
+    supportingConcepts: ['player_still'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['reflection_missing'],
+    positiveExamples: [
+      'It copies me after a while.',
+      'My reflection moves a few seconds late.',
+      'The reflection lags behind my movement.',
+    ],
+    negativeExamples: [
+      'The mirror is empty.',
+      'The reflection stopped moving forever.',
+    ],
+  },
+  {
+    anomalyId: 'A14',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['mirror'],
+    canonicalBehavior:
+      'The mirror reflects the bedroom without displaying the character.',
+    playerExplanation: 'The mirror reflected the room without showing you.',
+    observableEvidenceSummary:
+      'Player observed the mirror while no reflection rendered.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'mirror:missing-reflection',
+        matchType: 'full',
+        anyOfGroups: [
+          ['mirror_subject', 'reflection_subject'],
+          ['reflection_missing'],
+        ],
+      },
+    ],
+    supportingConcepts: ['mirror_subject'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['delayed_reflection'],
+    positiveExamples: [
+      'I have no reflection in the mirror.',
+      'The mirror is empty and does not show me.',
+      'My reflection disappeared completely.',
+    ],
+    negativeExamples: [
+      'My reflection waved at me.',
+      'Someone else is behind me.',
+    ],
+  },
+  {
+    anomalyId: 'A15',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['mirror'],
+    canonicalBehavior:
+      'The reflection shows an altered silhouette or outfit differing from the player.',
+    playerExplanation:
+      'Your reflection showed an altered appearance and silhouette.',
+    observableEvidenceSummary:
+      'Player observed altered reflection silhouette in mirror zone or inspection.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'mirror:wrong-appearance',
+        matchType: 'full',
+        anyOfGroups: [
+          ['mirror_subject', 'reflection_subject'],
+          ['wrong_appearance'],
+        ],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['reflection_missing'],
+    positiveExamples: [
+      'My reflection is wearing a hat and different coat.',
+      'The reflection has a different outfit and head shape.',
+      'My mirror image looks like it changed clothes.',
+    ],
+    negativeExamples: [
+      'There is no reflection.',
+      'The reflection waves alone.',
+    ],
+  },
+  {
+    anomalyId: 'A16',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['mirror'],
+    canonicalBehavior:
+      'A dark second figure stands behind the character inside the mirror reflection.',
+    playerExplanation:
+      'Another figure was standing behind you inside the mirror.',
+    observableEvidenceSummary:
+      'Player stood near mirror or inspected while extra figure was visible.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'mirror:figure-behind',
+        matchType: 'full',
+        anyOfGroups: [
+          ['mirror_subject', 'reflection_subject'],
+          ['figure_behind'],
+        ],
+      },
+    ],
+    supportingConcepts: ['second_figure'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['reflection_missing', 'wrong_appearance'],
+    positiveExamples: [
+      'Someone is standing behind me in the mirror.',
+      'There is another figure behind me in the reflection.',
+      'A dark person appears behind me when I look in the mirror.',
+    ],
+    negativeExamples: [
+      'The mirror is completely empty.',
+      'The mirror fell off.',
+    ],
+  },
+  {
+    anomalyId: 'A17',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['television'],
+    canonicalBehavior:
+      'The television displays a frozen picture of an earlier room and character state.',
+    playerExplanation:
+      'The television was stuck showing a frozen snapshot of the room from earlier.',
+    observableEvidenceSummary:
+      'Player turned TV on and saw frozen feed while room state/position differed.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'television:frozen-room',
+        matchType: 'full',
+        anyOfGroups: [['tv_subject'], ['tv_frozen_room']],
+      },
+    ],
+    supportingConcepts: ['shows_bedroom'],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['tv_still_on_when_off'],
+    positiveExamples: [
+      'The TV shows a frozen picture of an earlier moment in the room.',
+      'Television screen stays stuck on where I stood earlier and does not update.',
+      'The room broadcast on the TV is frozen.',
+    ],
+    negativeExamples: ['The TV shows weather.', 'The screen is black.'],
+  },
+  {
+    anomalyId: 'A18',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['television'],
+    canonicalBehavior:
+      'The television displays the room with one recognisable piece of furniture missing.',
+    playerExplanation:
+      'The room shown on the television was missing furniture still present in the room.',
+    observableEvidenceSummary:
+      'Player powered TV on to view alternate room missing seeded furniture.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'television:missing-furniture',
+        matchType: 'full',
+        anyOfGroups: [['tv_subject'], ['tv_missing_furniture']],
+      },
+    ],
+    supportingConcepts: [
+      'shows_bedroom',
+      'pillow_subject',
+      'wardrobe_subject',
+      'desk_items_subject',
+    ],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: [],
+    positiveExamples: [
+      "The bed isn't on the screen.",
+      'The wardrobe is missing in the TV broadcast.',
+      'The desk is not shown on the television.',
+    ],
+    negativeExamples: [
+      'The TV shows normal test bars.',
+      'Two figures are on TV.',
+    ],
+  },
+  {
+    anomalyId: 'A19',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['television'],
+    canonicalBehavior:
+      'The television keeps displaying a broadcast picture even after being switched off.',
+    playerExplanation:
+      'The television continued displaying a broadcast picture after you switched it off.',
+    observableEvidenceSummary:
+      'Player turned TV on then switched it off while image persisted.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'television:still-broadcasting',
+        matchType: 'full',
+        anyOfGroups: [['tv_subject'], ['tv_still_on_when_off']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: [],
+    positiveExamples: [
+      'The TV is turned off but it is still showing a picture.',
+      'After I switched the television off, it stayed broadcasting.',
+      'Television keeps playing while powered off.',
+    ],
+    negativeExamples: [
+      'TV screen goes dark normally.',
+      'The TV shows a bed missing.',
+    ],
+  },
+  {
+    anomalyId: 'A20',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['clock'],
+    canonicalBehavior:
+      'The wall clock periodically skips ahead by several minutes at once.',
+    playerExplanation:
+      'The wall clock suddenly jumped ahead several minutes at intervals.',
+    observableEvidenceSummary:
+      'Clock jumped forward at least once during observation.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'clock:skips-minutes',
+        matchType: 'full',
+        anyOfGroups: [['clock_subject'], ['clock_skips_minutes']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: ['time_backward'],
+    wrongBehaviorConcepts: [],
+    positiveExamples: [
+      'The clock skips ahead several minutes at a time.',
+      'Clock hands suddenly jump forward minutes.',
+      'Time on the clock keeps jumping ahead.',
+    ],
+    negativeExamples: ['Clock runs backwards.', 'Clock hands stay frozen.'],
+  },
+  {
+    anomalyId: 'A21',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['clock'],
+    canonicalBehavior:
+      'The wall clock displays two incompatible sets of hands simultaneously.',
+    playerExplanation:
+      'The wall clock showed two conflicting sets of hands at the same time.',
+    observableEvidenceSummary:
+      'Two sets of hands rendered visibly during elapsed observation or inspection.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'clock:two-times',
+        matchType: 'full',
+        anyOfGroups: [['clock_subject'], ['clock_two_times']],
+      },
+    ],
+    supportingConcepts: [],
+    disconfirmingConcepts: [],
+    wrongBehaviorConcepts: ['time_backward'],
+    positiveExamples: [
+      'The clock has two sets of hands showing different times.',
+      'There are four hands on the clock dial.',
+      'Clock displays an extra set of hands with a different time.',
+    ],
+    negativeExamples: ['Clock runs backwards.', 'Clock skips ahead minutes.'],
+  },
+  {
+    anomalyId: 'A22',
+    knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
+    primaryObjectIds: ['clock'],
+    canonicalBehavior:
+      'The wall clock stops ticking while directly observed and resumes when the player looks away.',
+    playerExplanation:
+      'The wall clock froze whenever you looked directly at it and resumed when you looked away.',
+    observableEvidenceSummary:
+      'Player observed clock freeze while facing/inspecting it.',
+    matchRules: [
+      {
+        canonicalDeductionId: 'clock:watched-freeze',
+        matchType: 'full',
+        anyOfGroups: [
+          ['clock_subject'],
+          ['time_frozen', 'clock_watched_freeze'],
+          ['watched_condition', 'unobserved'],
+        ],
+      },
+    ],
+    supportingConcepts: ['watched_condition', 'unobserved'],
+    disconfirmingConcepts: ['time_backward'],
+    wrongBehaviorConcepts: [],
+    positiveExamples: [
+      'The clock stops ticking whenever I look at it and moves when I look away.',
+      'Clock hands freeze while watched.',
+      'Time freezes only when I am watching the clock.',
+    ],
+    negativeExamples: ['Clock runs backwards.', 'Clock has four hands.'],
+  },
 ];
 
 export const KNOWLEDGE_BY_ANOMALY_ID: ReadonlyMap<

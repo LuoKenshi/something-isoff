@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import type { AnomalyVisualOverrides } from '../core/anomalyTypes.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import {
+  computeClockReading,
   describeObjectState,
   getInspectionActions,
   type ClockReading,
@@ -318,7 +319,8 @@ export class InspectionModal {
     if (
       this.activeDef.kind === 'wall_clock' ||
       this.activeDef.kind === 'mirror' ||
-      this.activeDef.kind === 'desk'
+      this.activeDef.kind === 'desk' ||
+      this.activeDef.kind === 'television'
     ) {
       this.summaryText.setText(
         describeObjectState(
@@ -417,8 +419,18 @@ export class InspectionModal {
       case 'television': {
         g.fillStyle(PALETTE.darkDetail, 1);
         g.fillRoundedRect(cx - 118, cy - 56, 236, 112, 5);
-        if (state.isOn) {
-          drawTvChannelContent(g, cx - 108, cy - 48, 216, 96, state.channel);
+        const showPicture =
+          state.isOn || Boolean(overrides?.tvStillBroadcastingActive);
+        if (showPicture) {
+          drawTvChannelContent(
+            g,
+            cx - 108,
+            cy - 48,
+            216,
+            96,
+            state.channel,
+            overrides
+          );
         } else {
           g.fillStyle(PALETTE.tvScreen, 1);
           g.fillRect(cx - 108, cy - 48, 216, 96);
@@ -475,6 +487,29 @@ export class InspectionModal {
         g.moveTo(cx, cy);
         g.lineTo(cx + Math.cos(secA) * 32, cy + Math.sin(secA) * 32);
         g.strokePath();
+
+        if (overrides?.clockSecondaryOffsetSeconds !== undefined) {
+          const alt = computeClockReading(
+            clock.totalSeconds + overrides.clockSecondaryOffsetSeconds,
+            0
+          );
+          const altHourA =
+            (((alt.hours12 % 12) + alt.minutes / 60) / 12) * Math.PI * 2 -
+            Math.PI / 2;
+          const altMinA =
+            ((alt.minutes + alt.seconds / 60) / 60) * Math.PI * 2 - Math.PI / 2;
+          g.lineStyle(3, 0xb85450, 0.95);
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + Math.cos(altHourA) * 19, cy + Math.sin(altHourA) * 19);
+          g.strokePath();
+
+          g.lineStyle(2, 0xb85450, 0.95);
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + Math.cos(altMinA) * 28, cy + Math.sin(altMinA) * 28);
+          g.strokePath();
+        }
 
         g.fillStyle(PALETTE.playerAccent, 1);
         g.fillCircle(cx, cy, 3);
@@ -534,7 +569,24 @@ export class InspectionModal {
           );
           const rx = cx + offsetX;
           const ry = cy + 32;
-          g.fillStyle(PALETTE.playerCoat, 0.82);
+
+          if (reflection.extraFigureVisible) {
+            const ex = cx + (offsetX > 0 ? -15 : 15);
+            g.fillStyle(0x10141c, 0.9);
+            g.fillRoundedRect(ex - 9, ry - 44, 18, 28, 3);
+            g.fillCircle(ex, ry - 52, 7);
+            g.fillStyle(0xd8d4cb, 0.78);
+            g.fillCircle(ex - 2, ry - 53, 1.5);
+            g.fillCircle(ex + 2, ry - 53, 1.5);
+          }
+
+          const torsoColor =
+            reflection.appearanceVariant === 'crimson-coat'
+              ? 0xb54848
+              : reflection.appearanceVariant === 'tall-crest'
+                ? 0x3b6369
+                : PALETTE.playerCoat;
+          g.fillStyle(torsoColor, 0.88);
           g.fillRoundedRect(rx - 12, ry - 42, 24, 28, 3);
           g.fillStyle(PALETTE.playerAccent, 0.85);
           g.fillRect(rx - 8, ry - 44, 16, 6);
@@ -550,6 +602,20 @@ export class InspectionModal {
             g.fillRoundedRect(rx - 10, ry - 67, 20, 22, 5);
           } else {
             g.fillRoundedRect(rx - 10, ry - 67, 20, 9, 4);
+          }
+
+          if (reflection.appearanceVariant === 'hat') {
+            g.fillStyle(0x1f242c, 0.96);
+            g.fillRect(rx - 15, ry - 67, 30, 4);
+            g.fillRoundedRect(rx - 9, ry - 77, 18, 12, 3);
+          } else if (reflection.appearanceVariant === 'tall-crest') {
+            g.fillStyle(0x28363c, 0.96);
+            g.beginPath();
+            g.moveTo(rx - 10, ry - 64);
+            g.lineTo(rx, ry - 80);
+            g.lineTo(rx + 10, ry - 64);
+            g.closePath();
+            g.fillPath();
           }
         }
         g.fillStyle(PALETTE.mirrorHighlight, 0.28);

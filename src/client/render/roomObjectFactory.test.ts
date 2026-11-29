@@ -168,6 +168,19 @@ void describe('roomObjectFactory procedural rendering', async () => {
         deskArrangement: 2,
         tvHiddenChannelUnlocked: true,
         tvChannelZeroActive: true,
+        tvFeedOverride: 'frozen-room',
+        tvFrozenSnapshot: {
+          playerX: 458,
+          playerY: 416,
+          lampOn: true,
+          wardrobeOpen: false,
+        },
+        clockSecondaryOffsetSeconds: 15900,
+      }),
+      baseOverrides({
+        tvFeedOverride: 'missing-furniture',
+        tvMissingFurnitureId: 'bed',
+        tvStillBroadcastingActive: true,
       }),
     ];
 

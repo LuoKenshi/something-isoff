@@ -16,8 +16,8 @@ import {
 } from './scenarios.ts';
 
 void describe('scenarios & registry', async () => {
-  await it('registers all 12 Phase 3 anomalies cleanly', () => {
-    assert.equal(ANOMALY_LIBRARY.length, 12);
+  await it('registers all anomalies cleanly in the default registry', () => {
+    assert.ok(ANOMALY_LIBRARY.length >= 12);
     for (const def of ANOMALY_LIBRARY) {
       assert.equal(DEFAULT_ANOMALY_REGISTRY.has(def.id), true);
     }
