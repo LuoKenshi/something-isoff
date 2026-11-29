@@ -4,7 +4,7 @@
 
 **Something isoff** is a daily psychological mystery and environmental anomaly investigation game built for **Reddit Devvit Web**. Explore seemingly ordinary 2.5D rooms, interact with everyday objects, uncover reactive and subtle anomalies, record deductions across shifting realities, and piece together how reality is misbehaving.
 
-**Current Status:** **Phase 4.1.1 (`feat/phase-4-1-intelligent-deductions`)** — Improved hybrid natural-language reporting with selected-object pronoun/implicit subject resolution, relational matching & compound symptom aggregation, 40s orientation -> 150s investigation -> 30s frozen deduction finalisation, clearer Channel Zero dual-figure rendering, simplified 0–1000 provisional scoring (`score-v2`, `-20` penalty), and bounded scrollable reality-by-reality Investigation Review (`docs/NL_DEDUCTION_ARCHITECTURE.md`). Authoritative daily seeds, Redis persistence, and ranked scoring follow in Phase 5.
+**Current Status:** **Phase 4.2 (`feat/phase-4-2-expanded-reality`)** — Expanded **48-anomaly library** (`A01`–`A48`, [docs/ANOMALY_CATALOGUE.md](docs/ANOMALY_CATALOGUE.md)), compatibility-checked seeded scenario randomisation (`Play`, `Random Practice`, and `DailyChallengeIdentity` contracts ready for Phase 5), unlimited `"Look around"` preparation before `Begin`, `3 × (150s + 30s)` realities, spoiler-free inspection descriptions, expanded natural-language evaluation (`kb-v1.0`, `nl-eval-v2`) with opt-in server `/api/evaluate-deduction` AI fallback (disabled by default; zero automatic API charges), and `score-v2` provisional results (`docs/NL_DEDUCTION_ARCHITECTURE.md`). Authoritative daily server seeds, Redis persistence, and leaderboards follow in Phase 5.
 
 ---
 
@@ -86,7 +86,7 @@ npm ci
 ```bash
 npm run test:types   # TypeScript composite build check (tsc --build)
 npm run lint         # ESLint across src/**/*.{ts,tsx}
-npm run test:unit    # 53 unit tests across 14 pure TS & rendering suites
+npm run test:unit    # 77 unit tests across 20 suites (including 1,000-seed & 48-anomaly NL suites)
 npm run build        # Vite client + server production bundle
 npm run prettier     # Format all files with Prettier
 ```
@@ -126,7 +126,8 @@ All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automaticall
 - [x] **Phase 2:** Contextual interaction system, live mirror reflection, inspection modals, sound cues & observation notebook
 - [x] **Phase 3:** Modular `AnomalyEngine` (`A01`–`A12`), seeded scenarios, structured deduction validation & paginated log
 - [x] **Phase 4 (`v0.4.0`):** Session state machine, start menu, guided tutorial, orientation period, 3-reality progression, draft/stable submissions, transitions & results breakdown
-- [x] **Phase 4.1 / 4.1.1:** Natural-language anomaly deduction pipeline, contextual pronoun resolution, compound symptom aggregation, 40s/150s/30s finalisation lock, clearer Channel Zero visuals, simplified `score-v2` results & scrollable review UI
+- [x] **Phase 4.1 / 4.1.1:** Natural-language anomaly deduction pipeline, contextual pronoun resolution, compound symptom aggregation, 150s/30s finalisation lock, clearer Channel Zero visuals, simplified `score-v2` results & scrollable review UI
+- [x] **Phase 4.2:** Expanded 48-anomaly registry (`A01`–`A48`), deterministic + fresh seeded randomisation (`ScenarioGenerator`), unlimited `"Look around"` prep, spoiler-free inspection text, specific NL rejection feedback & disabled-by-default server `/api/evaluate-deduction` boundary
 - [ ] **Phase 5:** Authoritative Daily Challenges (UTC seeded manifests), Redis persistence, server deduction verification & ranked scoring
 - [ ] **Phase 6:** Community discoveries, Echo system, daily Reddit post automation & final polish
 

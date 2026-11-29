@@ -373,7 +373,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'tv_frozen_room',
     patterns: [
       /\bfrozen\s+(?:room|image|picture|frame|feed|camera|snapshot|screen)\b/,
-      /\b(?:picture|image|feed|screen|broadcast)\s+(?:is\s+)?(?:frozen|stuck|paused|still)\b/,
+      /\b(?:picture|image|feed|screen|broadcast|room)\b.{0,22}\b(?:is\s+)?(?:frozen|stuck|paused|still)\b/,
       /\bdoes\s+not\s+update\b|\bnot\s+updating\b|\bnever\s+updates\b/,
       /\b(?:old|earlier|past|previous)\s+(?:moment|snapshot|picture|image|position|state|frame)\b/,
       /\bstopped\s+(?:updating|changing)\b/,
@@ -483,6 +483,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     patterns: [
       /\b(?:still\s+)?(?:on|lit|glowing|shining|bright|illuminated)\b.{0,28}\b(?:switched\s+off|turned\s+off|powered\s+off|unplugged|off|no\s+power|without\s+power)\b/,
       /\b(?:switched\s+off|turned\s+off|powered\s+off|when\s+off|while\s+off|no\s+power|without\s+power)\b.{0,28}\b(?:still\s+)?(?:on|lit|glowing|shining|bright|stays?\s+on|stays?\s+lit|illuminated)\b/,
+      /\bturning\s+(?:the\s+)?(?:lamp\s+)?off\b.{0,30}\b(?:not\s+stop|still|keeps?|shining|glowing|lit)\b/,
       /\brefuses?\s+to\s+turn\s+off\b|\bwon.?t\s+turn\s+off\b|\bstays?\s+lit\b|\blight\s+without\s+power\b/,
     ],
   },
@@ -514,7 +515,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'wardrobe_changing_contents',
     patterns: [
       /\b(?:contents?|items?|clothes?|inside)\b.{0,45}\b(?:chang(?:e|es|ed|ing)|swaps?|swapped|swapping|different|replaced)\b.{0,45}\b(?:every\s+time|each\s+time|reopen(?:ed|ing)?|open(?:ed|ing)?|again)\b/,
-      /\b(?:every|each)\s+time\s+i\s+(?:open|reopen|close)\b.{0,45}\b(?:different|new|changed?|swaps?|swapped|other)\b/,
+      /\b(?:every|each)\s+time\s+i\s+(?:open|reopen|close)\b.{0,60}\b(?:different|new|changed?|swaps?|swapped|other)\b/,
       /\breopen(?:ed|ing)?\b.{0,40}\b(?:different|changed?|new|other|swaps?|swapped|swapping)\b/,
     ],
   },
@@ -579,8 +580,8 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'door_loops_room',
     patterns: [
       /\bloops?\b/,
-      /\bno\s+hallway\b/,
-      /\binstead\s+of\s+(?:a\s+|the\s+)?hallway\b/,
+      /\bno\s+hallway\b.{0,24}\b(?:room|bedroom)\b/,
+      /\b(?:bedroom|room)\b.{0,28}\binstead\s+of\s+(?:a\s+|the\s+)?hallway\b|\binstead\s+of\s+(?:a\s+|the\s+)?hallway\b.{0,28}\b(?:opens?\s+(?:to|onto|back)|bedroom|room)\b/,
       /\b(?:leads?|goes?|opens?)\s+back\s+(?:here|in)\b/,
       /\bleads?\s+(?:back\s+)?(?:to|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
       /\bopens?\s+(?:to|onto|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
@@ -701,8 +702,8 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'desk_duplicating_mug',
     patterns: [
-      /\b(?:extra|multiple|more|two|three|four|several|many|duplicat(?:e|ed|es|ing)|multiply(?:ing)?|cloned)\s+(?:ceramic\s+|coffee\s+)?(?:mugs?|cups?)\b/,
-      /\b(?:mugs?|cups?)\b.{0,30}\b(?:duplicat(?:e|ed|es|ing)|multiply(?:ing)?|copied|appearing)\b/,
+      /\b(?:extra|multiple|more|two|three|four|several|many|duplicat(?:e|ed|es|ing)|multipl(?:y|ies|ied|ying)|cloned)\s+(?:ceramic\s+|coffee\s+)?(?:mugs?|cups?)\b/,
+      /\b(?:mugs?|cups?)\b.{0,30}\b(?:duplicat(?:e|ed|es|ing)|multipl(?:y|ies|ied|ying)|copied|appearing)\b/,
     ],
   },
   {
