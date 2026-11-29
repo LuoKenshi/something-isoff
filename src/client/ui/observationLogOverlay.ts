@@ -108,7 +108,7 @@ export class ObservationLogOverlay {
       .setInteractive();
 
     this.headerText = scene.add
-      .text(-156, -174, 'INVESTIGATION LOG', {
+      .text(-156, -174, 'NOTEBOOK', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
@@ -179,7 +179,7 @@ export class ObservationLogOverlay {
     const filterDefs: readonly { id: ObservationLogFilter; label: string }[] = [
       { id: 'all', label: 'All' },
       { id: 'notes', label: 'Notes' },
-      { id: 'deductions', label: 'Deductions' },
+      { id: 'deductions', label: 'Reports' },
       { id: 'interactions', label: 'Actions' },
     ];
     filterDefs.forEach((f, idx) => {
@@ -435,7 +435,7 @@ export class ObservationLogOverlay {
           : 'Scope: All Realities'
       );
     } else if (activeScope === 0) {
-      this.realityFilterText.setText('Scope: Orientation / Pre-Shift');
+      this.realityFilterText.setText('Scope: Look around');
     } else {
       this.realityFilterText.setText(`Scope: Reality 0${activeScope}`);
     }

@@ -280,12 +280,13 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bsomeone\s+else\b/,
       /\bsomebody\s+else\b/,
       /\bdark\s+(?:figure|person|entity|silhouette)\b/,
+      /\b(?:a|an|another|unexplained|unknown|strange)\s+silhouette\b/,
       /\bshadow\s+(?:person|figure|entity|man)\b/,
       /\bintruder\b/,
       /\bstranger\b/,
       /\bversion\s+of\s+me\b|\bduplicate\s+(?:player|person|character)\b/,
-      /\btwo\s+(?:people|figures|persons|entities|characters)\b/,
-      /\bextra\s+(?:person|figure|entity|human|character)\b/,
+      /\btwo\s+(?:people|figures|persons|entities|characters|of\s+us)\b/,
+      /\bextra\s+(?:person|figure|entity|human|character|one)\b/,
       /\bsomeone\s+(?:standing|watching|near)\b/,
     ],
   },
@@ -326,17 +327,17 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'nested_interior',
     patterns: [
       /\bnested\b/,
-      /\binside\s+(?:the\s+|open\s+)?wardrobe\s+(?:is|was|there\s+is)?\s*(?:another|a\s+smaller|tiny|mini|more)?\s*wardrobe\b/,
-      /\banother\s+(?:smaller\s+|tiny\s+|mini\s+)?wardrobe\b/,
-      /\b(?:smaller|tiny|mini|miniature)\s+(?:duplicate\s+)?wardrobe\b/,
+      /\binside\s+(?:the\s+|open\s+)?wardrobe\s+(?:is|was|are|there\s+(?:is|are))?\s*(?:another|a\s+smaller|tiny|mini|miniature|small|more)?\s*(?:wardrobes?|copies|versions?|duplicates?)\b/,
+      /\banother\s+(?:smaller\s+|small\s+|tiny\s+|mini\s+|miniature\s+)?wardrobe\b/,
+      /\b(?:smaller|small|tiny|mini|miniature|little)\s+(?:duplicate\s+|duplicates?\s+|copies\s+|versions?\s+)?(?:of\s+(?:the\s+)?wardrobe|of\s+itself|wardrobes?)\b/,
+      /\b(?:smaller|small|tiny|mini|miniature|little)\s+(?:duplicates?|copies|versions?)\b(?:\s+(?:of\s+)?(?:itself|(?:the\s+)?wardrobe|inside(?:\s+(?:it|the\s+wardrobe))?))?/,
+      /\b(?:duplicates?|copies|versions?)\s+(?:of\s+(?:itself|(?:the\s+)?wardrobe)\s+)?(?:inside|within|nested)\b/,
       /\bwardrobe\s+(?:inside|within)\s+(?:itself|another|a\s+wardrobe|the\s+wardrobe)\b/,
-      /\b(?:copies|versions?)\s+(?:of\s+itself\s+)?(?:inside|nested)\b/,
-      /\bminiature\s+(?:copies|versions?|wardrobes?)\b/,
-      /\brepeated?\s+(?:wardrobes?|interiors?|doors?|copies)\b/,
+      /\brepeated?\s+(?:wardrobes?|interiors?|doors?|copies|duplicates?|versions?)\b/,
       /\brecursive\b/,
       /\binfinite\b/,
       /\brussian\s+doll\b|\bmatryoshka\b/,
-      /\bsmaller\s+version\b/,
+      /\bwardrobe\s+contains?\s+(?:a\s+|an\s+|more\s+)?(?:smaller|small|tiny|mini|miniature|another)\b/,
     ],
     negatable: true,
   },
@@ -412,6 +413,16 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\brewrit(?:e|es|ing)\b/,
       /\btext\s+(?:under\s+(?:the\s+)?pillow\s+)?keeps?\s+shifting\b/,
       /\bnot\s+the\s+same\s+(?:message|note|words|text)\b/,
+    ],
+    negatable: true,
+  },
+  {
+    concept: 'pillow_returned',
+    patterns: [
+      /\bpillow\b.{0,18}\breplac(?:e|es|ed|ing)\s+itself\b/,
+      /\breplac(?:e|es|ed|ing)\s+itself\b/,
+      /\bpillow\b.{0,22}\b(?:put|placed|returned|moved|went)\s+(?:itself\s+)?back\b/,
+      /\b(?:put|placed|returned|moved|went)\s+itself\s+back\b/,
     ],
     negatable: true,
   },
@@ -577,7 +588,9 @@ export function extractSemanticConcepts(
   );
 
   const clauses = contextual.text
-    .split(/[.!?;]+/)
+    .split(
+      /[.!?;]+|\b(?:but|yet|however|although)\b|\band\s+(?=(?:also\s+)?(?:it|the|my|did|does|is|are|was|were|not|never|stopped)\b)/
+    )
     .map((c) => c.trim())
     .filter((c) => c.length > 0);
 
@@ -650,7 +663,7 @@ export function extractSemanticConcepts(
     concepts.has('door_loops_room'),
     concepts.has('upside_down'),
     concepts.has('note_changes'),
-    concepts.has('duplicate_or_disappear'),
+    concepts.has('duplicate_or_disappear') && !concepts.has('nested_interior'),
   ];
   const unrelatedAnomalyClaimCount = signatureBuckets.filter(Boolean).length;
 

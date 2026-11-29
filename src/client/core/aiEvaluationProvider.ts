@@ -192,3 +192,61 @@ export class MockAiEvaluationProvider implements AiEvaluationProvider {
     return this.resolver(request);
   }
 }
+
+/**
+ * Optional Devvit server-side adapter calling POST /api/evaluate-deduction.
+ * Disabled by default (`enabled = false`); falls back cleanly to deterministic
+ * evaluation when no server AI secret is configured or when offline.
+ */
+export class ServerAiEvaluationProvider implements AiEvaluationProvider {
+  public readonly providerId = 'server-api-ai';
+  private readonly endpoint: string;
+  private readonly enabled: boolean;
+
+  public constructor(options?: {
+    readonly endpoint?: string;
+    readonly enabled?: boolean;
+  }) {
+    this.endpoint = options?.endpoint ?? '/api/evaluate-deduction';
+    this.enabled = options?.enabled ?? false;
+  }
+
+  public isAvailable(): boolean {
+    return this.enabled && typeof fetch === 'function';
+  }
+
+  public async evaluateAmbiguousReport(
+    request: AiEvaluationRequest
+  ): Promise<AiEvaluationResponse> {
+    const response = await fetch(this.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `AI evaluation endpoint returned HTTP ${response.status}.`
+      );
+    }
+
+    const json: unknown = await response.json();
+    if (!isPlainRecord(json)) {
+      throw new Error('AI evaluation endpoint returned invalid payload.');
+    }
+
+    if (json['configured'] === false) {
+      throw new Error('Server AI provider is not configured.');
+    }
+
+    const resultPayload = json['result'] ?? json;
+    const allowedIds = new Set(
+      request.relevantAnomalies.map((item) => item.anomalyId)
+    );
+    const validated = validateAiEvaluationResponse(resultPayload, allowedIds);
+    if (validated === null) {
+      throw new Error('Server AI provider returned malformed schema.');
+    }
+    return validated;
+  }
+}

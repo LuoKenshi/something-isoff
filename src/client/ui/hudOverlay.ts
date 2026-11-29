@@ -24,6 +24,7 @@ export type HudStatusView = {
 
 function formatTimer(seconds: number | null, state: SessionState): string {
   if (state === 'tutorial') return 'TUTORIAL';
+  if (state === 'orientation') return '';
   if (seconds === null) return 'UNTIMED';
   const clamped = Math.max(0, Math.ceil(seconds));
   const m = Math.floor(clamped / 60);
@@ -52,9 +53,15 @@ export class HudOverlay {
 
   private readonly hintBg: Phaser.GameObjects.Rectangle;
   private readonly hintText: Phaser.GameObjects.Text;
+  private readonly prepContainer: Phaser.GameObjects.Container;
+  private readonly prepBg: Phaser.GameObjects.Rectangle;
+  private readonly prepText: Phaser.GameObjects.Text;
+  private readonly prepBeginBg: Phaser.GameObjects.Rectangle;
+  private readonly prepBeginText: Phaser.GameObjects.Text;
 
   private canReportFlag = false;
   private canSubmitFlag = false;
+  private prepVisibleFlag = false;
 
   constructor(scene: Phaser.Scene, callbacks: HudActionCallbacks) {
     const depth = computeRenderDepth('hud', 0, 14);
@@ -157,6 +164,52 @@ export class HudOverlay {
       .setOrigin(0.5, 1)
       .setDepth(depth + 1);
 
+    // Compact bottom-center prompt during unlimited "Look around" preparation
+    this.prepContainer = scene.add.container(0, 0).setDepth(depth + 2);
+    this.prepBg = scene.add
+      .rectangle(0, 0, 348, 38, PALETTE.hudPanel, 0.92)
+      .setOrigin(0.5, 1)
+      .setStrokeStyle(1, PALETTE.hudBorder, 0.75)
+      .setInteractive();
+    this.prepText = scene.add
+      .text(
+        -162,
+        -19,
+        "Get familiar with the room. Press Begin when you're ready.",
+        {
+          fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+          fontSize: '10.5px',
+          color: PALETTE.hudText,
+          wordWrap: { width: 244 },
+        }
+      )
+      .setOrigin(0, 0.5);
+    this.prepBeginBg = scene.add
+      .rectangle(130, -19, 68, 26, 0x333b47, 0.96)
+      .setOrigin(0.5, 0.5)
+      .setStrokeStyle(1, PALETTE.playerAccent, 0.9)
+      .setInteractive({ useHandCursor: true });
+    this.prepBeginText = scene.add
+      .text(130, -19, 'Begin', {
+        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+        fontSize: '11.5px',
+        fontStyle: 'bold',
+        color: '#e6cfa0',
+      })
+      .setOrigin(0.5, 0.5);
+    this.prepBeginBg.on('pointerdown', () => {
+      if (this.prepVisibleFlag && this.canSubmitFlag) {
+        callbacks.onSubmitAction();
+      }
+    });
+    this.prepContainer.add([
+      this.prepBg,
+      this.prepText,
+      this.prepBeginBg,
+      this.prepBeginText,
+    ]);
+    this.prepContainer.setVisible(false);
+
     this.objects.push(
       this.headerBg,
       this.titleText,
@@ -169,7 +222,8 @@ export class HudOverlay {
       this.menuBg,
       this.menuText,
       this.hintBg,
-      this.hintText
+      this.hintText,
+      this.prepContainer
     );
 
     this.layout(scene.scale.width, scene.scale.height, false, 'overview');
@@ -189,9 +243,9 @@ export class HudOverlay {
 
     let draftSuffix = '';
     if (status.state === 'finalizing_deductions') {
-      draftSuffix = ' · EXPLORATION LOCKED';
+      draftSuffix = ' · TIME UP';
     } else if (status.declaredStable) {
-      draftSuffix = ' · STABLE';
+      draftSuffix = ' · NOTHING WRONG';
     }
 
     this.phaseText.setText(`${status.phaseLabel}${draftSuffix}`);
@@ -201,19 +255,24 @@ export class HudOverlay {
     if (
       status.remainingSeconds !== null &&
       status.remainingSeconds <= 10 &&
-      status.state !== 'ready'
+      status.state !== 'ready' &&
+      status.state !== 'orientation'
     ) {
       this.timerText.setColor('#e8998d');
     } else if (
       status.remainingSeconds !== null &&
       status.remainingSeconds <= 20 &&
-      status.state !== 'ready'
+      status.state !== 'ready' &&
+      status.state !== 'orientation'
     ) {
       this.timerText.setColor('#e6cfa0');
     } else {
       this.timerText.setColor(PALETTE.hudText);
     }
 
+    const hideReportInPrep = status.state === 'orientation';
+    this.reportBg.setVisible(status.state !== 'ready' && !hideReportInPrep);
+    this.reportText.setVisible(status.state !== 'ready' && !hideReportInPrep);
     this.reportBg.setAlpha(status.canReport ? 1 : 0.35);
     this.reportText.setAlpha(status.canReport ? 1 : 0.35);
 
@@ -223,6 +282,10 @@ export class HudOverlay {
 
     const showBar = status.state !== 'ready';
     this.setGameplayVisible(showBar);
+    this.prepVisibleFlag = status.state === 'orientation';
+    this.prepContainer.setVisible(this.prepVisibleFlag);
+    this.reportBg.setVisible(showBar && !hideReportInPrep);
+    this.reportText.setVisible(showBar && !hideReportInPrep);
     // Keep bottom shortcut bar suppressed during standard gameplay to reduce clutter
     const showHint = status.state === 'tutorial';
     this.hintBg.setVisible(showHint);
@@ -266,6 +329,16 @@ export class HudOverlay {
 
     this.hintBg.setVisible(false);
     this.hintText.setVisible(false);
+
+    const prepScale = Math.min(1, (viewportWidth - 20) / 348);
+    const prepBottomY =
+      virtualControlsVisible && compact && !compactLandscape
+        ? viewportHeight - 130
+        : viewportHeight - 12;
+    this.prepContainer
+      .setPosition(viewportWidth / 2, prepBottomY)
+      .setScale(prepScale)
+      .setVisible(this.prepVisibleFlag);
 
     const leftMargin = compact ? 10 : 14;
     const topMargin = compact ? 10 : 12;

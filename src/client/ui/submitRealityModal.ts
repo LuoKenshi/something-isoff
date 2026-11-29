@@ -88,7 +88,7 @@ export class SubmitRealityModal {
       .setInteractive();
 
     this.titleText = scene.add
-      .text(-156, -172, 'FINALISE DEDUCTIONS', {
+      .text(-156, -172, 'FINISH YOUR REPORTS', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
@@ -126,7 +126,7 @@ export class SubmitRealityModal {
       .text(
         0,
         -64,
-        'No deductions recorded yet.\nRecord an observation or declare the room stable below.',
+        'No reports saved yet.\nAdd a report or choose "Nothing seems out of place." below.',
         {
           fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
           fontSize: '11.5px',
@@ -219,7 +219,7 @@ export class SubmitRealityModal {
       .setStrokeStyle(1, PALETTE.hudBorder, 0.65)
       .setInteractive({ useHandCursor: true });
     this.addBtnText = scene.add
-      .text(0, 44, '+ Record Anomaly Deduction', {
+      .text(0, 44, '+ Add report', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '11.5px',
         color: PALETTE.hudText,
@@ -453,8 +453,8 @@ export class SubmitRealityModal {
     this.addBtnText.setAlpha(canAdd ? 1 : 0.45);
     this.addBtnText.setText(
       this.currentDrafts.length >= this.currentMaxDrafts
-        ? `Draft limit reached (${this.currentMaxDrafts}/${this.currentMaxDrafts})`
-        : `+ Record Deduction (${this.currentDrafts.length}/${this.currentMaxDrafts})`
+        ? `Report limit reached (${this.currentMaxDrafts}/${this.currentMaxDrafts})`
+        : `+ Add report (${this.currentDrafts.length}/${this.currentMaxDrafts})`
     );
 
     if (this.currentDeclaredStable) {
@@ -463,18 +463,18 @@ export class SubmitRealityModal {
       this.stableText.setText('☑  Nothing seems out of place.');
       this.stableText.setColor('#8fd694');
       this.noteText.setText(
-        'Submitted as a stable reality with zero anomalies.'
+        'Submitted as a normal reality with nothing wrong.'
       );
       this.noteText.setColor('#8fd694');
     } else if (this.pendingClearConfirm) {
       this.stableBg.setFillStyle(0x3a2f26, 0.96);
       this.stableBg.setStrokeStyle(1.5, PALETTE.playerAccent, 0.95);
       this.stableText.setText(
-        'Tap again to confirm: Clear drafts & mark stable'
+        'Tap again to confirm: Clear reports & mark normal'
       );
       this.stableText.setColor('#e6cfa0');
       this.noteText.setText(
-        'Stability claims and anomaly deductions cannot be combined.'
+        'You cannot combine reports with "Nothing seems out of place."'
       );
       this.noteText.setColor('#e6cfa0');
     } else {
@@ -484,10 +484,10 @@ export class SubmitRealityModal {
       this.stableText.setColor(PALETTE.hudText);
       this.noteText.setText(
         this.finalizingLocked
-          ? 'Exploration ended. Finalise your deductions before the countdown expires.'
+          ? 'Time is up. Finish your reports before the countdown runs out.'
           : this.currentDrafts.length > 0
-            ? 'Locking this reality saves your observations for evaluation.'
-            : 'Submitting with nothing selected leaves this reality unassessed.'
+            ? 'Finishing saves your reports for this reality.'
+            : 'Submitting with nothing selected leaves this reality skipped.'
       );
       this.noteText.setColor(
         this.finalizingLocked ? '#e6cfa0' : PALETTE.hudMuted

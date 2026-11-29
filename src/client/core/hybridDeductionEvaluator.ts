@@ -53,9 +53,82 @@ const ALL_KB_ANOMALY_IDS = new Set<string>(
   ANOMALY_KNOWLEDGE_BASE.map((entry) => entry.anomalyId)
 );
 
+const OBJECT_DISPLAY_NOUN: Readonly<Record<string, string>> = {
+  mirror: 'mirror',
+  clock: 'clock',
+  television: 'television',
+  lamp: 'lamp',
+  wardrobe: 'wardrobe',
+  door: 'door',
+  window: 'window',
+  bed: 'bed',
+  desk: 'desk',
+  chair: 'chair',
+  notebook: 'notebook',
+  room: 'room',
+};
+
+function resolveDisplayObjectNoun(
+  reportedObjectId: string,
+  matchedConcepts: readonly string[]
+): string {
+  if (reportedObjectId === 'bed' && matchedConcepts.includes('note_subject')) {
+    return 'bed';
+  }
+  return OBJECT_DISPLAY_NOUN[reportedObjectId] ?? 'room';
+}
+
+function buildTooVagueExplanation(
+  reportedObjectId: string,
+  matchedConcepts: readonly string[]
+): string {
+  const noun = resolveDisplayObjectNoun(reportedObjectId, matchedConcepts);
+  return `Tell us what was unusual about the ${noun}.`;
+}
+
+function buildDidNotOccurExplanation(
+  reportedObjectId: string,
+  matchedConcepts: readonly string[]
+): string {
+  if (matchedConcepts.includes('pillow_returned')) {
+    return 'The pillow did not replace itself in this reality.';
+  }
+  if (
+    reportedObjectId === 'chair' &&
+    matchedConcepts.includes('moved_position')
+  ) {
+    return 'The chair did not move on its own in this reality.';
+  }
+  if (
+    reportedObjectId === 'clock' &&
+    matchedConcepts.includes('time_backward')
+  ) {
+    return 'The clock did not run backwards in this reality.';
+  }
+  if (
+    reportedObjectId === 'mirror' &&
+    (matchedConcepts.includes('independent_action') ||
+      matchedConcepts.includes('not_copying'))
+  ) {
+    return 'Your reflection did not move independently in this reality.';
+  }
+  if (
+    reportedObjectId === 'wardrobe' &&
+    matchedConcepts.includes('wardrobe_void')
+  ) {
+    return 'The wardrobe did not open into an empty space in this reality.';
+  }
+  const noun = resolveDisplayObjectNoun(reportedObjectId, matchedConcepts);
+  if (noun !== 'room') {
+    return `That did not happen with the ${noun} in this reality.`;
+  }
+  return 'That did not happen in this reality.';
+}
+
 function buildIncorrectInterpretationExplanation(
   evidence: RealityEvidenceSnapshot,
-  reportedObjectId: string
+  reportedObjectId: string,
+  matchedConcepts: readonly string[]
 ): string {
   const actualOnSelected = evidence.activeAnomalies.find((item) => {
     const kb = KNOWLEDGE_BY_ANOMALY_ID.get(item.anomalyId);
@@ -67,12 +140,18 @@ function buildIncorrectInterpretationExplanation(
   });
 
   if (actualOnSelected !== undefined) {
+    if (
+      actualOnSelected.anomalyId === 'A05' &&
+      matchedConcepts.includes('wardrobe_void')
+    ) {
+      return 'The wardrobe contained smaller copies of itself, not an empty space.';
+    }
     const kb = KNOWLEDGE_BY_ANOMALY_ID.get(actualOnSelected.anomalyId);
     if (kb !== undefined) {
-      return `Actually occurred instead: ${kb.playerExplanation}`;
+      return `Instead: ${kb.playerExplanation}`;
     }
   }
-  return 'The behaviour you described did not occur in this reality.';
+  return buildDidNotOccurExplanation(reportedObjectId, matchedConcepts);
 }
 
 function mapLanguageResultToEvidenceOutcome(
@@ -87,8 +166,10 @@ function mapLanguageResultToEvidenceOutcome(
       matchedAnomalyId: null,
       canonicalDeductionId: null,
       rejectionCategory: 'too_vague',
-      groundedExplanation:
-        'Your description did not identify a specific unusual behaviour.',
+      groundedExplanation: buildTooVagueExplanation(
+        reportedObjectId,
+        languageResult.matchedConcepts
+      ),
     };
   }
 
@@ -99,8 +180,7 @@ function mapLanguageResultToEvidenceOutcome(
       matchedAnomalyId: null,
       canonicalDeductionId: null,
       rejectionCategory: 'contradicted',
-      groundedExplanation:
-        "Your report contained conflicting descriptions of the object's behaviour.",
+      groundedExplanation: 'Your report contains conflicting descriptions.',
     };
   }
 
@@ -118,7 +198,8 @@ function mapLanguageResultToEvidenceOutcome(
         rejectionCategory: 'incorrect_interpretation',
         groundedExplanation: buildIncorrectInterpretationExplanation(
           evidence,
-          reportedObjectId
+          reportedObjectId,
+          languageResult.matchedConcepts
         ),
       };
     }
@@ -133,8 +214,11 @@ function mapLanguageResultToEvidenceOutcome(
       canonicalDeductionId: null,
       rejectionCategory: isUnrecognizable ? 'unrecognizable' : 'not_in_reality',
       groundedExplanation: isUnrecognizable
-        ? 'Your report did not contain a recognisable observation.'
-        : 'The behaviour you described did not occur in this reality.',
+        ? "This report doesn't describe anything you observed."
+        : buildDidNotOccurExplanation(
+            reportedObjectId,
+            languageResult.matchedConcepts
+          ),
     };
   }
 
@@ -145,8 +229,10 @@ function mapLanguageResultToEvidenceOutcome(
       matchedAnomalyId: null,
       canonicalDeductionId: null,
       rejectionCategory: 'not_in_reality',
-      groundedExplanation:
-        'The behaviour you described did not occur in this reality.',
+      groundedExplanation: buildDidNotOccurExplanation(
+        reportedObjectId,
+        languageResult.matchedConcepts
+      ),
     };
   }
 
@@ -174,8 +260,10 @@ function mapLanguageResultToEvidenceOutcome(
       matchedAnomalyId: null,
       canonicalDeductionId: null,
       rejectionCategory: 'not_in_reality',
-      groundedExplanation:
-        'The behaviour you described did not occur in this reality.',
+      groundedExplanation: buildDidNotOccurExplanation(
+        reportedObjectId,
+        languageResult.matchedConcepts
+      ),
     };
   }
 
@@ -193,8 +281,10 @@ function mapLanguageResultToEvidenceOutcome(
       matchedAnomalyId: null,
       canonicalDeductionId: null,
       rejectionCategory: 'not_in_reality',
-      groundedExplanation:
-        'The selected object did not exhibit the anomaly described.',
+      groundedExplanation: buildDidNotOccurExplanation(
+        reportedObjectId,
+        languageResult.matchedConcepts
+      ),
     };
   }
 
@@ -218,7 +308,7 @@ function mapLanguageResultToEvidenceOutcome(
       canonicalDeductionId: candidateId,
       rejectionCategory: 'insufficient_evidence',
       groundedExplanation:
-        'The game did not record the reported behaviour becoming observable during your investigation.',
+        'The game did not record this behaviour during your investigation.',
     };
   }
 

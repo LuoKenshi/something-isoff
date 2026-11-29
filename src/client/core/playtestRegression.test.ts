@@ -19,6 +19,11 @@ import {
   evaluateHybridReportSync,
   type RealityEvidenceSnapshot,
 } from './hybridDeductionEvaluator.ts';
+import {
+  computeClockReading,
+  DEFAULT_CLOCK_START_SECONDS,
+  describeObjectState,
+} from './objectState.ts';
 import { SCENARIO_NORMAL } from './scenarios.ts';
 import { evaluateReportSemantics } from './semanticEvaluator.ts';
 
@@ -1032,5 +1037,192 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
     assert.equal(missedOnlySummary.provisionalMetrics.missedAnomalies, 1);
     assert.equal(missedOnlySummary.provisionalMetrics.rawPoints, 100);
     assert.equal(missedOnlySummary.provisionalMetrics.accuracyPercent, 100);
+  });
+
+  await it('removes spoiler inspection text, fixes Infinite Storage wardrope/wadrope typos, distinguishes pillow claims & refines rejection explanations', () => {
+    const clock = computeClockReading(DEFAULT_CLOCK_START_SECONDS, 0);
+    const chZeroDesc = describeObjectState(
+      'television',
+      {
+        isOn: true,
+        isOpen: false,
+        channel: 'channel-zero',
+        pillowLifted: false,
+        curtainsOpen: true,
+        deskFocus: 'overview',
+        variant: 'default',
+        interactionCount: 3,
+      },
+      clock
+    );
+    assert.equal(chZeroDesc, 'Channel 0 — A view of the room.');
+    assert.ok(!/second\s+figure|entity|duplicate|person/i.test(chZeroDesc));
+
+    const wardrobeOpenDesc = describeObjectState(
+      'wardrobe',
+      {
+        isOn: false,
+        isOpen: true,
+        channel: 'weather',
+        pillowLifted: false,
+        curtainsOpen: true,
+        deskFocus: 'overview',
+        variant: 'default',
+        interactionCount: 1,
+      },
+      clock,
+      {
+        clockDirection: 1,
+        clockSpeed: 1,
+        tvHiddenChannelUnlocked: false,
+        tvChannelZeroActive: false,
+        lampWrongShadowActive: false,
+        lampShadowSourceId: null,
+        wardrobeNestedDepth: 3,
+        doorImpossibleView: false,
+        windowInverted: false,
+        pillowNote: null,
+        deskArrangement: 0,
+        chairPosition: null,
+        fictionalNotebookEntry: null,
+        timeInfectionTargetId: null,
+      }
+    );
+    assert.equal(wardrobeOpenDesc, 'Wardrobe doors are open.');
+
+    // Section 6: Exact human playtest Infinite Storage report with typos
+    const a05Obs = makeEvidence('A05', 'wardrobe:nested-copies', true);
+    for (const phrase of [
+      'there are mini duplicates of the wardrope inside the wadrope',
+      'mini duplicates inside it',
+      'smaller copies inside',
+      'small versions of the wardrobe inside it',
+      'miniature wardrobes keep repeating inside',
+      'another wardrope inside it',
+    ]) {
+      const res = evaluateHybridReportSync({
+        objectId: 'wardrobe',
+        text: phrase,
+        evidence: a05Obs,
+      });
+      assert.equal(res.outcome, 'full', phrase);
+      assert.equal(res.matchedAnomalyId, 'A05', phrase);
+    }
+
+    // Section 4: Channel Zero must identify the unexpected extra figure, not merely "room"
+    const a03Obs = makeEvidence('A03', 'television:impossible-room', true);
+    for (const okPhrase of [
+      'There is another person in the room.',
+      'The TV is showing two people.',
+      'Someone else is standing beside me.',
+      "There's an extra figure in the broadcast.",
+      'Its showing a room with another entinty.',
+      'There are two of us on the screen.',
+    ]) {
+      const res = evaluateHybridReportSync({
+        objectId: 'television',
+        text: okPhrase,
+        evidence: a03Obs,
+      });
+      assert.equal(res.outcome, 'full', okPhrase);
+    }
+    for (const badPhrase of [
+      'The TV shows a room.',
+      'The TV shows me.',
+      'The television is strange.',
+      'Channel zero exists.',
+    ]) {
+      const res = evaluateHybridReportSync({
+        objectId: 'television',
+        text: badPhrase,
+        evidence: a03Obs,
+      });
+      assert.notEqual(res.outcome, 'full', badPhrase);
+    }
+
+    // Section 7: "the pillow replaced itself" is understandable, never too_vague
+    const a08Obs = makeEvidence('A08', 'bed:changing-pillow-note', true);
+    const pillowRes = evaluateHybridReportSync({
+      objectId: 'bed',
+      text: 'the pillow replaced itself',
+      evidence: a08Obs,
+    });
+    assert.equal(pillowRes.outcome, 'incorrect');
+    assert.notEqual(pillowRes.rejectionCategory, 'too_vague');
+    assert.notEqual(pillowRes.rejectionCategory, 'unrecognizable');
+    assert.equal(
+      pillowRes.groundedExplanation,
+      'The pillow did not replace itself in this reality.'
+    );
+
+    // Section 8: Specific rejection explanations
+    const vagueBed = evaluateHybridReportSync({
+      objectId: 'bed',
+      text: 'The bed is weird.',
+      evidence: a08Obs,
+    });
+    assert.equal(vagueBed.outcome, 'too_vague');
+    assert.equal(
+      vagueBed.groundedExplanation,
+      'Tell us what was unusual about the bed.'
+    );
+
+    const chairAbsent = evaluateHybridReportSync({
+      objectId: 'chair',
+      text: 'The chair moved by itself.',
+      evidence: a05Obs,
+    });
+    assert.equal(chairAbsent.outcome, 'incorrect');
+    assert.equal(chairAbsent.rejectionCategory, 'not_in_reality');
+    assert.equal(
+      chairAbsent.groundedExplanation,
+      'The chair did not move on its own in this reality.'
+    );
+
+    const wardrobeVoid = evaluateHybridReportSync({
+      objectId: 'wardrobe',
+      text: 'The wardrobe opens into an empty void.',
+      evidence: a05Obs,
+    });
+    assert.equal(wardrobeVoid.outcome, 'incorrect');
+    assert.equal(wardrobeVoid.rejectionCategory, 'incorrect_interpretation');
+    assert.equal(
+      wardrobeVoid.groundedExplanation,
+      'The wardrobe contained smaller copies of itself, not an empty space.'
+    );
+
+    const unobsMirror = evaluateHybridReportSync({
+      objectId: 'mirror',
+      text: 'The reflection moved on its own.',
+      evidence: makeEvidence('A01', 'mirror:independent-reflection', false),
+    });
+    assert.equal(unobsMirror.outcome, 'insufficient_evidence');
+    assert.equal(
+      unobsMirror.groundedExplanation,
+      'The game did not record this behaviour during your investigation.'
+    );
+
+    const unrelated = evaluateHybridReportSync({
+      objectId: 'mirror',
+      text: 'I want a million points.',
+      evidence: a05Obs,
+    });
+    assert.equal(unrelated.outcome, 'incorrect');
+    assert.equal(unrelated.rejectionCategory, 'unrecognizable');
+    assert.equal(
+      unrelated.groundedExplanation,
+      "This report doesn't describe anything you observed."
+    );
+
+    const contra = evaluateHybridReportSync({
+      objectId: 'clock',
+      text: 'The clock moved backwards and did not move backwards.',
+      evidence: makeEvidence('A02', 'clock:running-backwards', true),
+    });
+    assert.equal(contra.outcome, 'contradicted');
+    assert.equal(
+      contra.groundedExplanation,
+      'Your report contains conflicting descriptions.'
+    );
   });
 });

@@ -14,7 +14,7 @@ import {
 } from './scenarios.ts';
 import type { RealityConfig, SessionManifest } from './sessionTypes.ts';
 
-export const RULES_VERSION_PHASE_4 = '0.4.1.1';
+export const RULES_VERSION_PHASE_4 = '0.4.2.0';
 
 /**
  * Validates a complete SessionManifest including timings, deduction caps,
@@ -141,19 +141,20 @@ const SCENARIO_STANDARD_R3: ScenarioManifest = {
 
 /**
  * Authored 3-reality local investigation:
- * 40s normal orientation -> three 150s realities each followed by a 30s
- * frozen deduction-finalisation phase.
+ * Unlimited Look around preparation -> three 150s realities each followed by a
+ * 30s frozen report-finalisation phase.
  */
 export const SESSION_STANDARD_THREE: SessionManifest = {
   id: 'standard-three-realities',
   label: 'Standard Investigation (3 Realities)',
   description:
-    '40s orientation followed by three 150s realities and 30s finalisation windows.',
+    'Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.',
   mode: 'standard',
   environmentId: 'bedroom-01',
   seed: 'local-standard-v4',
   rulesVersion: RULES_VERSION_PHASE_4,
-  orientationDurationSeconds: 40,
+  preparationUntimed: true,
+  orientationDurationSeconds: 0,
   finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.1,
   maxDeductionsPerReality: 3,
@@ -229,12 +230,13 @@ export function createSeededMixedSession(
     id: `mixed-${seed}`,
     label: 'Seeded Unpredictable Investigation',
     description:
-      '40s orientation and three 150s realities where a normal room may occur in any slot.',
+      'Unlimited Look around preparation and three 150s realities where a normal room may occur in any slot.',
     mode: 'standard',
     environmentId: 'bedroom-01',
     seed,
     rulesVersion: RULES_VERSION_PHASE_4,
-    orientationDurationSeconds: 40,
+    preparationUntimed: true,
+    orientationDurationSeconds: 0,
     finalizingDurationSeconds: 30,
     transitionDurationSeconds: 1.1,
     maxDeductionsPerReality: 3,
@@ -251,12 +253,13 @@ export const SESSION_NORMAL_TEST: SessionManifest = {
   id: 'normal-test-session',
   label: 'Normal Reality Check',
   description:
-    'Two stable normal realities to test observation and stability claims.',
+    'Two normal realities to test ordinary exploration and "Nothing was wrong" claims.',
   mode: 'standard',
   environmentId: 'bedroom-01',
   seed: 'local-normal-check',
   rulesVersion: RULES_VERSION_PHASE_4,
-  orientationDurationSeconds: 40,
+  preparationUntimed: true,
+  orientationDurationSeconds: 0,
   finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.0,
   maxDeductionsPerReality: 3,
@@ -289,7 +292,8 @@ export const SESSION_COMPOUND_TEST: SessionManifest = {
   environmentId: 'bedroom-01',
   seed: 'local-compound-check',
   rulesVersion: RULES_VERSION_PHASE_4,
-  orientationDurationSeconds: 40,
+  preparationUntimed: true,
+  orientationDurationSeconds: 0,
   finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.0,
   maxDeductionsPerReality: 3,

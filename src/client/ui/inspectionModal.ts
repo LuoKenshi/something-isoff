@@ -188,7 +188,7 @@ export class InspectionModal {
       .setInteractive({ useHandCursor: true });
 
     this.reportText = scene.add
-      .text(8, 128, 'Report Anomaly', {
+      .text(8, 128, 'Report', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '11px',
         fontStyle: 'bold',

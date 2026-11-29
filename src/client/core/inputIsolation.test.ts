@@ -13,7 +13,7 @@ import {
 import { InvestigationSessionManager } from './sessionManager.ts';
 import { TutorialController } from './tutorial.ts';
 
-void describe('Input isolation, 40s/90s/30s finalisation lock & natural-language tutorial', async () => {
+void describe('Input isolation, unlimited Look around / 150s / 30s finalisation lock & natural-language tutorial', async () => {
   await it('isolates gameplay hotkeys/movement whenever editable DOM inputs hold focus', () => {
     assert.equal(isEditableTextElement({ tagName: 'textarea' }), true);
     assert.equal(isEditableTextElement({ tagName: 'INPUT' }), true);
@@ -35,7 +35,7 @@ void describe('Input isolation, 40s/90s/30s finalisation lock & natural-language
     );
   });
 
-  await it('enforces 40s orientation, 150s exploration, and 30s frozen finalizing_deductions window', () => {
+  await it('enforces unlimited Look around preparation, 150s exploration, and 30s frozen finalizing_deductions window', () => {
     const engine = new AnomalyEngine(BEDROOM_ROOM);
     const manager = new InvestigationSessionManager(
       SESSION_STANDARD_THREE,
@@ -49,7 +49,12 @@ void describe('Input isolation, 40s/90s/30s finalisation lock & natural-language
 
     manager.startSession();
     assert.equal(manager.getState(), 'orientation');
-    assert.equal(manager.getSnapshot().orientationRemainingSeconds, 40);
+    assert.equal(manager.getSnapshot().orientationRemainingSeconds, null);
+    // Ticking during unlimited Look around must never auto-start Reality 1
+    for (let i = 0; i < 600; i += 1) {
+      manager.tick(0.1, engine);
+    }
+    assert.equal(manager.getState(), 'orientation');
     manager.finishOrientation();
     for (let i = 0; i < 15; i += 1) {
       manager.tick(0.1, engine);

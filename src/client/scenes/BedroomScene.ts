@@ -553,6 +553,13 @@ export class BedroomScene extends Phaser.Scene {
         onTransitionStarted: (fromIdx, toIdx) => {
           this.closeAllGameplayModals();
           this.inputController?.resetAll();
+          if (fromIdx < 0) {
+            // Clear any Look around preparation records/evidence before Reality 01 begins
+            this.investigationLog.clear();
+            this.observationLogOverlay?.updateRecords(
+              this.investigationLog.getRecords()
+            );
+          }
           const title =
             fromIdx < 0 ? 'Investigation beginning.' : 'Reality has shifted.';
           const subtitle = `Entering Reality 0${toIdx + 1}`;
@@ -1413,7 +1420,7 @@ export class BedroomScene extends Phaser.Scene {
     let canSubmit = false;
 
     if (snapshot.state === 'orientation') {
-      phaseLabel = 'ORIENTATION';
+      phaseLabel = 'LOOK AROUND';
       remainingSeconds = snapshot.orientationRemainingSeconds;
       submitLabel = 'BEGIN';
       canSubmit = true;
@@ -1423,9 +1430,9 @@ export class BedroomScene extends Phaser.Scene {
       submitLabel = 'SUBMIT';
       canSubmit = true;
     } else if (snapshot.state === 'finalizing_deductions') {
-      phaseLabel = 'FINALISE';
+      phaseLabel = 'FINISH REPORTS';
       remainingSeconds = snapshot.finalizingRemainingSeconds;
-      submitLabel = 'FINALISE';
+      submitLabel = 'FINISH';
       canSubmit = true;
     } else if (snapshot.mode === 'practice') {
       phaseLabel = 'PRACTICE';
@@ -1481,7 +1488,7 @@ export class BedroomScene extends Phaser.Scene {
 
   private getCurrentRecordPhaseLabel(): string {
     const snap = this.sessionManager.getSnapshot();
-    if (snap.state === 'orientation') return 'Orientation';
+    if (snap.state === 'orientation') return 'Look around';
     if (snap.state === 'tutorial') return 'Tutorial';
     return `Reality 0${snap.currentRealityIndex + 1}`;
   }
@@ -2097,12 +2104,12 @@ export class BedroomScene extends Phaser.Scene {
     const tot = String(snap.totalRealities).padStart(2, '0');
     const finalizingLocked = snap.state === 'finalizing_deductions';
     const title = finalizingLocked
-      ? 'FINALISE YOUR DEDUCTIONS'
+      ? 'FINISH YOUR REPORTS'
       : snap.mode === 'tutorial'
         ? 'COMPLETE TUTORIAL'
         : snap.mode === 'practice'
-          ? 'REVIEW PRACTICE SESSION'
-          : `FINALISE REALITY ${cur} / ${tot}`;
+          ? 'PRACTICE REPORTS'
+          : `FINISH REALITY ${cur} / ${tot}`;
 
     this.submitRealityModal.open({
       title,
@@ -2125,12 +2132,12 @@ export class BedroomScene extends Phaser.Scene {
     const tot = String(snap.totalRealities).padStart(2, '0');
     const finalizingLocked = snap.state === 'finalizing_deductions';
     const title = finalizingLocked
-      ? 'FINALISE YOUR DEDUCTIONS'
+      ? 'FINISH YOUR REPORTS'
       : snap.mode === 'tutorial'
         ? 'COMPLETE TUTORIAL'
         : snap.mode === 'practice'
-          ? 'REVIEW PRACTICE SESSION'
-          : `FINALISE REALITY ${cur} / ${tot}`;
+          ? 'PRACTICE REPORTS'
+          : `FINISH REALITY ${cur} / ${tot}`;
 
     this.submitRealityModal.update({
       title,

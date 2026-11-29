@@ -153,7 +153,7 @@ export class StartMenuOverlay {
       .text(
         0,
         -88,
-        'Explore the bedroom across three shifting realities.\nInspect objects carefully, test how the room responds,\nand report what appears abnormal—or declare reality stable.',
+        'Explore the bedroom across three realities.\nNotice how things work, test the room,\nand report anything unusual in your own words.',
         {
           fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
           fontSize: '11.5px',
@@ -172,7 +172,7 @@ export class StartMenuOverlay {
       -18,
       276,
       40,
-      'Start Investigation',
+      'Play',
       () => callbacks.onStartSession(SESSION_STANDARD_THREE),
       true
     );
@@ -213,25 +213,30 @@ export class StartMenuOverlay {
     this.howGroup = scene.add.container(0, 0);
     const rulesText = scene.add
       .text(
-        -150,
-        -108,
+        -152,
+        -118,
         [
-          'HOW TO INVESTIGATE',
+          'Look around',
+          "Get familiar with the room and how things normally work. Press Begin when you're ready.",
           '',
-          '• Orient for 40s in the baseline bedroom (or begin early).',
-          '• Reality shifts across 3 rounds (150s investigation each).',
-          '• Interact with and inspect objects closely to gather evidence.',
-          '• When exploration locks, you have 30s to finalise notes.',
-          '• Describe anomalies in your own words, or choose',
-          '  "Nothing seems out of place." if the room feels stable.',
-          '• Your results and explanations appear after completion.',
+          "Find what's wrong",
+          'Explore the room and interact with things. Pay attention to anything unusual.',
+          '',
+          'Write what you saw',
+          'If something seems wrong, report it in your own words. Short answers are fine.',
+          '',
+          'Explore three realities',
+          'Things may change each time. Sometimes, nothing is wrong at all.',
+          '',
+          'See how you did',
+          'Find out what you got right and what you missed.',
         ],
         {
           fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-          fontSize: '11.5px',
+          fontSize: '10px',
           color: '#e0e1dc',
-          wordWrap: { width: 304 },
-          lineSpacing: 4,
+          wordWrap: { width: 308 },
+          lineSpacing: 1.5,
         }
       )
       .setOrigin(0, 0);
@@ -240,17 +245,17 @@ export class StartMenuOverlay {
     makeButton(
       this.howGroup,
       -70,
-      102,
+      112,
       134,
-      36,
+      34,
       'Play Tutorial',
       () => callbacks.onStartTutorial(),
       true
     );
-    makeButton(this.howGroup, 70, 102, 134, 36, 'Start Session', () =>
+    makeButton(this.howGroup, 70, 112, 134, 34, 'Play', () =>
       callbacks.onStartSession(SESSION_STANDARD_THREE)
     );
-    makeButton(this.howGroup, 0, 148, 160, 30, 'Back', () =>
+    makeButton(this.howGroup, 0, 152, 160, 28, 'Back', () =>
       this.setPage('home')
     );
 

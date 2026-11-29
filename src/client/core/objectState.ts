@@ -343,57 +343,43 @@ export function describeObjectState(
         return 'The television is powered off. Dark reflective screen.';
       }
       if (state.channel === 'channel-zero') {
-        return 'Channel 0 — Static feed showing a quiet room with a second figure.';
+        return 'Channel 0 — A view of the room.';
       }
       return `Powered on — Channel ${channelNumber(state.channel)}: ${channelLabel(state.channel)}.`;
     case 'wall_clock':
-      return `Analogue wall clock reads ${clock.formatted}.`;
+      return `Wall clock reads ${clock.formatted}.`;
     case 'wardrobe':
       if (!state.isOpen) {
         return 'Tall wooden wardrobe. Doors are shut.';
       }
-      if ((overrides?.wardrobeNestedDepth ?? 0) > 0) {
-        return 'Wardrobe doors are open. Another smaller wardrobe stands inside it.';
-      }
-      return 'Wardrobe doors are open. A coat, folded knitwear, and a storage box rest inside.';
+      return 'Wardrobe doors are open.';
     case 'door':
       if (!state.isOpen) {
         return 'Bedroom door is closed.';
       }
-      if (overrides?.doorImpossibleView) {
-        return 'Bedroom door is ajar, looking directly back into this same bedroom.';
-      }
-      return 'Bedroom door is ajar, revealing a dimly lit neutral hallway threshold.';
+      return 'Bedroom door is open.';
     case 'window':
       if (!state.curtainsOpen) {
-        return 'Blinds are drawn across the window glass, softening outside light.';
+        return 'Blinds are drawn across the window.';
       }
-      if (overrides?.windowInverted) {
-        return 'Through the panes, the sky sits beneath inverted hills and rooftops.';
-      }
-      return 'Overcast daylight filters through two panes. Distant geometric rooftops and hills stand still.';
+      return 'Daylight filters through the two window panes.';
     case 'mirror':
-      return 'Framed glass mirror mounted on the wall.';
+      return 'A mirror mounted on the wall.';
     case 'bed':
       if (state.pillowLifted && overrides?.pillowNote?.visible) {
         return `Pillow lifted aside. A folded note underneath reads: "${overrides.pillowNote.text}"`;
       }
       return state.pillowLifted
-        ? 'Pillow is lifted aside. Nothing lies beneath it on the plain sheet.'
-        : 'Neatly made single bed with a pillow and folded blanket.';
+        ? 'Pillow is lifted aside.'
+        : 'Single bed with a pillow and folded blanket.';
     case 'desk': {
-      const arranged = (overrides?.deskArrangement ?? 0) !== 0;
       if (state.deskFocus === 'notebook') {
-        return arranged
-          ? 'A closed blue hardcover notebook rests in a shifted spot on the desk.'
-          : 'A closed blue hardcover notebook rests on the desk surface.';
+        return 'A closed blue notebook rests on the desk.';
       }
       if (state.deskFocus === 'mug') {
-        return arranged
-          ? 'A plain ceramic mug sits at an unexpected corner of the desk.'
-          : 'A plain ceramic mug sits beside the notebook. Empty and dry.';
+        return 'A ceramic mug sits on the desk.';
       }
-      return 'Wooden desk beneath the window holding a closed notebook and a ceramic mug.';
+      return 'Wooden desk beneath the window holding a notebook and a ceramic mug.';
     }
     default:
       return 'An ordinary bedroom fixture.';

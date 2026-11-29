@@ -106,11 +106,6 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
       {
         canonicalDeductionId: 'television:impossible-room',
         matchType: 'full',
-        anyOfGroups: [['tv_subject'], ['shows_bedroom'], ['channel_zero_ref']],
-      },
-      {
-        canonicalDeductionId: 'television:impossible-room',
-        matchType: 'full',
         anyOfGroups: [['tv_subject'], ['second_figure']],
       },
     ],

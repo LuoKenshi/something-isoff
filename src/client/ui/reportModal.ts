@@ -76,27 +76,27 @@ export class ReportModal {
     this.panelEl.className = 'nl-report-panel';
     this.panelEl.setAttribute('role', 'dialog');
     this.panelEl.setAttribute('aria-modal', 'true');
-    this.panelEl.setAttribute('aria-label', 'Report Observation');
+    this.panelEl.setAttribute('aria-label', 'Report');
 
     const headerEl = document.createElement('div');
     headerEl.className = 'nl-report-header';
 
     this.titleEl = document.createElement('h2');
     this.titleEl.className = 'nl-report-title';
-    this.titleEl.textContent = 'Report Observation';
+    this.titleEl.textContent = 'Report';
 
     const closeTopBtn = document.createElement('button');
     closeTopBtn.type = 'button';
     closeTopBtn.className = 'nl-icon-btn';
     closeTopBtn.textContent = '✕';
-    closeTopBtn.setAttribute('aria-label', 'Close report modal');
+    closeTopBtn.setAttribute('aria-label', 'Close report');
     closeTopBtn.addEventListener('click', () => this.callbacks.onClose());
 
     headerEl.append(this.titleEl, closeTopBtn);
 
     const objectLabel = document.createElement('label');
     objectLabel.className = 'nl-field-label';
-    objectLabel.textContent = 'PRIMARY SUBJECT';
+    objectLabel.textContent = 'Object:';
 
     this.objectSelectEl = document.createElement('select');
     this.objectSelectEl.className = 'nl-select';
@@ -116,7 +116,7 @@ export class ReportModal {
     const relatedWrapper = document.createElement('div');
     relatedWrapper.className = 'nl-field-label';
     const relatedCaption = document.createElement('span');
-    relatedCaption.textContent = 'RELATED OBJECTS (OPTIONAL)';
+    relatedCaption.textContent = 'Other objects (optional)';
     this.chipsContainerEl = document.createElement('div');
     this.chipsContainerEl.className = 'nl-chips';
 
@@ -147,13 +147,13 @@ export class ReportModal {
 
     const textLabel = document.createElement('label');
     textLabel.className = 'nl-field-label';
-    textLabel.textContent = 'OBSERVATION';
+    textLabel.textContent = 'What did you notice?';
 
     this.textareaEl = document.createElement('textarea');
     this.textareaEl.className = 'nl-textarea';
     this.textareaEl.maxLength = MAX_REPORT_LENGTH;
     this.textareaEl.rows = 4;
-    this.textareaEl.placeholder = 'Describe what you observed...';
+    this.textareaEl.placeholder = 'Write what you noticed in your own words...';
     this.textareaEl.setAttribute('autocomplete', 'off');
     this.textareaEl.setAttribute('spellcheck', 'true');
     this.textareaEl.addEventListener('input', () => this.updateCharCounter());
@@ -174,7 +174,7 @@ export class ReportModal {
     const metaRow = document.createElement('div');
     metaRow.className = 'nl-meta-row';
     this.noteHintEl = document.createElement('span');
-    this.noteHintEl.textContent = 'Keep notes factual and specific.';
+    this.noteHintEl.textContent = 'Short answers are fine.';
     this.charCountEl = document.createElement('span');
     this.charCountEl.textContent = `0 / ${MAX_REPORT_LENGTH}`;
     metaRow.append(this.noteHintEl, this.charCountEl);
@@ -188,7 +188,7 @@ export class ReportModal {
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'nl-btn';
-    cancelBtn.textContent = 'Close';
+    cancelBtn.textContent = 'Cancel';
     cancelBtn.addEventListener('click', () => this.callbacks.onClose());
 
     this.reviewBtnEl = document.createElement('button');
@@ -202,7 +202,7 @@ export class ReportModal {
     this.submitBtnEl = document.createElement('button');
     this.submitBtnEl.type = 'button';
     this.submitBtnEl.className = 'nl-btn nl-btn-primary';
-    this.submitBtnEl.textContent = 'Save Deduction';
+    this.submitBtnEl.textContent = 'Save report';
     this.submitBtnEl.addEventListener('click', () => this.submitCurrent());
 
     actionsEl.append(cancelBtn, this.reviewBtnEl, this.submitBtnEl);
@@ -282,17 +282,17 @@ export class ReportModal {
 
     this.titleEl.textContent =
       this.editingDraftId !== null
-        ? 'Edit Deduction'
+        ? 'Edit Report'
         : this.mode === 'immediate'
           ? 'Practice Report'
-          : 'Report Observation';
+          : 'Report';
 
     this.submitBtnEl.textContent =
       this.mode === 'immediate'
-        ? 'Evaluate'
+        ? 'Check'
         : this.editingDraftId !== null
-          ? 'Update Draft'
-          : 'Save Deduction';
+          ? 'Update report'
+          : 'Save report';
 
     this.reviewBtnEl.hidden = this.mode !== 'draft';
     this.setPhaseNotice(null);

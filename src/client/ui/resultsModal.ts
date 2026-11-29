@@ -228,7 +228,7 @@ export class ResultsModal {
 
   private renderSummaryView(s: SessionEvaluationSummary): void {
     this.titleEl.textContent =
-      s.status === 'abandoned' ? 'Session Abandoned' : 'Investigation Complete';
+      s.status === 'abandoned' ? 'Session Ended' : 'Your results';
     this.realityNavEl.hidden = true;
 
     const m = s.provisionalMetrics;
@@ -249,9 +249,9 @@ export class ResultsModal {
 
     const rows: readonly [string, string][] = [
       ['Accuracy', accuracyText],
-      ['Correct deductions', String(m.correctDeductions)],
-      ['Incorrect deductions', String(m.incorrectDeductions)],
-      ['Missed anomalies', String(m.missedAnomalies)],
+      ['Correct findings', String(m.correctDeductions)],
+      ['Incorrect findings', String(m.incorrectDeductions)],
+      ['Things you missed', String(m.missedAnomalies)],
     ];
 
     for (const [label, value] of rows) {
@@ -350,11 +350,11 @@ export class ResultsModal {
 
       const heading = document.createElement('div');
       heading.className = 'nl-stable-heading';
-      heading.textContent = 'Reality was stable.';
+      heading.textContent = 'Nothing was wrong.';
 
       const sub = document.createElement('div');
       sub.className = 'nl-stable-sub';
-      sub.textContent = 'Nothing was out of place.';
+      sub.textContent = 'Everything in this reality was normal.';
 
       banner.append(heading, sub);
       this.scrollEl.appendChild(banner);
@@ -363,7 +363,7 @@ export class ResultsModal {
         const badge = document.createElement('div');
         badge.className = 'nl-review-note';
         badge.textContent =
-          '✓ You correctly declared that nothing seemed out of place.';
+          '✓ You correctly chose "Nothing seems out of place."';
         this.scrollEl.appendChild(badge);
         return;
       }
@@ -371,7 +371,7 @@ export class ResultsModal {
       if (r.lockedDeductions.length > 0) {
         const secHeading = document.createElement('h3');
         secHeading.className = 'nl-section-heading';
-        secHeading.textContent = 'Your deductions';
+        secHeading.textContent = 'Your reports';
         this.scrollEl.appendChild(secHeading);
         this.renderDeductionCards(r.lockedDeductions);
       }
@@ -381,7 +381,7 @@ export class ResultsModal {
     // Anomalous reality: 1. Player deductions first
     const dedHeading = document.createElement('h3');
     dedHeading.className = 'nl-section-heading';
-    dedHeading.textContent = 'Your deductions';
+    dedHeading.textContent = 'Your reports';
     this.scrollEl.appendChild(dedHeading);
 
     if (r.declaredStable) {
@@ -391,7 +391,7 @@ export class ResultsModal {
 
       const statusRow = document.createElement('div');
       statusRow.className = 'nl-card-status';
-      statusRow.textContent = '✕ Incorrect — Stability Claim';
+      statusRow.textContent = '✕ Incorrect';
 
       const quote = document.createElement('div');
       quote.className = 'nl-card-quote';
@@ -399,14 +399,14 @@ export class ResultsModal {
 
       const expl = document.createElement('div');
       expl.className = 'nl-card-explanation';
-      expl.textContent = 'One or more abnormalities occurred in this reality.';
+      expl.textContent = 'Something unusual happened in this reality.';
 
       card.append(statusRow, quote, expl);
       this.scrollEl.appendChild(card);
     } else if (r.lockedDeductions.length === 0) {
       const noneNote = document.createElement('p');
       noneNote.className = 'nl-review-note';
-      noneNote.textContent = 'No deductions were submitted for this reality.';
+      noneNote.textContent = 'No reports were submitted for this reality.';
       this.scrollEl.appendChild(noneNote);
     } else {
       this.renderDeductionCards(r.lockedDeductions);
@@ -420,15 +420,14 @@ export class ResultsModal {
     if (genuinelyMissed.length === 0) {
       const allFound = document.createElement('p');
       allFound.className = 'nl-review-note nl-all-found';
-      allFound.textContent =
-        '✓ Every abnormality in this reality was identified.';
+      allFound.textContent = '✓ You found everything unusual in this reality.';
       this.scrollEl.appendChild(allFound);
       return;
     }
 
     const missedHeading = document.createElement('h3');
     missedHeading.className = 'nl-section-heading';
-    missedHeading.textContent = 'Missed anomalies';
+    missedHeading.textContent = 'Things you missed';
     this.scrollEl.appendChild(missedHeading);
 
     for (const anomaly of genuinelyMissed) {

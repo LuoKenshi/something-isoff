@@ -40,6 +40,7 @@ export type SessionManifest = {
   readonly environmentId: string;
   readonly seed: string;
   readonly rulesVersion: string;
+  readonly preparationUntimed?: boolean;
   readonly orientationDurationSeconds: number;
   readonly finalizingDurationSeconds?: number;
   readonly transitionDurationSeconds: number;
@@ -151,7 +152,7 @@ export type SessionSnapshot = {
   readonly currentRealityIndex: number;
   readonly totalRealities: number;
   readonly currentScenario: ScenarioManifest;
-  readonly orientationRemainingSeconds: number;
+  readonly orientationRemainingSeconds: number | null;
   readonly realityRemainingSeconds: number | null;
   readonly finalizingRemainingSeconds: number;
   readonly realityElapsedSeconds: number;

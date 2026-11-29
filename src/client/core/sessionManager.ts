@@ -95,7 +95,7 @@ export class InvestigationSessionManager {
   private currentRealityIndex = 0;
   private pendingNextRealityIndex: number | null = null;
 
-  private orientationRemainingSeconds = 0;
+  private orientationRemainingSeconds: number | null = null;
   private realityElapsedSeconds = 0;
   private realityRemainingSeconds: number | null = null;
   private finalizingRemainingSeconds = 0;
@@ -203,10 +203,15 @@ export class InvestigationSessionManager {
     }
 
     if (
-      manifest.orientationDurationSeconds > 0 &&
-      manifest.mode === 'standard'
+      manifest.mode === 'standard' &&
+      (manifest.preparationUntimed === true ||
+        manifest.orientationDurationSeconds > 0)
     ) {
-      this.orientationRemainingSeconds = manifest.orientationDurationSeconds;
+      this.orientationRemainingSeconds =
+        manifest.preparationUntimed === true ||
+        manifest.orientationDurationSeconds <= 0
+          ? null
+          : manifest.orientationDurationSeconds;
       this.currentRealityIndex = 0;
       this.realityRemainingSeconds = null;
       this.transitionTo('orientation');
@@ -219,7 +224,7 @@ export class InvestigationSessionManager {
   }
 
   /**
-   * Ends orientation early and begins Reality 01 cleanly.
+   * Ends Look around preparation and begins Reality 01 cleanly.
    */
   finishOrientation(): SessionActionResult {
     if (this.state !== 'orientation') {
@@ -229,7 +234,7 @@ export class InvestigationSessionManager {
       };
     }
 
-    this.orientationRemainingSeconds = 0;
+    this.orientationRemainingSeconds = null;
     this.pendingNextRealityIndex = 0;
     this.transitionRemainingSeconds = this.manifest.transitionDurationSeconds;
 
@@ -311,12 +316,14 @@ export class InvestigationSessionManager {
 
     switch (this.state) {
       case 'orientation': {
-        this.orientationRemainingSeconds = Math.max(
-          0,
-          this.orientationRemainingSeconds - dt
-        );
-        if (this.orientationRemainingSeconds <= 0) {
-          this.finishOrientation();
+        if (this.orientationRemainingSeconds !== null) {
+          this.orientationRemainingSeconds = Math.max(
+            0,
+            this.orientationRemainingSeconds - dt
+          );
+          if (this.orientationRemainingSeconds <= 0) {
+            this.finishOrientation();
+          }
         }
         break;
       }
@@ -647,7 +654,7 @@ export class InvestigationSessionManager {
   private resetInternalState(): void {
     this.currentRealityIndex = 0;
     this.pendingNextRealityIndex = null;
-    this.orientationRemainingSeconds = 0;
+    this.orientationRemainingSeconds = null;
     this.realityElapsedSeconds = 0;
     this.realityRemainingSeconds = null;
     this.finalizingRemainingSeconds = 0;

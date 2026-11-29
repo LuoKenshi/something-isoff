@@ -15,6 +15,9 @@ import {
 const VAGUE_DESCRIPTOR_RE =
   /\b(?:weird|strange|odd|creepy|eerie|off|wrong|broken|glitch(?:ing|ed|y)?|buggy|suspicious|unusual|different|bizarre|messed up|acting up|something wrong)\b/;
 
+const OBSERVATION_CUE_RE =
+  /\b(?:saw|see|seen|look|looks|looking|notice|noticed|observ(?:e|ed|ing)|move|moves|moved|moving|chang(?:e|es|ed|ing)|turn(?:s|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|shut|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|act(?:s|ed|ing)?|happen(?:s|ed|ing)?|missing|gone|disappear(?:s|ed|ing)?|flicker(?:s|ed|ing)?|glow(?:s|ed|ing)?|pointing\s+(?:at|to|toward|towards|into)|fac(?:e|es|ing)|float(?:s|ed|ing)?|flood(?:s|ed|ing)?|water|writ(?:e|es|ing)|rewrit(?:e|es|ing)|word|words|text|note|message|hand|hands|time|clock|mirror|reflection|shadow|figure|person|someone|duplicate|duplicates|copy|copies|repeat(?:s|ed|ing)?|replac(?:e|es|ed|ing)|still|empty|void|dark|bright|light|lit|wall|floor|room|bedroom|atmosphere|ambience|luminescence|inside|outside|under|underneath|upside|backwards|reverse|tilted|spilled|rotated|spinning|same|frozen|stuck|stopped)\b/;
+
 const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'not_copying',
   'independent_action',
@@ -29,6 +32,7 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'door_loops_room',
   'upside_down',
   'note_changes',
+  'pillow_returned',
   'moved_position',
   'unobserved',
   'unexplained_entry',
@@ -79,7 +83,8 @@ function computeTokenJaccard(
 function isTooVagueReport(
   normalizedText: string,
   tokens: readonly string[],
-  concepts: readonly string[]
+  concepts: readonly string[],
+  mentionedObjectIds: readonly string[]
 ): boolean {
   const hasSpecificConcept = concepts.some((c) =>
     SPECIFIC_BEHAVIOR_CONCEPTS.has(c)
@@ -88,15 +93,46 @@ function isTooVagueReport(
     return false;
   }
 
-  if (tokens.length <= 2) {
-    return true;
+  const contentTokens = tokens.filter((t) => !/^[.!?;,]$/.test(t));
+  if (contentTokens.length <= 2) {
+    // Only consider too_vague if it actually mentions an object/observation;
+    // pure noise words ("asdfgh", "banana") belong in unrecognizable.
+    return (
+      mentionedObjectIds.length > 0 ||
+      OBSERVATION_CUE_RE.test(normalizedText) ||
+      VAGUE_DESCRIPTOR_RE.test(normalizedText)
+    );
   }
 
   if (VAGUE_DESCRIPTOR_RE.test(normalizedText)) {
-    return true;
+    return (
+      mentionedObjectIds.length > 0 ||
+      OBSERVATION_CUE_RE.test(normalizedText) ||
+      contentTokens.length <= 5
+    );
   }
 
-  return tokens.length <= 6;
+  return false;
+}
+
+function isUnrelatedNonObservation(
+  normalizedText: string,
+  tokens: readonly string[],
+  concepts: readonly string[],
+  mentionedObjectIds: readonly string[]
+): boolean {
+  const hasSpecificConcept = concepts.some((c) =>
+    SPECIFIC_BEHAVIOR_CONCEPTS.has(c)
+  );
+  if (hasSpecificConcept) {
+    return false;
+  }
+  const hasObsCue = OBSERVATION_CUE_RE.test(normalizedText);
+  if (mentionedObjectIds.length === 0 && !hasObsCue) {
+    return true;
+  }
+  const contentTokens = tokens.filter((t) => !/^[.!?;,]$/.test(t));
+  return contentTokens.length <= 1 && !hasObsCue;
 }
 
 function inferAdditionalObjects(
@@ -151,9 +187,7 @@ export function evaluateReportSemantics(input: {
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
         missingConcepts: [],
-        contradictions: [
-          'Your report did not contain a recognisable observation.',
-        ],
+        contradictions: ["This report doesn't describe anything you observed."],
         alternativeInterpretations: [],
         confidence: 0,
         method: 'deterministic',
@@ -225,35 +259,57 @@ export function evaluateReportSemantics(input: {
     };
   }
 
-  // 4. Explicit wrong-behavior or disconfirmed claims (e.g. frozen clock, missing reflection)
-  const topCandidate = candidates[0];
+  // 4. Explicit wrong-behavior or disconfirmed claims (e.g. frozen clock, missing reflection, wardrobe void)
+  // Only apply object-specific misconception rejection when the player actually targeted
+  // that object (or mentioned it in a room-level report), never blocking generic unfamiliar phrasing for AI routing.
+  const hasFullCandidateMatch = candidates.some(
+    (c) => c.missingConcepts.length === 0
+  );
+  const wrongOrDisconfirmedCandidate = hasFullCandidateMatch
+    ? candidates[0]
+    : candidates.find((c) => {
+        if (
+          c.disconfirmingHits.length === 0 &&
+          c.wrongBehaviorHits.length === 0
+        ) {
+          return false;
+        }
+        if (input.objectId !== 'room') {
+          return true;
+        }
+        const kb = KNOWLEDGE_BY_ANOMALY_ID.get(c.anomalyId);
+        return (
+          kb !== undefined &&
+          kb.primaryObjectIds.some((id) =>
+            extraction.mentionedObjectIds.includes(id)
+          )
+        );
+      });
   if (
-    topCandidate !== undefined &&
-    (topCandidate.disconfirmingHits.length > 0 ||
-      topCandidate.wrongBehaviorHits.length > 0)
+    wrongOrDisconfirmedCandidate !== undefined &&
+    (wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0 ||
+      wrongOrDisconfirmedCandidate.wrongBehaviorHits.length > 0)
   ) {
     return {
       needsAiAssistance: false,
       rankedCandidates: candidates,
       result: {
         status:
-          topCandidate.disconfirmingHits.length > 0
+          wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0
             ? 'contradicted'
             : 'no_supported_match',
         routingCategory: 'clear_rejection',
         rejectionCategory:
-          topCandidate.disconfirmingHits.length > 0
+          wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0
             ? 'contradicted'
             : 'incorrect_interpretation',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
-        matchedConcepts: topCandidate.matchedConcepts,
-        missingConcepts: topCandidate.missingConcepts,
+        matchedConcepts: extraction.concepts,
+        missingConcepts: wrongOrDisconfirmedCandidate.missingConcepts,
         contradictions:
-          topCandidate.disconfirmingHits.length > 0
-            ? [
-                "Your report contained conflicting descriptions of the object's behaviour.",
-              ]
+          wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0
+            ? ['Your report contains conflicting descriptions.']
             : [],
         alternativeInterpretations: [],
         confidence: 0.18,
@@ -265,12 +321,13 @@ export function evaluateReportSemantics(input: {
     };
   }
 
-  // 5. Vagueness check (before weak partial inference)
+  // 5. Vagueness vs unrelated non-observation check
   if (
     isTooVagueReport(
       extraction.normalizedText,
       extraction.tokens,
-      extraction.concepts
+      extraction.concepts,
+      extraction.mentionedObjectIds
     )
   ) {
     return {
@@ -287,6 +344,36 @@ export function evaluateReportSemantics(input: {
         contradictions: [],
         alternativeInterpretations: [],
         confidence: 0.2,
+        method: 'deterministic',
+        evaluatorVersion: EVALUATOR_VERSION,
+        partialCompoundOnly: false,
+        inferredAdditionalObjectIds,
+      },
+    };
+  }
+
+  if (
+    isUnrelatedNonObservation(
+      extraction.normalizedText,
+      extraction.tokens,
+      extraction.concepts,
+      extraction.mentionedObjectIds
+    )
+  ) {
+    return {
+      needsAiAssistance: false,
+      rankedCandidates: candidates,
+      result: {
+        status: 'no_supported_match',
+        routingCategory: 'gibberish_or_abusive',
+        rejectionCategory: 'unrecognizable',
+        canonicalDeductionId: null,
+        matchedAnomalyId: null,
+        matchedConcepts: extraction.concepts,
+        missingConcepts: [],
+        contradictions: ["This report doesn't describe anything you observed."],
+        alternativeInterpretations: [],
+        confidence: 0,
         method: 'deterministic',
         evaluatorVersion: EVALUATOR_VERSION,
         partialCompoundOnly: false,
@@ -333,6 +420,7 @@ export function evaluateReportSemantics(input: {
     const looksMeaningful =
       extraction.tokens.length >= 3 &&
       (hasSpecificConcept ||
+        OBSERVATION_CUE_RE.test(extraction.normalizedText) ||
         !VAGUE_DESCRIPTOR_RE.test(extraction.normalizedText)) &&
       anyCrossObjectHint === undefined;
 
@@ -344,13 +432,14 @@ export function evaluateReportSemantics(input: {
         routingCategory: looksMeaningful
           ? 'potentially_meaningful_unmatched'
           : 'clear_rejection',
-        rejectionCategory:
-          anyCrossObjectHint !== undefined
+        rejectionCategory: looksMeaningful
+          ? 'not_in_reality'
+          : anyCrossObjectHint !== undefined
             ? 'not_in_reality'
             : 'unrecognizable',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
-        matchedConcepts: best?.matchedConcepts ?? extraction.concepts,
+        matchedConcepts: extraction.concepts,
         missingConcepts: best?.missingConcepts ?? [],
         contradictions: [],
         alternativeInterpretations: enriched

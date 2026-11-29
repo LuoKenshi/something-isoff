@@ -118,8 +118,9 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
 
     assert.equal(manager.startSession(SESSION_STANDARD_THREE).ok, true);
     assert.equal(manager.getState(), 'orientation');
+    assert.equal(manager.getSnapshot().orientationRemainingSeconds, null);
 
-    // Deductions disabled during orientation
+    // Deductions disabled during unlimited Look around preparation
     assert.equal(
       manager.addDraftDeduction({
         objectId: 'lamp',
@@ -128,23 +129,26 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
       false
     );
 
-    // Pause blocks countdown progression
-    const beforePause = manager.getSnapshot().orientationRemainingSeconds;
-    manager.setPaused(true);
-    manager.tick(0.1, engine);
-    assert.equal(
-      manager.getSnapshot().orientationRemainingSeconds,
-      beforePause
-    );
+    // Unlimited preparation never auto-expires; player finishes explicitly with Begin
+    for (let i = 0; i < 600; i += 1) {
+      manager.tick(0.1, engine);
+    }
+    assert.equal(manager.getState(), 'orientation');
 
-    // Resume and finish 40s orientation via countdown + transition
-    manager.setPaused(false);
-    for (let i = 0; i < 450; i += 1) {
+    manager.finishOrientation();
+    for (let i = 0; i < 20; i += 1) {
       manager.tick(0.1, engine);
       if (manager.getState() === 'investigating') break;
     }
     assert.equal(manager.getState(), 'investigating');
     assert.equal(manager.getSnapshot().currentRealityIndex, 0);
+
+    // Pause blocks countdown progression during investigation
+    const beforePause = manager.getSnapshot().realityRemainingSeconds!;
+    manager.setPaused(true);
+    manager.tick(0.1, engine);
+    assert.equal(manager.getSnapshot().realityRemainingSeconds, beforePause);
+    manager.setPaused(false);
 
     // Temporal anomaly reversing fictional clock never rewinds or alters session countdown
     engine.loadScenario(SESSION_COMPOUND_TEST.realities[0]!.scenario);
@@ -162,6 +166,7 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
   await it('enforces draft limits, edit/delete, duplicate prevention, and stable declaration mutual exclusivity', () => {
     const manager = new InvestigationSessionManager({
       ...SESSION_NORMAL_TEST,
+      preparationUntimed: false,
       orientationDurationSeconds: 0,
       transitionDurationSeconds: 0,
     });
@@ -238,6 +243,7 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
     const manager = new InvestigationSessionManager(
       {
         ...SESSION_STANDARD_THREE,
+        preparationUntimed: false,
         orientationDurationSeconds: 0,
         transitionDurationSeconds: 0,
       },
@@ -341,6 +347,7 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
     // 2. Abandonment retains partial results and prevents further submissions
     const manager = new InvestigationSessionManager({
       ...SESSION_NORMAL_TEST,
+      preparationUntimed: false,
       orientationDurationSeconds: 0,
       transitionDurationSeconds: 0,
     });

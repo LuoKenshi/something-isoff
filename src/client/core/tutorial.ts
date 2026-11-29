@@ -25,9 +25,8 @@ const STEPS: readonly TutorialStepInfo[] = [
     index: 1,
     totalSteps: 7,
     title: 'Move',
-    desktopInstruction: 'Use WASD or Arrow keys to walk around the bedroom.',
-    touchInstruction:
-      'Drag the lower-left joystick to walk around the bedroom.',
+    desktopInstruction: 'Use WASD or Arrow keys to walk around.',
+    touchInstruction: 'Drag the bottom-left joystick to walk around.',
   },
   {
     id: 'interact',
@@ -35,59 +34,56 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Interact',
     desktopInstruction:
-      'Approach an object (Lamp, Wardrobe, Door, Bed) and press E or click it.',
-    touchInstruction:
-      'Approach an object and tap it or tap the lower-right ACT button.',
+      'Walk up to something (Lamp, Wardrobe, Door, Bed) and press E or click it.',
+    touchInstruction: 'Walk up to something and tap it or tap ACT.',
   },
   {
     id: 'inspect',
     index: 3,
     totalSteps: 7,
-    title: 'Inspect Closely',
+    title: 'Look Closely',
     desktopInstruction:
-      'Walk to the Window, Clock, or Desk and press E to open close inspection.',
+      'Walk to the Window, Clock, or Desk and press E to take a closer look.',
     touchInstruction:
-      'Walk to the Window, Clock, or Desk and tap ACT to open close inspection.',
+      'Walk to the Window, Clock, or Desk and tap ACT for a closer look.',
   },
   {
     id: 'camera',
     index: 4,
     totalSteps: 7,
-    title: 'Camera Zoom & Reset',
+    title: 'Zoom',
     desktopInstruction:
-      'Zoom in using Mouse Wheel or + (top-right), then reset overview with 0, R, or FIT.',
-    touchInstruction:
-      'Tap + (top-right) to zoom closer, then tap FIT to return to overview.',
+      'Zoom in with the Mouse Wheel or + (top-right), then reset with 0, R, or FIT.',
+    touchInstruction: 'Tap + (top-right) to zoom in, then tap FIT to reset.',
   },
   {
     id: 'notebook',
     index: 5,
     totalSteps: 7,
-    title: 'Investigation Log',
+    title: 'Notebook',
     desktopInstruction:
-      'Press N or click LOG (top-right) to check your saved notes and records.',
-    touchInstruction:
-      'Tap LOG (top-right) to check your saved notes and records.',
+      'Press N or click NOTEBOOK (top-right) to view your saved notes.',
+    touchInstruction: 'Tap NOTEBOOK (top-right) to view your saved notes.',
   },
   {
     id: 'report',
     index: 6,
     totalSteps: 7,
-    title: 'Report Anomaly',
+    title: 'Report',
     desktopInstruction:
-      'Look at the Window, press F or click REPORT, and describe what you observed in your own words.',
+      'Check the Window, press F or click REPORT, and write what looks wrong in your own words.',
     touchInstruction:
-      'Look at the Window, tap REPORT, and describe what you observed in your own words.',
+      'Check the Window, tap REPORT, and write what looks wrong in your own words.',
   },
   {
     id: 'submit',
     index: 7,
     totalSteps: 7,
-    title: 'Finalise & Submit',
+    title: 'Finish',
     desktopInstruction:
-      'Click SUBMIT (top-right) to review your notes or choose "Nothing seems out of place.", then confirm.',
+      'Click SUBMIT (top-right) to finish the room and see how reports work.',
     touchInstruction:
-      'Tap SUBMIT (top-right) to review your notes or choose "Nothing seems out of place.", then confirm.',
+      'Tap SUBMIT (top-right) to finish the room and see how reports work.',
   },
 ];
 

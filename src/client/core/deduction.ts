@@ -73,7 +73,7 @@ export const REPORTABLE_OBJECTS: readonly ReportableObjectOption[] = [
   { objectId: 'bed', label: 'Bed & Pillow' },
   { objectId: 'desk', label: 'Desk & Items' },
   { objectId: 'chair', label: 'Desk Chair' },
-  { objectId: 'notebook', label: 'Investigation Log' },
+  { objectId: 'notebook', label: 'Notebook' },
   { objectId: 'room', label: 'Multiple / Entire Room' },
 ];
 
@@ -465,7 +465,7 @@ function mapHybridOutcomeToValidation(
     return {
       status: 'duplicate',
       matchedAnomalyId: matchedId,
-      feedbackMessage: 'You already reported this abnormality.',
+      feedbackMessage: 'You already reported this finding.',
       rejectionCategory: 'duplicate',
     };
   }
@@ -479,7 +479,7 @@ function mapHybridOutcomeToValidation(
       return {
         status: 'duplicate',
         matchedAnomalyId: matchedId,
-        feedbackMessage: 'You already reported this abnormality.',
+        feedbackMessage: 'You already reported this finding.',
         rejectionCategory: 'duplicate',
       };
     }
