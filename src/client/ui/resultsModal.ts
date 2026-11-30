@@ -12,6 +12,7 @@ export type ResultsModalCallbacks = {
   readonly onReviewLog: () => void;
   readonly onPlayPractice: () => void;
   readonly onMainMenu: () => void;
+  readonly onRetryEvaluation?: () => void;
 };
 
 type ResultsViewMode = 'summary' | 'review';
@@ -90,6 +91,12 @@ export class ResultsModal {
   private viewMode: ResultsViewMode = 'summary';
   private realityCursor = 0;
   private openFlag = false;
+  private checkingEvaluation = false;
+
+  setCheckingEvaluation(checking: boolean): void {
+    this.checkingEvaluation = checking;
+    if (this.openFlag) this.render();
+  }
 
   constructor(_scene: Phaser.Scene, callbacks: ResultsModalCallbacks) {
     this.callbacks = callbacks;
@@ -232,6 +239,8 @@ export class ResultsModal {
     this.realityNavEl.hidden = true;
 
     const m = s.provisionalMetrics;
+    const pending =
+      this.checkingEvaluation || m.pendingTechnicalEvaluations > 0;
     const accuracyText =
       m.accuracyPercent === null ? 'N/A' : `${m.accuracyPercent}%`;
 
@@ -240,7 +249,11 @@ export class ResultsModal {
 
     const scoreVal = document.createElement('div');
     scoreVal.className = 'nl-score-value';
-    scoreVal.textContent = `${m.provisionalScore} / 1000`;
+    scoreVal.textContent = pending
+      ? this.checkingEvaluation
+        ? 'Checking reports...'
+        : 'Evaluation pending'
+      : `${m.provisionalScore} / 1000`;
 
     heroEl.appendChild(scoreVal);
 
@@ -270,12 +283,30 @@ export class ResultsModal {
       metricsList.appendChild(rowEl);
     }
 
-    this.scrollEl.append(heroEl, metricsList);
+    this.scrollEl.append(heroEl);
+    if (!pending) this.scrollEl.append(metricsList);
+    if (pending) {
+      const notice = document.createElement('p');
+      notice.className = 'nl-review-note';
+      notice.textContent =
+        'Your reports are saved for this session. Unfinished checks do not count as wrong. Keep this screen open to retry.';
+      this.scrollEl.append(notice);
+      if (!this.checkingEvaluation) {
+        const retry = document.createElement('button');
+        retry.className = 'nl-btn nl-btn-primary';
+        retry.textContent = 'Retry pending reports';
+        retry.addEventListener('click', () =>
+          this.callbacks.onRetryEvaluation?.()
+        );
+        this.scrollEl.append(retry);
+      }
+    }
 
     const reviewBtn = document.createElement('button');
     reviewBtn.type = 'button';
     reviewBtn.className = 'nl-btn nl-btn-primary';
     reviewBtn.textContent = 'Review Investigation';
+    reviewBtn.disabled = pending;
     reviewBtn.addEventListener('click', () => {
       this.viewMode = 'review';
       this.realityCursor = 0;

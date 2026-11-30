@@ -1,40 +1,39 @@
-# Natural-Language Deduction & Phase 4.2 Architecture
+# Natural-language deduction: Phase 4.2.1
 
-## Overview
+The pure language modules and authored 48-anomaly knowledge base now live in `src/shared/evaluation/`. Existing `src/client/core/` import paths re-export them. Both client and server use the same definitions without importing Phaser, DOM or server APIs into shared code.
 
-Phase 4.1, 4.1.1, and 4.2 implement a spoiler-free natural-language deduction system evaluated through a modular **hybrid deterministic + AI-ready pipeline** paired with **independent gameplay evidence verification**, a **48-anomaly Knowledge Base** (`A01`–`A48`, see [ANOMALY_CATALOGUE.md](ANOMALY_CATALOGUE.md)), compatibility-checked seeded scenario generation, unlimited `"Look around"` preparation, `3 × (150s + 30s)` reality windows, balanced `score-v2` provisional scoring, and a scrollable investigation review.
+## Pipeline
 
-## Core Modules
+1. Normalize up to 300 characters, preserve negation, correct conservative typos, reject prompt injection/noise, and resolve the selected object's context.
+2. Extract object/behavior concepts and evaluate authored full/partial rules. Distinctive observed behavior is sufficient for ordinary anomalies; a player need not name the trigger. A12 full credit still requires the causal time-reversal relationship.
+3. Route clear matches and clear rejections deterministically. Only ambiguous or meaningful unmatched observations qualify for optional AI. Unknown switching-off descriptions are not treated as vague solely because they include the word off.
+4. After the full standard session ends, query `/api/evaluation-policy`. Approved testers can send eligible observations to `POST /api/evaluate-deduction`. The server reconstructs possible interpretations; it accepts no client-authored knowledge, active anomaly list or scores.
+5. Validate a strict structured interpretation and independently compare it with the locked gameplay evidence. An absent or unobserved anomaly cannot earn credit from an AI match. All explanations shown to players come from authored game text.
+6. Re-run the existing duplicate/compound aggregation and score-v2 calculation. Successful interpretations are reused; technical failures remain pending and retryable within the current session. A reset invalidates late replies.
 
-1. **Normalization & Contextual Resolution (`src/client/core/textNormalization.ts`)**
-   - NFKC canonicalization, control/zero-width character stripping, max `300`-character limit (`MAX_REPORT_LENGTH`), prompt-injection detection, contraction expansion preserving explicit negations (`wasn't -> was not`, `its -> it is`), domain aliases, conservative typo correction (including `wardrope/wadrope -> wardrobe`, `duplictes -> duplicates`, `minature -> miniature`, `blnket -> blanket`, `streched -> stretched`, `timstamp -> timestamp`), and `resolveContextualPronouns()`.
+The policy check happens at completion, not on every keystroke or report edit. Disabled/unavailable policy means deterministic mode. An attempted provider evaluation that fails is never silently converted into a penalized incorrect report. Pending results hide score/accuracy and review until resolved. Leaving/reloading the local session loses pending reports; persistence is out of scope.
 
-2. **Semantic Concept & Relation Extraction (`src/client/core/semanticConcepts.ts`)**
-   - Uses `selectedObjectId` context as implicit default subject when players omit repeating the selected object's name.
-   - Extracts subject tags (`bed_subject`, `desk_subject`, `mirror_subject`, etc.), relational behaviors across all 48 anomalies (`A01`–`A48`), clause-scoped negations (`but`, `yet`, `however`, `although`, coordinated contrast clauses), direct contradictions, and scoped multi-claim anti-shotgun detection.
+## Human regression fixes
 
-3. **Versioned Knowledge Base (`src/client/core/anomalyKnowledgeBase.ts`)**
-   - Stores authored definitions (`ANOMALY_KNOWLEDGE_VERSION = 'kb-v1.0'`) for all **48 anomalies (`A01`–`A48`)**, separating canonical behaviors, grounded player explanations, observable evidence criteria, full/partial rules with symptom tags, and disconfirming / wrong-behavior concepts. Never leaked during active exploration or inside object inspection text (`describeObjectState` remains strictly neutral and observational).
+- A09: notebook-only descriptions lacked the desk-items subject; displacement and the `switchingd` typo were unrecognized. The selected desk supplies context and swapping/displacement descriptions now match.
+- A42: plural/extra mug descriptions lacked the required desk subject. Selected-object context and duplicate-count language now match.
+- A08: finding a note is an incomplete observation of the changing-note anomaly. The explanation acknowledges the note and identifies the missing observation, instead of denying that anything happened.
+- Similar descriptions of one discovery remain duplicates, contributing neither extra credit nor an incorrect-report penalty.
 
-4. **Hybrid Routing & Evaluator (`ruleBasedEvaluator.ts`, `semanticEvaluator.ts`, `hybridDeductionEvaluator.ts`)**
-   - Evaluator version: `nl-eval-v2`.
-   - Categorizes submissions into explicit routing buckets (`clear_match`, `clear_rejection`, `potentially_meaningful_unmatched`, `ambiguous`, `gibberish_or_abusive`) and returns concrete, non-generic player explanations (`too_vague`, `not_in_reality`, `incorrect_interpretation`, `insufficient_evidence`, `unrecognizable`, `contradicted`, `duplicate`).
-   - Distinguishes active clock-reversal evidence (`active: true`) from completed time-infection reverts (`observable: true`) and aggregates distinct `A12` partial symptoms (`clock-backward`, `auto-revert:wardrobe`, `auto-revert:lamp`) without duplicate inflation.
+The exact human sentences, unseen/unobserved evidence cases and equivalent duplicates are in `phase421Regression.test.ts`. Language matching is not evidence: tests explicitly reject accurate descriptions without the required gameplay record.
 
-5. **Optional Server-Side AI Fallback Boundary (`aiEvaluationProvider.ts`, `src/server/routes/api.ts`)**
-   - **Endpoint:** `POST /api/evaluate-deduction` (server-side only; zero client API keys).
-   - **Default State:** **Disabled by default (`configured: false`)**. When Devvit `@devvit/settings` (`aiEvaluationEnabled = true` and `aiApiKey` via `devvit secret set`) are not configured, the client uses `NullAiEvaluationProvider` cleanly with zero external network calls and zero automatic billing charges.
-   - **Supported Providers (Optional Opt-In):** Google Gemini (`generativelanguage.googleapis.com`, e.g., `gemini-2.5-flash` / `gemini-2.0-flash` / `gemini-2.5-flash-lite`) or OpenAI (`api.openai.com`, e.g., `gpt-4.1-mini` / `gpt-4o-mini`), strictly schema-validated and non-penalising (`technical_failure`) if unavailable or rate-limited.
-   - **Estimated Cost Profile:** At standard token prices (~400 input + ~120 output tokens per ambiguous/unmatched fallback call, invoked only when deterministic evaluation returns `needsAiAssistance = true` — under ~1–2 calls per player session), 1,000 daily sessions (~1,500 fallback calls) cost well under ~\$0.30/day on Gemini Flash / GPT-4.1-mini tiers.
+## Timing, baseline and scoring
 
-## Timing, Randomisation & Scoring (`src/shared/challenge.ts`, `scenarioGenerator.ts`, `src/shared/scoring.ts`)
+See [scenario and timing policy](SCENARIO_GENERATION.md) and the [48-anomaly baseline audit](BASELINE_AUDIT.md). Each of three realities has unlimited preparation, then 150 seconds of active investigation and a 30-second finalization window. Writing freezes the investigation and world; finalization continues. Five report slots remain separate from the generator's maximum three-anomaly budget. Unlimited preparation and writing mean there is no nine-minute wall-clock session cap.
 
-- **Look around Preparation:** Unlimited untimed baseline exploration (`orientationRemainingSeconds: null`) with `[Begin]` button; clearing preparation records before Reality `01` starts while keeping character position safe inside walkable bounds.
-- **Investigation:** **`150s`** per reality (`R1`–`R3`), plus optional early submission.
-- **Finalisation (`finalizing_deductions`):** `30s` window once exploration ends (max timed investigation + finalisation duration: **`9m 00s`** across 3 realities). Character movement, interactions, inspection, zoom, fictional clock, and anomaly simulation freeze against captured evidence while preserving active `<textarea>` drafts.
-- **Randomisation:** `generateStandardInvestigationManifest`, `generateRandomPracticeManifest`, and `generateDailySessionManifest` enforce `areAnomaliesCompatible()`, zero cross-reality duplicates, max `1` stable reality per 3-reality run, and budget `<= maxDeductionsPerReality`. Verified across `1,000` daily seeds: all `48` anomalies reachable (`89–143` placements each, `17.9%` stable session rate, `0` conflicts).
-- **Provisional Scoring (`score-v2`, `0..1000`):** Full anomaly discovery / confirmed compound / correct stable claim = `+100`; partial compound = `+50` (capped at `50` partial or `100` max per compound anomaly); incorrect / insufficient evidence / wrong stable claim = **`-20`**; duplicates & missed = `0`.
+Score-v2 is unchanged: +100 full discovery/correct stable/confirmed compound, +50 partial compound, -20 incorrect/insufficient-evidence/wrong stable; zero duplicate or missed penalties. Each compound remains capped at one full discovery. Accuracy excludes duplicates and technical failures; it is N/A with no evaluable submissions. Scoring is local and provisional.
 
-## Phase 5 Preparation
+## Security, configuration and measurements
 
-- Future Phase 5 server-side daily manifests, Redis persistence, and authoritative verification will inherit `RULES_VERSION_PHASE_4 = '0.4.2'`, `ANOMALY_REGISTRY_VERSION = 'reg-v2.0'`, `GENERATOR_VERSION = 'gen-v1.0'`, `SCORE_RULES_VERSION = 'score-v2'`, `EVALUATOR_VERSION = 'nl-eval-v2'`, `DailyChallengeIdentity` (`src/shared/challenge.ts`), unlimited `"Look around"` prep + `3 × (150s + 30s)`, and optional `/api/evaluate-deduction`.
+[AI setup and safeguards](AI_EVALUATION_SETUP.md) describes the OpenAI-only adapter, disabled defaults, tester allowlist, request caps, leases, budgets, structured validation, privacy controls, explicit live-verification blocker, provider requirements and estimated costs. No live provider quality, latency or cost results are claimed.
+
+[Reproducible benchmark](phase421-benchmark.json): 143/144 authored KB positives accepted, 0/105 authored negative false positives, no absent/unobserved acceptance in that corpus. A fresh 48-sentence audit accepted 27/48; 20 of 21 misses route to AI after correcting the general power-action routing bug. One A30 paraphrase is confidently confused with A06 and does not reach AI. These results are not a claim of general 95% natural-language accuracy. [Initial pre-routing-fix measurements](phase421-benchmark-initial.json) remain available. A new external human corpus and live provider evaluation are still needed.
+
+## Phase 5 requirements
+
+Do not treat `completedSession:true` or client evidence as authoritative. Future ranked/public service needs server-owned session/report IDs and locks, server-authenticated evidence, server scoring, durable idempotency/retries, reviewed retention/deletion and abuse controls, and an explicit fair timing policy. This milestone does not implement those systems.

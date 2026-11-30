@@ -38,3 +38,11 @@ export function formatDailyChallengeBanner(
 ): string {
   return `${formatDailyNumber(identity.displayNumber)} · Three realities · One investigation`;
 }
+
+/** Player report capacity is independent of the hidden anomaly generation budget. */
+export const MAX_REPORTS_PER_REALITY = 5;
+export const MAX_ANOMALIES_PER_REALITY = 3;
+export const REPORT_WRITING_POLICY = {
+  pauseInvestigation: true,
+  maximumSeconds: null,
+};

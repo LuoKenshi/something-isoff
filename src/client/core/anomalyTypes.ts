@@ -151,6 +151,8 @@ export type AnomalyVisualOverrides = {
   readonly tvChannelZeroActive: boolean;
   readonly tvFeedOverride?: TvOverrideFeedMode;
   readonly tvFrozenSnapshot?: TvFrozenRoomSnapshot;
+  readonly tvRoomSnapshot?: TvFrozenRoomSnapshot;
+  readonly wardrobeFloatFrame?: number;
   readonly tvMissingFurnitureId?: 'bed' | 'wardrobe' | 'desk';
   readonly tvStillBroadcastingActive?: boolean;
   readonly lampWrongShadowActive: boolean;

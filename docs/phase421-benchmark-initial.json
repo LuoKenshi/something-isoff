@@ -1,0 +1,644 @@
+{
+  "corpus": {
+    "positives": 144,
+    "acceptedPositives": 143,
+    "negatives": 105,
+    "falsePositives": 0,
+    "absentAccepted": 0,
+    "unobservedAccepted": 0
+  },
+  "heldOut": {
+    "total": 48,
+    "accepted": 27,
+    "aiEligible": 18,
+    "missed": [
+      {
+        "id": "A07",
+        "text": "The scenery beyond the window had the ground above the sky.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A09",
+        "text": "The notebook and cup traded spots without me touching them.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A11",
+        "text": "My log said I searched behind the wardrobe but I never did that.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A13",
+        "text": "The mirror copied each move a few seconds too late.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A14",
+        "text": "I stood in front of the mirror but nobody was reflected.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A18",
+        "text": "The bed was in front of me but absent from the TV room picture.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A19",
+        "text": "I turned the television off and it carried on showing its picture.",
+        "accepted": false,
+        "outcome": "too_vague",
+        "aiEligible": false,
+        "route": "clear_rejection"
+      },
+      {
+        "id": "A22",
+        "text": "The clock only ticked when I stopped watching it.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A23",
+        "text": "Switching off the lamp did not remove its glow.",
+        "accepted": false,
+        "outcome": "too_vague",
+        "aiEligible": false,
+        "route": "clear_rejection"
+      },
+      {
+        "id": "A25",
+        "text": "A bright patch followed my feet across the floor.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A28",
+        "text": "The clothes hung in empty air without anything supporting them.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A30",
+        "text": "The doorway led to our bedroom except the furniture was in the wrong places.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": false,
+        "route": "clear_match"
+      },
+      {
+        "id": "A32",
+        "text": "One window pane had rain and the other was sunny at the same time.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A34",
+        "text": "The moon kept sliding sideways to stay opposite me.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A36",
+        "text": "Something was wriggling underneath the blanket.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A37",
+        "text": "There was an air gap between the pillow and the mattress.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A39",
+        "text": "Every new page of the desk book had the same text on it.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A42",
+        "text": "Three copies of the same cup stood on the desk.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A43",
+        "text": "The chair swivelled to face me wherever I went.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A45",
+        "text": "Walking close made the chair vanish, backing away brought it back.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      },
+      {
+        "id": "A47",
+        "text": "A notebook entry kept changing to dates that cannot exist.",
+        "accepted": false,
+        "outcome": "incorrect",
+        "aiEligible": true,
+        "route": "potentially_meaningful_unmatched"
+      }
+    ]
+  },
+  "latencyMs": {
+    "samples": 585,
+    "median": 0.47440000000005966,
+    "p95": 1.1721999999999753,
+    "max": 49.3852
+  },
+  "generator": {
+    "sessions": 1000,
+    "realities": 3000,
+    "counts": {
+      "0": 170,
+      "1": 534,
+      "2": 1495,
+      "3": 801
+    },
+    "maximum": 3,
+    "maximumReports": 5,
+    "stableSessions": 170,
+    "selected": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14",
+      "A15",
+      "A16",
+      "A17",
+      "A18",
+      "A19",
+      "A20",
+      "A21",
+      "A22",
+      "A23",
+      "A24",
+      "A25",
+      "A26",
+      "A27",
+      "A28",
+      "A29",
+      "A30",
+      "A31",
+      "A32",
+      "A33",
+      "A34",
+      "A35",
+      "A36",
+      "A37",
+      "A38",
+      "A39",
+      "A40",
+      "A41",
+      "A42",
+      "A43",
+      "A44",
+      "A45",
+      "A46",
+      "A47",
+      "A48"
+    ]
+  },
+  "liveHybrid": {
+    "measured": false,
+    "reason": "No authorized live credentials or paid requests. Mock integration tests measure control flow only."
+  },
+  "rows": [
+    {
+      "id": "A01",
+      "text": "My double raised its arm even though I never touched the controls.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A02",
+      "text": "Seconds were counting down on that wall clock.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A03",
+      "text": "The TV showed this bedroom with a second person in it.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A04",
+      "text": "The chair shadow leaned toward the lit lamp.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A05",
+      "text": "There was another tiny wardrobe inside the wardrobe, and another inside that.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A06",
+      "text": "Beyond the doorway I could see this bedroom again.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A07",
+      "text": "The scenery beyond the window had the ground above the sky.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A08",
+      "text": "The paper beneath the pillow had different words each time I checked.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A09",
+      "text": "The notebook and cup traded spots without me touching them.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A10",
+      "text": "The chair ended up somewhere else while my back was turned.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A11",
+      "text": "My log said I searched behind the wardrobe but I never did that.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A12",
+      "text": "Time was going backwards and that made the lamp undo my switch and the wardrobe undo my opening it.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A13",
+      "text": "The mirror copied each move a few seconds too late.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A14",
+      "text": "I stood in front of the mirror but nobody was reflected.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A15",
+      "text": "My reflection was wearing an outfit that was not mine.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A16",
+      "text": "Somebody else appeared behind my reflection.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A17",
+      "text": "The TV picture stayed stuck on where I used to be standing.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A18",
+      "text": "The bed was in front of me but absent from the TV room picture.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A19",
+      "text": "I turned the television off and it carried on showing its picture.",
+      "accepted": false,
+      "outcome": "too_vague",
+      "aiEligible": false,
+      "route": "clear_rejection"
+    },
+    {
+      "id": "A20",
+      "text": "The clock suddenly leapt several minutes forward.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A21",
+      "text": "There were two sets of hands on one clock, disagreeing about the time.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A22",
+      "text": "The clock only ticked when I stopped watching it.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A23",
+      "text": "Switching off the lamp did not remove its glow.",
+      "accepted": false,
+      "outcome": "too_vague",
+      "aiEligible": false,
+      "route": "clear_rejection"
+    },
+    {
+      "id": "A24",
+      "text": "The lamps pool of light was way over on the other side of the room.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A25",
+      "text": "A bright patch followed my feet across the floor.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A26",
+      "text": "The wardrobe was full of water.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A27",
+      "text": "I kept reopening the wardrobe and found different clothes each time.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A28",
+      "text": "The clothes hung in empty air without anything supporting them.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A29",
+      "text": "Through the open door I saw a star filled sea instead of a corridor.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A30",
+      "text": "The doorway led to our bedroom except the furniture was in the wrong places.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A31",
+      "text": "There were bricks immediately behind the open door.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A32",
+      "text": "One window pane had rain and the other was sunny at the same time.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A33",
+      "text": "Outside the window was the inside of this bedroom.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A34",
+      "text": "The moon kept sliding sideways to stay opposite me.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A35",
+      "text": "I lifted the pillow and it put itself back down.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A36",
+      "text": "Something was wriggling underneath the blanket.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A37",
+      "text": "There was an air gap between the pillow and the mattress.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A38",
+      "text": "The bed grew longer right across the floor.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A39",
+      "text": "Every new page of the desk book had the same text on it.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A40",
+      "text": "The words in the desk book changed while I read them.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A41",
+      "text": "The tipped mug kept its coffee sideways without spilling.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A42",
+      "text": "Three copies of the same cup stood on the desk.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A43",
+      "text": "The chair swivelled to face me wherever I went.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A44",
+      "text": "The chair hung above the floor with its shadow below it.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A45",
+      "text": "Walking close made the chair vanish, backing away brought it back.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A46",
+      "text": "The log listed the identical entry three times.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    },
+    {
+      "id": "A47",
+      "text": "A notebook entry kept changing to dates that cannot exist.",
+      "accepted": false,
+      "outcome": "incorrect",
+      "aiEligible": true,
+      "route": "potentially_meaningful_unmatched"
+    },
+    {
+      "id": "A48",
+      "text": "My log described what I was about to do before I did it.",
+      "accepted": true,
+      "outcome": "full",
+      "aiEligible": false,
+      "route": "clear_match"
+    }
+  ]
+}

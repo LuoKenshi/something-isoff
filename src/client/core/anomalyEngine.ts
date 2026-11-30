@@ -250,6 +250,10 @@ export class AnomalyEngine {
     }
   }
 
+  preserveNormalClock(seconds: number): void {
+    if (Number.isFinite(seconds)) this.effectiveClockSeconds = seconds;
+  }
+
   getEffectiveClockSeconds(): number {
     return this.effectiveClockSeconds;
   }
@@ -878,7 +882,7 @@ export class AnomalyEngine {
               inst.tvMovedAfterFreeze = true;
             }
           }
-          if (ctx.tvIsOn) {
+          if (ctx.tvIsOn && ctx.tvChannel === 'room') {
             inst.tvHasBeenTurnedOn = true;
             if (
               inst.tvMovedAfterFreeze ||
@@ -893,7 +897,7 @@ export class AnomalyEngine {
           break;
         }
         case 'A18': {
-          if (ctx.tvIsOn) {
+          if (ctx.tvIsOn && ctx.tvChannel === 'room') {
             inst.tvHasBeenTurnedOn = true;
             inst.lifecycle = this.promoteToObservable(inst.lifecycle);
           }
@@ -1645,9 +1649,17 @@ export class AnomalyEngine {
     let tvMissingFurnitureId: 'bed' | 'wardrobe' | 'desk' | undefined;
     let tvStillBroadcastingActive = false;
 
-    if (a17 !== undefined && a17.lifecycle !== 'deactivated') {
+    if (
+      a17 !== undefined &&
+      a17.lifecycle !== 'deactivated' &&
+      ctx.tvChannel === 'room'
+    ) {
       tvFeedOverride = 'frozen-room';
-    } else if (a18 !== undefined && a18.lifecycle !== 'deactivated') {
+    } else if (
+      a18 !== undefined &&
+      a18.lifecycle !== 'deactivated' &&
+      ctx.tvChannel === 'room'
+    ) {
       tvFeedOverride = 'missing-furniture';
       const rawMissing = a18.seededParams?.missingFurnitureId;
       tvMissingFurnitureId =
@@ -1757,7 +1769,9 @@ export class AnomalyEngine {
     }
 
     const a08 = this.instances.get('A08');
-    let pillowNote: AnomalyVisualOverrides['pillowNote'] = null;
+    let pillowNote: AnomalyVisualOverrides['pillowNote'] = ctx.pillowLifted
+      ? { visible: true, text: 'Remember to water the plant.', cycleIndex: 0 }
+      : null;
     if (a08 !== undefined && a08.pillowCycleCount > 0 && ctx.pillowLifted) {
       const idx = (a08.pillowCycleCount - 1) % PILLOW_NOTE_SEQUENCE.length;
       pillowNote = {
@@ -1852,6 +1866,29 @@ export class AnomalyEngine {
         : {}),
       tvHiddenChannelUnlocked,
       tvChannelZeroActive: ctx.tvIsOn && ctx.tvChannel === 'channel-zero',
+      ...(ctx.tvChannel === 'room'
+        ? {
+            tvRoomSnapshot: {
+              // Bounded 8 x 6 marker positions keep the world texture cache finite.
+              playerX:
+                100 +
+                Math.max(
+                  0,
+                  Math.min(7, Math.round((ctx.playerGround.x - 100) / 100))
+                ) *
+                  100,
+              playerY:
+                180 +
+                Math.max(
+                  0,
+                  Math.min(5, Math.round((ctx.playerGround.y - 180) / 90))
+                ) *
+                  90,
+              lampOn: ctx.lampIsOn,
+              wardrobeOpen: ctx.wardrobeIsOpen,
+            },
+          }
+        : {}),
       ...(tvFeedOverride !== undefined ? { tvFeedOverride } : {}),
       ...(tvFeedOverride === 'frozen-room' && this.frozenTvSnapshot !== null
         ? { tvFrozenSnapshot: this.frozenTvSnapshot }
@@ -1868,6 +1905,9 @@ export class AnomalyEngine {
       ...(wardrobeInteriorMode !== undefined ? { wardrobeInteriorMode } : {}),
       ...(wardrobeContentVariant !== undefined
         ? { wardrobeContentVariant }
+        : {}),
+      ...(wardrobeInteriorMode === 'floating-clothes'
+        ? { wardrobeFloatFrame: Math.floor(this.elapsedSeconds * 2) % 4 }
         : {}),
       doorImpossibleView,
       ...(doorInteriorMode !== undefined ? { doorInteriorMode } : {}),

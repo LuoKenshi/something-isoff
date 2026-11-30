@@ -83,7 +83,7 @@ export class ReportModal {
 
     this.titleEl = document.createElement('h2');
     this.titleEl.className = 'nl-report-title';
-    this.titleEl.textContent = 'Report';
+    this.titleEl.textContent = 'What did you notice?';
 
     const closeTopBtn = document.createElement('button');
     closeTopBtn.type = 'button';
@@ -154,6 +154,10 @@ export class ReportModal {
     this.textareaEl.maxLength = MAX_REPORT_LENGTH;
     this.textareaEl.rows = 4;
     this.textareaEl.placeholder = 'Write what you noticed in your own words...';
+    this.textareaEl.setAttribute(
+      'aria-description',
+      'Describe the room only. Do not include personal information.'
+    );
     this.textareaEl.setAttribute('autocomplete', 'off');
     this.textareaEl.setAttribute('spellcheck', 'true');
     this.textareaEl.addEventListener('input', () => this.updateCharCounter());
@@ -178,6 +182,11 @@ export class ReportModal {
     this.charCountEl = document.createElement('span');
     this.charCountEl.textContent = `0 / ${MAX_REPORT_LENGTH}`;
     metaRow.append(this.noteHintEl, this.charCountEl);
+    const privacy = document.createElement('p');
+    privacy.className = 'nl-review-note';
+    privacy.textContent =
+      'Describe the room only. Keep personal details out. Approved AI tests send unclear reports to OpenAI after the session.';
+    textLabel.appendChild(privacy);
 
     this.feedbackEl = document.createElement('div');
     this.feedbackEl.className = 'nl-feedback';

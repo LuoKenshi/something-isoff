@@ -33,7 +33,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(14, 17, 22, 0.62);
+  background: rgb(14, 17, 22);
   box-sizing: border-box;
   touch-action: pan-y;
   user-select: text;

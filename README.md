@@ -86,7 +86,7 @@ npm ci
 ```bash
 npm run test:types   # TypeScript composite build check (tsc --build)
 npm run lint         # ESLint across src/**/*.{ts,tsx}
-npm run test:unit    # 77 unit tests across 20 suites (including 1,000-seed & 48-anomaly NL suites)
+npm run test:unit    # 92 tests (including 1,000-seed, 48-anomaly and mocked server tests)
 npm run build        # Vite client + server production bundle
 npm run prettier     # Format all files with Prettier
 ```
@@ -136,3 +136,13 @@ All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automaticall
 ## License
 
 See [LICENSE](LICENSE).
+
+## Phase 4.2.1 playtesting
+
+Every reality now begins with unlimited Look around. Begin preserves the ordinary room state. Writing or editing a report hides and freezes the world and pauses investigation time; ordinary inspection keeps time running. The final 30-second reporting window still counts down. You have five report slots; generation remains capped at three anomalies. Score-v2 is unchanged.
+
+Read the [implementation and manual test report](docs/PHASE_4_2_1_REPORT.md), [48-anomaly baseline audit](docs/BASELINE_AUDIT.md), [timing/generator policy](docs/SCENARIO_GENERATION.md), and [AI setup](docs/AI_EVALUATION_SETUP.md). The AI path is implemented but disabled and has not been live-tested. Broader natural-language accuracy remains limited offline; measured misses are documented.
+
+## Fetch Domains
+
+- `api.openai.com`: optional server-side interpretation of short fictional-room reports after a completed session, restricted to approved consenting testers in `r/something_isoff_dev`. The server sends only sanitized report text, selected object IDs and authored definitions. No Reddit identity, gameplay evidence or score is sent. Generated explanations are never shown. Fetch approval, privacy/age review and explicit paid-usage approval are required before enabling the disabled settings. See [configuration, retention and safeguards](docs/AI_EVALUATION_SETUP.md).

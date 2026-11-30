@@ -85,7 +85,7 @@ void describe('objectState', async () => {
     assert.equal(lampDef?.baseState.isOn, true);
   });
 
-  await it('handles television power and 3-channel cycling while rejecting channel change when off', () => {
+  await it('handles television power and 4-channel cycling while rejecting channel change when off', () => {
     const store = new SessionObjectStateStore(BEDROOM_ROOM);
 
     // Channel change blocked while powered off
@@ -128,6 +128,14 @@ void describe('objectState', async () => {
     );
     assert.equal(ch3?.nextState.channel, 'test-pattern');
 
+    const roomChannel = applyObjectAction(
+      store,
+      BEDROOM_ROOM,
+      'television',
+      'next_channel',
+      startClock
+    );
+    assert.equal(roomChannel?.nextState.channel, 'room');
     const wrapCh1 = applyObjectAction(
       store,
       BEDROOM_ROOM,

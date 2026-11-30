@@ -1,3 +1,4 @@
+import { MAX_REPORTS_PER_REALITY } from '../../shared/challenge.ts';
 import {
   ANOMALY_REGISTRY_VERSION,
   DAILY_FINALIZING_DURATION_SECONDS,
@@ -509,7 +510,7 @@ export function generateDailySessionManifest(
     orientationDurationSeconds: 0,
     finalizingDurationSeconds: DAILY_FINALIZING_DURATION_SECONDS,
     transitionDurationSeconds: 1.1,
-    maxDeductionsPerReality: 3,
+    maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
     timingEnabled: true,
     allowDeveloperControls: false,
     dailyIdentity,
@@ -542,7 +543,7 @@ export function generateStandardInvestigationManifest(
     orientationDurationSeconds: 0,
     finalizingDurationSeconds: DAILY_FINALIZING_DURATION_SECONDS,
     transitionDurationSeconds: 1.1,
-    maxDeductionsPerReality: 3,
+    maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
     timingEnabled: true,
     allowDeveloperControls: false,
     realities,
@@ -573,7 +574,7 @@ export function generateRandomPracticeManifest(
     rulesVersion: '0.4.2.0',
     orientationDurationSeconds: 0,
     transitionDurationSeconds: 0.9,
-    maxDeductionsPerReality: 3,
+    maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
     timingEnabled: false,
     allowDeveloperControls: true,
     realities,

@@ -1,3 +1,4 @@
+import { normalReality } from './realityBaseline.ts';
 import {
   DEFAULT_ANOMALY_REGISTRY,
   type AnomalyRegistry,
@@ -6,10 +7,16 @@ import type { AnomalyEngine } from './anomalyEngine.ts';
 import type { AnomalyRuntimeSnapshot } from './anomalyTypes.ts';
 import {
   aggregateSessionEvaluation,
+  buildEvidenceSnapshot,
   evaluateRealitySubmission,
   type DeductionSubmission,
 } from './deduction.ts';
 import { normalizeReportText } from './textNormalization.ts';
+import {
+  evaluateHybridReportAsync,
+  type HybridDeductionEvaluation,
+} from './hybridDeductionEvaluator.ts';
+import type { AiEvaluationProvider } from './naturalLanguageTypes.ts';
 import { SCENARIO_NORMAL } from './scenarios.ts';
 import { SESSION_STANDARD_THREE } from './sessionManifests.ts';
 import type {
@@ -102,6 +109,7 @@ export class InvestigationSessionManager {
   private totalInvestigationSeconds = 0;
   private transitionRemainingSeconds = 0;
   private paused = false;
+  private reportWriting = false;
 
   private draftSequence = 0;
   private draftsByReality = new Map<number, DraftDeduction[]>();
@@ -112,6 +120,85 @@ export class InvestigationSessionManager {
   >();
   private lockedResults: RealityEvaluationResult[] = [];
   private finalSummary: SessionEvaluationSummary | null = null;
+  private evaluationGeneration = 0;
+  private evaluationInProgress = false;
+  private readonly completedInterpretations = new Map<
+    string,
+    HybridDeductionEvaluation
+  >();
+
+  /** Only locked, completed investigations may invoke the optional interpreter.
+   * Reuses the original evidence and scoring pipeline; retries only pending work.
+   * A reset invalidates late network replies before they can affect a new run. */
+  async evaluateCompletedSession(
+    provider: AiEvaluationProvider
+  ): Promise<SessionEvaluationSummary | null> {
+    if (
+      this.state !== 'completed' ||
+      this.manifest.mode !== 'standard' ||
+      this.evaluationInProgress
+    )
+      return null;
+    const generation = this.evaluationGeneration;
+    this.evaluationInProgress = true;
+    const updated: RealityEvaluationResult[] = [];
+    try {
+      for (const result of this.lockedResults) {
+        const snapshots =
+          this.frozenSnapshotsByReality.get(result.realityIndex) ?? [];
+        const drafts = this.draftsByReality.get(result.realityIndex) ?? [];
+        const interpretations = new Map<string, HybridDeductionEvaluation>();
+        for (const draft of drafts) {
+          if (!draft.reportText.trim()) continue;
+          const cached = this.completedInterpretations.get(draft.id);
+          const interpretation =
+            cached?.evaluationState !== 'pending_retry' && cached !== undefined
+              ? cached
+              : await evaluateHybridReportAsync({
+                  objectId: draft.objectId,
+                  text: draft.reportText,
+                  additionalObjectIds:
+                    draft.additionalObjectIds ??
+                    (draft.linkedObjectId ? [draft.linkedObjectId] : []),
+                  evidence: buildEvidenceSnapshot(snapshots, this.registry),
+                  aiProvider: provider,
+                });
+          if (generation !== this.evaluationGeneration) return null;
+          this.completedInterpretations.set(draft.id, interpretation);
+          interpretations.set(draft.id, interpretation);
+        }
+        updated.push(
+          evaluateRealitySubmission({
+            realityIndex: result.realityIndex,
+            realityLabel: result.realityLabel,
+            scenario: result.scenario,
+            durationUsedSeconds: result.durationUsedSeconds,
+            timedOut: result.timedOut,
+            declaredStable: result.declaredStable,
+            drafts,
+            anomalySnapshots: snapshots,
+            registry: this.registry,
+            interpretations,
+          })
+        );
+      }
+      if (generation !== this.evaluationGeneration) return null;
+      this.lockedResults = updated;
+      this.finalSummary = aggregateSessionEvaluation({
+        sessionId: this.manifest.id,
+        sessionLabel: this.manifest.label,
+        mode: this.manifest.mode,
+        status: 'completed',
+        totalRealities: this.manifest.realities.length,
+        totalInvestigationSeconds: this.totalInvestigationSeconds,
+        realityResults: updated,
+      });
+      return this.finalSummary;
+    } finally {
+      if (generation === this.evaluationGeneration)
+        this.evaluationInProgress = false;
+    }
+  }
 
   constructor(
     initialManifest: SessionManifest = SESSION_STANDARD_THREE,
@@ -147,7 +234,7 @@ export class InvestigationSessionManager {
       totalRealities: this.manifest.realities.length,
       currentScenario:
         this.state === 'orientation' || this.state === 'ready'
-          ? SCENARIO_NORMAL
+          ? normalReality(activeReality?.scenario ?? SCENARIO_NORMAL)
           : (activeReality?.scenario ?? SCENARIO_NORMAL),
       orientationRemainingSeconds: this.orientationRemainingSeconds,
       realityRemainingSeconds: this.realityRemainingSeconds,
@@ -155,7 +242,7 @@ export class InvestigationSessionManager {
       realityElapsedSeconds: this.realityElapsedSeconds,
       totalInvestigationSeconds: this.totalInvestigationSeconds,
       transitionRemainingSeconds: this.transitionRemainingSeconds,
-      paused: this.paused,
+      paused: this.isPaused(),
       draftCount: activeDrafts.length,
       maxDeductionsPerReality: this.manifest.maxDeductionsPerReality,
       declaredStable: this.isCurrentRealityDeclaredStable(),
@@ -202,24 +289,7 @@ export class InvestigationSessionManager {
       return { ok: true };
     }
 
-    if (
-      manifest.mode === 'standard' &&
-      (manifest.preparationUntimed === true ||
-        manifest.orientationDurationSeconds > 0)
-    ) {
-      this.orientationRemainingSeconds =
-        manifest.preparationUntimed === true ||
-        manifest.orientationDurationSeconds <= 0
-          ? null
-          : manifest.orientationDurationSeconds;
-      this.currentRealityIndex = 0;
-      this.realityRemainingSeconds = null;
-      this.transitionTo('orientation');
-      this.callbacks.onLoadScenario?.(SCENARIO_NORMAL, 'orientation');
-      return { ok: true };
-    }
-
-    this.enterReality(0);
+    this.enterPreparationOrReality(0);
     return { ok: true };
   }
 
@@ -235,17 +305,7 @@ export class InvestigationSessionManager {
     }
 
     this.orientationRemainingSeconds = null;
-    this.pendingNextRealityIndex = 0;
-    this.transitionRemainingSeconds = this.manifest.transitionDurationSeconds;
-
-    if (this.transitionRemainingSeconds <= 0) {
-      this.pendingNextRealityIndex = null;
-      this.enterReality(0);
-      return { ok: true };
-    }
-
-    this.transitionTo('reality_transition');
-    this.callbacks.onTransitionStarted?.(-1, 0);
+    this.enterReality(this.currentRealityIndex);
     return { ok: true };
   }
 
@@ -253,12 +313,23 @@ export class InvestigationSessionManager {
     this.paused = paused;
   }
 
+  setReportWriting(open: boolean): void {
+    this.reportWriting = open;
+  }
+
   isPaused(): boolean {
-    return this.paused;
+    return (
+      this.paused ||
+      (this.reportWriting &&
+        (this.state === 'investigating' ||
+          this.state === 'reviewing_deductions' ||
+          this.state === 'tutorial'))
+    );
   }
 
   isExplorationFrozen(): boolean {
     return (
+      this.isPaused() ||
       this.state === 'finalizing_deductions' ||
       this.state === 'reality_transition' ||
       this.state === 'completed' ||
@@ -310,7 +381,7 @@ export class InvestigationSessionManager {
    * Should be called every frame with clamped delta seconds.
    */
   tick(rawDtSeconds: number, engine?: AnomalyEngine): void {
-    if (this.paused) return;
+    if (this.isPaused()) return;
     const dt = Math.max(0, Math.min(rawDtSeconds, 0.1));
     if (dt <= 0) return;
 
@@ -372,7 +443,7 @@ export class InvestigationSessionManager {
           const nextIdx = this.pendingNextRealityIndex;
           this.pendingNextRealityIndex = null;
           if (nextIdx !== null && nextIdx < this.manifest.realities.length) {
-            this.enterReality(nextIdx);
+            this.enterPreparationOrReality(nextIdx);
             this.callbacks.onTransitionCompleted?.(nextIdx);
           } else {
             this.completeSession();
@@ -629,6 +700,7 @@ export class InvestigationSessionManager {
     }
 
     this.paused = false;
+    this.reportWriting = false;
     this.pendingNextRealityIndex = null;
     this.finalSummary = aggregateSessionEvaluation({
       sessionId: this.manifest.id,
@@ -652,6 +724,9 @@ export class InvestigationSessionManager {
   }
 
   private resetInternalState(): void {
+    this.evaluationGeneration += 1;
+    this.evaluationInProgress = false;
+    this.completedInterpretations.clear();
     this.currentRealityIndex = 0;
     this.pendingNextRealityIndex = null;
     this.orientationRemainingSeconds = null;
@@ -661,12 +736,37 @@ export class InvestigationSessionManager {
     this.totalInvestigationSeconds = 0;
     this.transitionRemainingSeconds = 0;
     this.paused = false;
+    this.reportWriting = false;
     this.draftSequence = 0;
     this.draftsByReality.clear();
     this.stableByReality.clear();
     this.frozenSnapshotsByReality.clear();
     this.lockedResults = [];
     this.finalSummary = null;
+  }
+
+  private enterPreparationOrReality(realityIndex: number): void {
+    const config = this.manifest.realities[realityIndex];
+    if (config === undefined) return this.completeSession();
+    if (
+      this.manifest.mode === 'standard' &&
+      (this.manifest.preparationUntimed === true ||
+        this.manifest.orientationDurationSeconds > 0)
+    ) {
+      this.currentRealityIndex = realityIndex;
+      this.realityElapsedSeconds = 0;
+      this.realityRemainingSeconds = null;
+      this.finalizingRemainingSeconds = 0;
+      this.orientationRemainingSeconds = null;
+      this.reportWriting = false;
+      this.transitionTo('orientation');
+      this.callbacks.onLoadScenario?.(
+        normalReality(config.scenario),
+        'orientation'
+      );
+    } else {
+      this.enterReality(realityIndex);
+    }
   }
 
   private enterReality(realityIndex: number): void {
@@ -711,6 +811,7 @@ export class InvestigationSessionManager {
 
     const snapshots =
       capturedSnapshots ?? (engine !== undefined ? engine.getSnapshots() : []);
+    this.frozenSnapshotsByReality.set(this.currentRealityIndex, snapshots);
     const evaluation = evaluateRealitySubmission({
       realityIndex: this.currentRealityIndex,
       realityLabel: config.label,
@@ -731,7 +832,7 @@ export class InvestigationSessionManager {
       this.transitionRemainingSeconds = this.manifest.transitionDurationSeconds;
       if (this.transitionRemainingSeconds <= 0) {
         this.pendingNextRealityIndex = null;
-        this.enterReality(nextIndex);
+        this.enterPreparationOrReality(nextIndex);
         return { ok: true };
       }
       this.transitionTo('reality_transition');
@@ -746,6 +847,7 @@ export class InvestigationSessionManager {
   private completeSession(): void {
     if (this.state === 'completed') return;
     this.paused = false;
+    this.reportWriting = false;
     this.pendingNextRealityIndex = null;
     this.finalSummary = aggregateSessionEvaluation({
       sessionId: this.manifest.id,

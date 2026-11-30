@@ -3,7 +3,7 @@ import type { AudioCueType } from './events.ts';
 import type { RoomDefinition, RoomObjectKind } from './roomTypes.ts';
 
 export type TelevisionChannel =
-  'weather' | 'abstract' | 'test-pattern' | 'channel-zero';
+  'weather' | 'abstract' | 'test-pattern' | 'room' | 'channel-zero';
 
 export type DeskFocusItem = 'overview' | 'notebook' | 'mug';
 
@@ -52,6 +52,7 @@ export const TV_CHANNELS: readonly TelevisionChannel[] = [
   'weather',
   'abstract',
   'test-pattern',
+  'room',
 ];
 
 export const TV_CHANNELS_EXTENDED: readonly TelevisionChannel[] = [
@@ -59,6 +60,7 @@ export const TV_CHANNELS_EXTENDED: readonly TelevisionChannel[] = [
   'abstract',
   'test-pattern',
   'channel-zero',
+  'room',
 ];
 
 export const DEFAULT_CLOCK_START_SECONDS = 10 * 3600 + 10 * 60; // 10:10:00
@@ -164,6 +166,12 @@ export class SessionObjectStateStore {
 
   setState(objectId: string, nextState: RuntimeObjectState): void {
     this.states.set(objectId, nextState);
+  }
+
+  clearInteractionCounters(): void {
+    for (const [id, state] of this.states) {
+      this.states.set(id, { ...state, interactionCount: 0 });
+    }
   }
 
   getAllStates(): ReadonlyMap<string, RuntimeObjectState> {
@@ -399,7 +407,12 @@ export function describeObjectState(
         if (overrides?.deskEndlessPageActive) {
           return `Desk notebook (Page ${page}): "Day 1 — Everything looks ordinary."`;
         }
-        return `A blue notebook rests on the desk (Page ${page}).`;
+        const pages = [
+          'Day 1 ? Everything looks ordinary.',
+          'Shopping: tea, bread, soap.',
+          'Remember to water the plant.',
+        ];
+        return `Desk notebook (Page ${page}): "${pages[(page - 1) % pages.length]}"`;
       }
       if (state.deskFocus === 'mug') {
         return 'A ceramic mug sits on the desk.';
@@ -419,6 +432,8 @@ export function channelNumber(channel: TelevisionChannel): number {
 
 export function channelLabel(channel: TelevisionChannel): string {
   switch (channel) {
+    case 'room':
+      return 'Room Camera';
     case 'weather':
       return 'Weather & Horizon';
     case 'abstract':
