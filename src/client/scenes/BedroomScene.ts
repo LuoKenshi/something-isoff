@@ -1,4 +1,10 @@
 import * as Phaser from 'phaser';
+import { measureGroundMotion } from '../core/groundMotion.ts';
+import { BEDROOM_MIRROR_CONFIG } from '../core/reflection.ts';
+import {
+  findSafeGroundPosition,
+  resolvePhysicalRoom,
+} from '../core/roomPhysics.ts';
 import {
   getDisplayDensity,
   installSharpText,
@@ -147,6 +153,8 @@ export class BedroomScene extends Phaser.Scene {
   private tutorialController = new TutorialController();
   private soundService: SoundCueService | null = null;
   private blockingObstacles = buildBlockingObstacles(BEDROOM_ROOM);
+  private physicalRoom = BEDROOM_ROOM;
+  private physicalSignature = '';
 
   private uiCamera: Phaser.Cameras.Scene2D.Camera | null = null;
   private playerCollider: Phaser.GameObjects.Zone | null = null;
@@ -154,6 +162,7 @@ export class BedroomScene extends Phaser.Scene {
   private staticZonesById = new Map<string, Phaser.GameObjects.Zone>();
   private characterVisual: CharacterVisualController | null = null;
   private mirrorReflection: MirrorReflectionRenderer | null = null;
+  private previousMotionGround: Point2D | null = null;
   private renderedObjectsById = new Map<string, RenderedRoomObject>();
 
   private virtualControls: VirtualControlsOverlay | null = null;
@@ -251,6 +260,9 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.physicalRoom = this.room;
+    this.physicalSignature = '';
+    this.previousMotionGround = null;
     installSharpText(this);
     const validation = validateRoomDefinition(this.room);
     if (!validation.valid) {
@@ -346,7 +358,14 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     this.characterVisual = createCharacterVisual(this, spawn.x, spawn.y);
-    this.mirrorReflection = new MirrorReflectionRenderer(this);
+    this.mirrorReflection = new MirrorReflectionRenderer(
+      this,
+      BEDROOM_MIRROR_CONFIG,
+      {
+        room: this.room,
+        getState: (id) => this.stateStore.getState(id),
+      }
+    );
 
     // 4. Occlusion registry for tall furniture
     this.occludables = [];
@@ -752,7 +771,7 @@ export class BedroomScene extends Phaser.Scene {
         y: this.playerBody.bottom,
       };
       const clickedObj = findClickableObjectInRange(
-        this.room,
+        this.physicalRoom,
         { x: worldX, y: worldY },
         playerGround,
         this.blockingObstacles
@@ -899,7 +918,6 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     // 1. Movement (halted when modal, finalisation lock, or transition freezes world)
-    let isMoving = false;
     let stepVx = 0;
     let stepVy = 0;
 
@@ -921,18 +939,24 @@ export class BedroomScene extends Phaser.Scene {
       );
       this.facing = step.facing;
       this.playerBody.setVelocity(step.vx, step.vy);
-      isMoving = step.isMoving;
       stepVx = step.vx;
       stepVy = step.vy;
-
-      if (isMoving && this.tutorialController.isActive()) {
-        this.tutorialDistanceMoved += Math.hypot(stepVx * dt, stepVy * dt);
-        this.tutorialController.onPlayerMoved(this.tutorialDistanceMoved);
-      }
     }
 
-    const groundX = this.playerBody.center.x;
-    const groundY = this.playerBody.bottom;
+    let groundX = this.playerBody.center.x;
+    let groundY = this.playerBody.bottom;
+    const motion = measureGroundMotion(
+      this.previousMotionGround,
+      { x: groundX, y: groundY },
+      dt,
+      DEFAULT_MOVEMENT_CONFIG.maxSpeed
+    );
+    this.previousMotionGround = { x: groundX, y: groundY };
+    let isMoving = !overlayActive && !explorationFrozen && motion.isMoving;
+    if (isMoving && this.tutorialController.isActive()) {
+      this.tutorialDistanceMoved += motion.distance;
+      this.tutorialController.onPlayerMoved(this.tutorialDistanceMoved);
+    }
 
     this.characterVisual.update(
       groundX,
@@ -1148,6 +1172,12 @@ export class BedroomScene extends Phaser.Scene {
       this.tutorialOverlay?.setStep(null, false);
     }
 
+    if (!explorationFrozen && this.syncPhysicalRoom(overrides)) {
+      groundX = this.playerBody.center.x;
+      groundY = this.playerBody.bottom;
+      isMoving = false;
+    }
+
     // 4. Update clock & dynamic object visuals (frozen once exploration locks)
     const clock = computeClockReading(
       this.anomalyEngine.getEffectiveClockSeconds(),
@@ -1170,11 +1200,16 @@ export class BedroomScene extends Phaser.Scene {
           this.facing,
           isMoving,
           dt,
-          overrides?.reflectionOverride
+          overrides?.reflectionOverride,
+          overrides,
+          this.characterVisual.pose
         ) ?? null)
       : (this.mirrorReflection?.getLatestState() ?? null);
 
     if (this.inspectionModal?.isOpen() && reflectionState !== null) {
+      this.inspectionModal.setMirrorSurfaces(
+        this.mirrorReflection?.getRoomSurfaces() ?? []
+      );
       this.inspectionModal.updateLive(clock, reflectionState, dt, overrides);
     }
 
@@ -1201,7 +1236,7 @@ export class BedroomScene extends Phaser.Scene {
     // 7. Proximity-based interaction target selection & input intents
     if (!overlayActive && this.canInteractInCurrentState(snapAfter.state)) {
       const evaluation = evaluateNearbyInteractions(
-        this.room,
+        this.physicalRoom,
         { x: groundX, y: groundY },
         this.facing,
         this.selectedTargetId,
@@ -1406,6 +1441,7 @@ export class BedroomScene extends Phaser.Scene {
     }
     this.preparedScenarioSeed = phase === 'orientation' ? scenario.seed : null;
     this.latestOverrides = undefined;
+    this.syncPhysicalRoom(undefined);
     this.lastDeductionStatus = null;
     if (!preserveNormal) this.stateStore.reset(scenario.initialObjectOverrides);
 
@@ -1474,6 +1510,7 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private resetPlayerToPosition(ground: Point2D): void {
+    this.previousMotionGround = ground;
     this.facing = 's';
     if (this.playerBody !== null) {
       this.playerBody.reset(ground.x, ground.y - PLAYER_FOOTPRINT.height / 2);
@@ -1637,6 +1674,41 @@ export class BedroomScene extends Phaser.Scene {
       this.investigationLog.getRecords()
     );
     this.confirmModal?.close();
+  }
+
+  private syncPhysicalRoom(overrides?: AnomalyVisualOverrides): boolean {
+    const signature = JSON.stringify([
+      overrides?.chairPosition,
+      overrides?.chairEmptyHidden,
+      overrides?.bedImpossibleExtended,
+    ]);
+    if (signature === this.physicalSignature) return false;
+    this.physicalSignature = signature;
+    this.physicalRoom = resolvePhysicalRoom(this.room, overrides);
+    this.blockingObstacles = buildBlockingObstacles(this.physicalRoom);
+    for (const def of this.physicalRoom.objects) {
+      const zone = this.staticZonesById.get(def.id);
+      if (!zone || !(zone.body instanceof Phaser.Physics.Arcade.StaticBody))
+        continue;
+      const rect = resolveFootprintWorldRect(def);
+      zone.body.enable = rect !== null;
+      if (!rect) continue;
+      zone.setPosition(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      zone.setSize(rect.width, rect.height);
+      zone.body.setSize(rect.width, rect.height, true);
+      zone.body.updateFromGameObject();
+      this.renderedObjectsById.get(def.id)?.updateDepth(def.groundPosition.y);
+    }
+    if (!this.playerBody) return false;
+    const ground = { x: this.playerBody.center.x, y: this.playerBody.bottom };
+    const safe = findSafeGroundPosition(
+      ground,
+      PLAYER_FOOTPRINT,
+      this.physicalRoom
+    );
+    if (safe.x === ground.x && safe.y === ground.y) return false;
+    this.resetPlayerToPosition(safe);
+    return true;
   }
 
   private relocateChair(pos: Point2D): void {

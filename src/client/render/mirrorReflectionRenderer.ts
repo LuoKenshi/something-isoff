@@ -13,7 +13,15 @@ import {
   type MirrorReflectionState,
   type ReflectionOverride,
 } from '../core/reflection.ts';
-import type { Point2D } from '../core/roomTypes.ts';
+import type { Point2D, RoomDefinition } from '../core/roomTypes.ts';
+import {
+  buildMirrorRoomSurfaces,
+  type MirrorSurface,
+} from '../core/mirrorRoom.ts';
+import type { RuntimeObjectState } from '../core/objectState.ts';
+import type { AnomalyVisualOverrides } from '../core/anomalyTypes.ts';
+import { drawMirrorSurfaces, reflectedGroundY } from './mirrorRoomDrawing.ts';
+import type { CharacterPose } from './characterRenderer.ts';
 
 /**
  * Dedicated reflection renderer for the bedroom mirror.
@@ -24,6 +32,11 @@ export class MirrorReflectionRenderer {
   readonly worldObject: Phaser.GameObjects.Container;
 
   private readonly config: MirrorReflectionConfig;
+  private readonly figure: Phaser.GameObjects.Container;
+  private readonly roomBehind: Phaser.GameObjects.Graphics;
+  private readonly roomInFront: Phaser.GameObjects.Graphics;
+  private roomSurfaces: readonly MirrorSurface[] = [];
+  private roomSignature = '';
   private readonly maskGraphics: Phaser.GameObjects.Graphics;
   private readonly leftLeg: Phaser.GameObjects.Image;
   private readonly rightLeg: Phaser.GameObjects.Image;
@@ -40,7 +53,11 @@ export class MirrorReflectionRenderer {
 
   constructor(
     scene: Phaser.Scene,
-    config: MirrorReflectionConfig = BEDROOM_MIRROR_CONFIG
+    config: MirrorReflectionConfig = BEDROOM_MIRROR_CONFIG,
+    private readonly roomView?: {
+      readonly room: RoomDefinition;
+      readonly getState: (id: string) => RuntimeObjectState;
+    }
   ) {
     this.config = config;
 
@@ -56,15 +73,17 @@ export class MirrorReflectionRenderer {
     this.maskGraphics.setVisible(false);
 
     const depth = computeRenderDepth('wall', config.mirrorBaselineY, 2.5);
-    this.worldObject = scene.add
-      .container(config.mirrorCenterX, config.mirrorBaselineY - 24)
-      .setDepth(depth);
+    this.worldObject = scene.add.container(0, 0).setDepth(depth);
     this.worldObject.enableFilters();
     this.worldObject.filters?.external.addMask(
       this.maskGraphics,
       false,
       scene.cameras.main
     );
+    this.roomBehind = scene.add.graphics();
+    this.roomInFront = scene.add.graphics();
+    this.figure = scene.add.container(0, 0);
+    this.worldObject.add([this.roomBehind, this.figure, this.roomInFront]);
 
     this.leftLeg = scene.add.image(-5, -18, 'char:leg').setOrigin(0.5, 0);
     this.rightLeg = scene.add.image(5, -18, 'char:leg').setOrigin(0.5, 0);
@@ -87,7 +106,7 @@ export class MirrorReflectionRenderer {
     this.extraFigureGraphics = scene.add.graphics();
     this.appearanceGraphics = scene.add.graphics();
 
-    this.worldObject.add([
+    this.figure.add([
       this.extraFigureGraphics,
       this.leftLeg,
       this.rightLeg,
@@ -97,7 +116,7 @@ export class MirrorReflectionRenderer {
       this.head,
       this.appearanceGraphics,
     ]);
-    this.worldObject.setVisible(false);
+    this.figure.setVisible(false);
 
     this.latestState = {
       visible: false,
@@ -115,8 +134,34 @@ export class MirrorReflectionRenderer {
     playerFacing: FacingDirection,
     isMoving: boolean,
     deltaSeconds: number,
-    override?: ReflectionOverride
+    override?: ReflectionOverride,
+    roomOverrides?: AnomalyVisualOverrides,
+    sourcePose?: CharacterPose
   ): MirrorReflectionState {
+    if (this.roomView) {
+      const signature = JSON.stringify([
+        this.roomView.getState('bed').pillowLifted,
+        this.roomView.getState('lamp').isOn,
+        this.roomView.getState('wardrobe').isOpen,
+        roomOverrides?.chairPosition,
+        roomOverrides?.chairFacingDir,
+        roomOverrides?.chairElevationOffset,
+        roomOverrides?.chairEmptyHidden,
+        roomOverrides?.bedPillowFloating,
+        roomOverrides?.bedImpossibleExtended,
+        roomOverrides?.lampUnpoweredGlow,
+        roomOverrides?.deskMugCount,
+      ]);
+      if (signature !== this.roomSignature) {
+        this.roomSignature = signature;
+        this.roomSurfaces = buildMirrorRoomSurfaces(
+          this.roomView.room,
+          this.config,
+          this.roomView.getState,
+          roomOverrides
+        );
+      }
+    }
     const state = computeMirrorReflectionState(
       playerGround,
       playerFacing,
@@ -126,7 +171,18 @@ export class MirrorReflectionRenderer {
     );
     this.latestState = state;
 
-    this.worldObject.setVisible(state.visible);
+    const groundY = reflectedGroundY(state, this.config);
+    this.roomBehind.clear();
+    this.roomInFront.clear();
+    drawMirrorSurfaces(
+      this.roomBehind,
+      this.roomSurfaces.filter((s) => s.distance >= groundY)
+    );
+    drawMirrorSurfaces(
+      this.roomInFront,
+      this.roomSurfaces.filter((s) => s.distance < groundY)
+    );
+    this.figure.setVisible(state.visible);
     if (!state.visible) {
       return state;
     }
@@ -137,9 +193,15 @@ export class MirrorReflectionRenderer {
       this.applyFacing(cardinal);
     }
 
-    this.worldObject.setPosition(state.worldX, state.worldY);
-    this.worldObject.setScale(state.scale);
-    this.worldObject.setAlpha(state.alpha);
+    this.figure.setPosition(state.worldX, state.worldY);
+    this.figure.setScale(state.scale);
+    this.figure.setAlpha(state.alpha);
+    this.leftLeg.setRotation(0).setY(-18);
+    this.rightLeg.setRotation(0).setY(-18);
+    this.torso.setY(-16);
+    this.head.setY(-40);
+    this.leftArm.setY(-37);
+    this.rightArm.setY(-37);
 
     const coatTint =
       state.appearanceVariant === 'crimson-coat'
@@ -211,11 +273,38 @@ export class MirrorReflectionRenderer {
       this.rightLeg.setY(-18 + Math.max(0, -swing) * -2.2);
     }
 
+    // Normal reflection shares the exact live pose, including idle breathing.
+    // Independent and delayed anomalies keep their authored animation clocks.
+    if (
+      sourcePose &&
+      override?.isMoving === undefined &&
+      override?.armWaveAngle === undefined
+    ) {
+      for (const [part, source] of [
+        [this.leftLeg, sourcePose.leftLeg],
+        [this.rightLeg, sourcePose.rightLeg],
+        [this.leftArm, sourcePose.leftArm],
+        [this.rightArm, sourcePose.rightArm],
+        [this.torso, sourcePose.torso],
+        [this.head, sourcePose.head],
+      ] satisfies readonly (readonly [
+        Phaser.GameObjects.Image,
+        { readonly y: number; readonly rotation: number },
+      ])[]) {
+        part.setY(source.y);
+        part.setRotation(source.rotation);
+      }
+    }
+
     return state;
   }
 
   getLatestState(): MirrorReflectionState {
     return this.latestState;
+  }
+
+  getRoomSurfaces(): readonly MirrorSurface[] {
+    return this.roomSurfaces;
   }
 
   destroy(): void {

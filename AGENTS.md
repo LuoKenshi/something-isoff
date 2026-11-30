@@ -112,3 +112,10 @@ Project guidelines for AI coding assistants and developers working on **Somethin
 - Optional OpenAI interpretation is disabled by default, restricted to approved testers, and called only after session completion. Never enable billing or read secrets merely to run tests. Read `docs/AI_EVALUATION_SETUP.md` before changing this boundary.
 - AI interprets text; gameplay evidence and score-v2 remain independently enforced. Provider failure stays pending and non-penalizing. Never claim mocked tests prove live provider quality.
 - Browser harnesses under `tools/browser/` are development-only and must not be imported into production entrypoints. Phase 5 authoritative sessions, ranking and persistence remain out of scope.
+
+## Physical realism and regression audit
+
+- Furniture stays fixed for player interactions. Authored anomaly movement/disappearance remains supported; do not add pushing or dragging without a new request.
+- Normal mirror visibility follows optical projection and clipping, independently of the close-observation zone used for evidence. Do not restore a distance fade/cutoff that mimics the missing-reflection anomaly.
+- Changes to movement, reflection, room geometry or object interaction require an audit of affected anomaly overrides, evidence requirements, normal preparation, and reset behavior. Use actual resolved movement for animation and movement-based evidence.
+- Keep visible geometry, collision footprints, depth ordering and interaction reach consistent when an anomaly moves, removes or extends an object. Prevent trapping players when geometry changes.

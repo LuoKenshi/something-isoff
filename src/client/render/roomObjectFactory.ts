@@ -1,4 +1,5 @@
 import { drawWardrobeClothing } from './wardrobeClothing.ts';
+import { BED_EXTENSION_LENGTH } from '../core/roomPhysics.ts';
 import type * as Phaser from 'phaser';
 import type {
   AnomalyVisualOverrides,
@@ -217,7 +218,7 @@ export function createRenderedRoomObject(
     extraWorldObjects.push(lampFloorPoolGraphic);
   }
 
-  // Anomalous stretched footboard/mattress extension (A38) extending below bed footprint without trapping player
+  // A38's extended footboard shares its contact edge with the runtime footprint.
   let bedExtensionGraphic: Phaser.GameObjects.Graphics | null = null;
   if (definition.kind === 'bed') {
     bedExtensionGraphic = scene.add
@@ -225,7 +226,7 @@ export function createRenderedRoomObject(
       .setDepth(
         computeRenderDepth(
           definition.layer,
-          definition.groundPosition.y + 44,
+          definition.groundPosition.y + BED_EXTENSION_LENGTH,
           definition.depthOffset - 0.5
         )
       )

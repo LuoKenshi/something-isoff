@@ -6,6 +6,13 @@ export type MirrorReflectionConfig = {
   readonly mirrorBaselineY: number;
   readonly glassRect: Rect;
   readonly observationZone: Rect;
+  /** Fixed virtual eye behind the glass; observationZone is only for evidence. */
+  readonly optics?: {
+    readonly focalLength: number;
+    readonly eyeDistance: number;
+    readonly eyeHeight: number;
+    readonly horizonY: number;
+  };
 };
 
 export type MirrorAppearanceVariant = 'hat' | 'crimson-coat' | 'tall-crest';
@@ -47,7 +54,29 @@ export const BEDROOM_MIRROR_CONFIG: MirrorReflectionConfig = {
     width: 124,
     height: 120,
   },
+  optics: { focalLength: 105, eyeDistance: 120, eyeHeight: 50, horizonY: 110 },
 };
+
+/** Perspective through the mirror plane. Height is above the ground, not screen Y. */
+export function projectIntoMirror(
+  ground: Point2D,
+  height: number,
+  config: MirrorReflectionConfig = BEDROOM_MIRROR_CONFIG
+): { readonly x: number; readonly y: number; readonly scale: number } {
+  const optics = config.optics ?? {
+    focalLength: 105,
+    eyeDistance: 120,
+    eyeHeight: 50,
+    horizonY: config.glassRect.y + config.glassRect.height * 0.4,
+  };
+  const distance = Math.max(0, ground.y - config.mirrorBaselineY);
+  const scale = optics.focalLength / (optics.eyeDistance + distance);
+  return {
+    x: config.mirrorCenterX + (ground.x - config.mirrorCenterX) * scale,
+    y: optics.horizonY + (optics.eyeHeight - height) * scale,
+    scale,
+  };
+}
 
 /**
  * Mirrors the player's facing direction across a back-wall mirror plane.
@@ -76,9 +105,27 @@ export function mirrorFacingAcrossWall(
   }
 }
 
+/** Close observation is evidence only when a normal silhouette could be seen. */
+export function canObserveMirror(
+  ground: Point2D,
+  inspectingMirror: boolean,
+  config: MirrorReflectionConfig = BEDROOM_MIRROR_CONFIG
+): boolean {
+  const zone = config.observationZone;
+  const close =
+    inspectingMirror ||
+    (ground.x >= zone.x &&
+      ground.x <= zone.x + zone.width &&
+      ground.y >= zone.y &&
+      ground.y <= zone.y + zone.height);
+  return (
+    close && computeMirrorReflectionState(ground, 'n', false, config).visible
+  );
+}
+
 /**
- * Computes the normal reflection state for the character when standing in the
- * mirror's observation zone, mapped cleanly into the clipped mirror glass bounds.
+ * A normal reflection exists anywhere in front of the mirror when its projected
+ * silhouette intersects the glass. Evidence dwell/range is a separate game rule.
  */
 export function computeMirrorReflectionState(
   playerGround: Point2D,
@@ -87,26 +134,17 @@ export function computeMirrorReflectionState(
   config: MirrorReflectionConfig,
   override?: ReflectionOverride
 ): MirrorReflectionState {
-  const zone = config.observationZone;
   const glass = config.glassRect;
-  const offsetX = (playerGround.x - config.mirrorCenterX) * 0.42;
-  // Keep moving behind the frame; clamping the centre makes the figure stick
-  // to the glass edge while the player walks past it. The renderer clips it.
-  const worldX = config.mirrorCenterX + offsetX;
-
-  // Distance from the wall scales and shifts the reflection slightly deeper into the glass
-  const distFromWall = Math.max(0, playerGround.y - config.mirrorBaselineY);
-  const depthFactor = Math.min(distFromWall / 120, 1);
-  const scale = 0.86 - depthFactor * 0.14;
-  const worldY = glass.y + glass.height - 4 - depthFactor * 14;
+  const {
+    x: worldX,
+    y: worldY,
+    scale,
+  } = projectIntoMirror(playerGround, 0, config);
   const halfFigureWidth = 18 * scale;
-  const depthAlpha = Math.max(
-    0,
-    Math.min(1, (zone.y + zone.height - playerGround.y) / 16)
-  );
   const inZone =
-    playerGround.y >= zone.y &&
-    depthAlpha > 0 &&
+    playerGround.y >= config.mirrorBaselineY &&
+    worldY > glass.y &&
+    worldY - 64 * scale < glass.y + glass.height &&
     worldX + halfFigureWidth > glass.x &&
     worldX - halfFigureWidth < glass.x + glass.width;
 
@@ -117,7 +155,7 @@ export function computeMirrorReflectionState(
     facing: mirrorFacingAcrossWall(playerFacing),
     isMoving: inZone && isMoving,
     scale,
-    alpha: inZone ? (0.72 - depthFactor * 0.14) * depthAlpha : 0,
+    alpha: inZone ? 0.86 : 0,
   };
 
   if (override === undefined) {

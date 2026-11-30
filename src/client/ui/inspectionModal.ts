@@ -12,6 +12,8 @@ import {
 } from '../core/objectState.ts';
 import { PALETTE } from '../core/palette.ts';
 import type { MirrorReflectionState } from '../core/reflection.ts';
+import type { MirrorSurface } from '../core/mirrorRoom.ts';
+import { drawMirrorPreview } from '../render/mirrorRoomDrawing.ts';
 import type { RoomObjectDefinition } from '../core/roomTypes.ts';
 import { drawTvChannelContent } from '../render/roomObjectFactory.ts';
 
@@ -60,6 +62,11 @@ export class InspectionModal {
   private activeOverrides: AnomalyVisualOverrides | undefined = undefined;
   private reportFeedbackTimer = 0;
   private reportEnabled = true;
+  private mirrorSurfaces: readonly MirrorSurface[] = [];
+
+  setMirrorSurfaces(surfaces: readonly MirrorSurface[]): void {
+    this.mirrorSurfaces = surfaces;
+  }
 
   constructor(scene: Phaser.Scene, callbacks: InspectionModalCallbacks) {
     const depth = computeRenderDepth('hud', 0, 80);
@@ -618,74 +625,12 @@ export class InspectionModal {
         break;
       }
       case 'mirror': {
-        g.fillStyle(PALETTE.woodFront, 1);
-        g.fillRect(cx - 40, cy - 48, 80, 96);
-        g.fillStyle(PALETTE.mirrorGlass, 1);
-        g.fillRect(cx - 32, cy - 40, 64, 80);
-
-        if (reflection.visible) {
-          const offsetX = Math.max(
-            -18,
-            Math.min(18, (reflection.worldX - 576) * 1.4)
-          );
-          const rx = cx + offsetX;
-          const ry = cy + 32;
-
-          if (reflection.extraFigureVisible) {
-            const ex = cx + (offsetX > 0 ? -15 : 15);
-            g.fillStyle(0x10141c, 0.9);
-            g.fillRoundedRect(ex - 9, ry - 44, 18, 28, 3);
-            g.fillCircle(ex, ry - 52, 7);
-            g.fillStyle(0xd8d4cb, 0.78);
-            g.fillCircle(ex - 2, ry - 53, 1.5);
-            g.fillCircle(ex + 2, ry - 53, 1.5);
-          }
-
-          const torsoColor =
-            reflection.appearanceVariant === 'crimson-coat'
-              ? 0xb54848
-              : reflection.appearanceVariant === 'tall-crest'
-                ? 0x3b6369
-                : PALETTE.playerCoat;
-          g.fillStyle(torsoColor, 0.88);
-          g.fillRoundedRect(rx - 12, ry - 42, 24, 28, 3);
-          g.fillStyle(PALETTE.playerAccent, 0.85);
-          g.fillRect(rx - 8, ry - 44, 16, 6);
-          // Show arm raised when A01 independent wave is active
-          if (reflection.armWaveAngle !== undefined) {
-            g.fillStyle(PALETTE.playerCoatShadow, 0.9);
-            g.fillRect(rx + 12, ry - 58, 5, 18);
-          }
-          g.fillStyle(PALETTE.playerSkin, 0.85);
-          g.fillRoundedRect(rx - 9, ry - 64, 18, 20, 5);
-          g.fillStyle(PALETTE.playerHair, 0.85);
-          if (reflection.facing === 'n') {
-            g.fillRoundedRect(rx - 10, ry - 67, 20, 22, 5);
-          } else {
-            g.fillRoundedRect(rx - 10, ry - 67, 20, 9, 4);
-          }
-
-          if (reflection.appearanceVariant === 'hat') {
-            g.fillStyle(0x1f242c, 0.96);
-            g.fillRect(rx - 15, ry - 67, 30, 4);
-            g.fillRoundedRect(rx - 9, ry - 77, 18, 12, 3);
-          } else if (reflection.appearanceVariant === 'tall-crest') {
-            g.fillStyle(0x28363c, 0.96);
-            g.beginPath();
-            g.moveTo(rx - 10, ry - 64);
-            g.lineTo(rx, ry - 80);
-            g.lineTo(rx + 10, ry - 64);
-            g.closePath();
-            g.fillPath();
-          }
-        }
-        g.fillStyle(PALETTE.mirrorHighlight, 0.28);
-        g.beginPath();
-        g.moveTo(cx - 32, cy - 40);
-        g.lineTo(cx + 12, cy - 40);
-        g.lineTo(cx - 32, cy + 8);
-        g.closePath();
-        g.fillPath();
+        drawMirrorPreview(g, reflection, this.mirrorSurfaces, {
+          x: cx - 32,
+          y: cy - 40,
+          width: 64,
+          height: 80,
+        });
         break;
       }
       case 'desk': {

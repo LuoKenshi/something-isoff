@@ -1,0 +1,65 @@
+{
+  "method": "Chromium software WebGL; real scene and DOM, fixed test scenarios, accelerated countdown completion; no Reddit embedding or physical keyboard tests",
+  "results": [
+    {
+      "viewport": "1280x800",
+      "realities": 3,
+      "preparation": true,
+      "inspectionTimer": true,
+      "reportPause": true,
+      "reportLimit": 5,
+      "editing": true,
+      "deletion": true,
+      "resizePreservesText": true,
+      "finalizationContinues": true,
+      "reviewBounded": true,
+      "pageErrors": [],
+      "providerCalls": 0
+    },
+    {
+      "viewport": "780x640",
+      "realities": 3,
+      "preparation": true,
+      "inspectionTimer": true,
+      "reportPause": true,
+      "reportLimit": 5,
+      "editing": true,
+      "deletion": true,
+      "resizePreservesText": true,
+      "finalizationContinues": true,
+      "reviewBounded": true,
+      "pageErrors": [],
+      "providerCalls": 0
+    },
+    {
+      "viewport": "390x844",
+      "realities": 3,
+      "preparation": true,
+      "inspectionTimer": true,
+      "reportPause": true,
+      "reportLimit": 5,
+      "editing": true,
+      "deletion": true,
+      "resizePreservesText": true,
+      "finalizationContinues": true,
+      "reviewBounded": true,
+      "pageErrors": [],
+      "providerCalls": 0
+    },
+    {
+      "viewport": "844x390",
+      "realities": 3,
+      "preparation": true,
+      "inspectionTimer": true,
+      "reportPause": true,
+      "reportLimit": 5,
+      "editing": true,
+      "deletion": true,
+      "resizePreservesText": true,
+      "finalizationContinues": true,
+      "reviewBounded": true,
+      "pageErrors": [],
+      "providerCalls": 0
+    }
+  ]
+}
