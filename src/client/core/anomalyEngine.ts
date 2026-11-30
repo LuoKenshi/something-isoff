@@ -250,6 +250,10 @@ export class AnomalyEngine {
     }
   }
 
+  preserveNormalClock(seconds: number): void {
+    if (Number.isFinite(seconds)) this.effectiveClockSeconds = seconds;
+  }
+
   getEffectiveClockSeconds(): number {
     return this.effectiveClockSeconds;
   }

@@ -1,3 +1,4 @@
+import { MAX_REPORTS_PER_REALITY } from '../../shared/challenge.ts';
 import {
   AnomalyRegistry,
   DEFAULT_ANOMALY_REGISTRY,
@@ -161,7 +162,7 @@ export const SESSION_STANDARD_THREE: SessionManifest = {
   orientationDurationSeconds: 0,
   finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.1,
-  maxDeductionsPerReality: 3,
+  maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
   timingEnabled: true,
   allowDeveloperControls: false,
   realities: [
@@ -243,7 +244,7 @@ export function createSeededMixedSession(
     orientationDurationSeconds: 0,
     finalizingDurationSeconds: 30,
     transitionDurationSeconds: 1.1,
-    maxDeductionsPerReality: 3,
+    maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
     timingEnabled: true,
     allowDeveloperControls: false,
     realities,
@@ -266,7 +267,7 @@ export const SESSION_NORMAL_TEST: SessionManifest = {
   orientationDurationSeconds: 0,
   finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.0,
-  maxDeductionsPerReality: 3,
+  maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
   timingEnabled: true,
   allowDeveloperControls: false,
   realities: [
@@ -300,7 +301,7 @@ export const SESSION_COMPOUND_TEST: SessionManifest = {
   orientationDurationSeconds: 0,
   finalizingDurationSeconds: 30,
   transitionDurationSeconds: 1.0,
-  maxDeductionsPerReality: 3,
+  maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
   timingEnabled: true,
   allowDeveloperControls: false,
   realities: [
@@ -333,7 +334,7 @@ export const SESSION_PRACTICE_UNTIMED: SessionManifest = {
   rulesVersion: RULES_VERSION_PHASE_4,
   orientationDurationSeconds: 0,
   transitionDurationSeconds: 0.9,
-  maxDeductionsPerReality: 3,
+  maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
   timingEnabled: false,
   allowDeveloperControls: true,
   realities: [
@@ -384,7 +385,7 @@ export const SESSION_TUTORIAL: SessionManifest = {
   rulesVersion: RULES_VERSION_PHASE_4,
   orientationDurationSeconds: 0,
   transitionDurationSeconds: 0.8,
-  maxDeductionsPerReality: 3,
+  maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,
   timingEnabled: false,
   allowDeveloperControls: false,
   tutorial: {

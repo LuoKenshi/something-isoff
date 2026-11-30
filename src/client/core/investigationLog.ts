@@ -70,6 +70,12 @@ export class InvestigationLog {
     this.clockStartSeconds = clockStartSeconds;
   }
 
+  clearPreparationRecords(): void {
+    this.records = this.records.filter(
+      (record) => record.phaseLabel !== 'Look around'
+    );
+  }
+
   addRecord(input: AddObservationInput): ObservationRecord {
     this.sequence += 1;
     const clock =

@@ -1,3 +1,4 @@
+import { normalReality } from './realityBaseline.ts';
 import {
   DEFAULT_ANOMALY_REGISTRY,
   type AnomalyRegistry,
@@ -102,6 +103,7 @@ export class InvestigationSessionManager {
   private totalInvestigationSeconds = 0;
   private transitionRemainingSeconds = 0;
   private paused = false;
+  private reportWriting = false;
 
   private draftSequence = 0;
   private draftsByReality = new Map<number, DraftDeduction[]>();
@@ -147,7 +149,7 @@ export class InvestigationSessionManager {
       totalRealities: this.manifest.realities.length,
       currentScenario:
         this.state === 'orientation' || this.state === 'ready'
-          ? SCENARIO_NORMAL
+          ? normalReality(activeReality?.scenario ?? SCENARIO_NORMAL)
           : (activeReality?.scenario ?? SCENARIO_NORMAL),
       orientationRemainingSeconds: this.orientationRemainingSeconds,
       realityRemainingSeconds: this.realityRemainingSeconds,
@@ -155,7 +157,7 @@ export class InvestigationSessionManager {
       realityElapsedSeconds: this.realityElapsedSeconds,
       totalInvestigationSeconds: this.totalInvestigationSeconds,
       transitionRemainingSeconds: this.transitionRemainingSeconds,
-      paused: this.paused,
+      paused: this.isPaused(),
       draftCount: activeDrafts.length,
       maxDeductionsPerReality: this.manifest.maxDeductionsPerReality,
       declaredStable: this.isCurrentRealityDeclaredStable(),
@@ -202,24 +204,7 @@ export class InvestigationSessionManager {
       return { ok: true };
     }
 
-    if (
-      manifest.mode === 'standard' &&
-      (manifest.preparationUntimed === true ||
-        manifest.orientationDurationSeconds > 0)
-    ) {
-      this.orientationRemainingSeconds =
-        manifest.preparationUntimed === true ||
-        manifest.orientationDurationSeconds <= 0
-          ? null
-          : manifest.orientationDurationSeconds;
-      this.currentRealityIndex = 0;
-      this.realityRemainingSeconds = null;
-      this.transitionTo('orientation');
-      this.callbacks.onLoadScenario?.(SCENARIO_NORMAL, 'orientation');
-      return { ok: true };
-    }
-
-    this.enterReality(0);
+    this.enterPreparationOrReality(0);
     return { ok: true };
   }
 
@@ -235,17 +220,7 @@ export class InvestigationSessionManager {
     }
 
     this.orientationRemainingSeconds = null;
-    this.pendingNextRealityIndex = 0;
-    this.transitionRemainingSeconds = this.manifest.transitionDurationSeconds;
-
-    if (this.transitionRemainingSeconds <= 0) {
-      this.pendingNextRealityIndex = null;
-      this.enterReality(0);
-      return { ok: true };
-    }
-
-    this.transitionTo('reality_transition');
-    this.callbacks.onTransitionStarted?.(-1, 0);
+    this.enterReality(this.currentRealityIndex);
     return { ok: true };
   }
 
@@ -253,12 +228,23 @@ export class InvestigationSessionManager {
     this.paused = paused;
   }
 
+  setReportWriting(open: boolean): void {
+    this.reportWriting = open;
+  }
+
   isPaused(): boolean {
-    return this.paused;
+    return (
+      this.paused ||
+      (this.reportWriting &&
+        (this.state === 'investigating' ||
+          this.state === 'reviewing_deductions' ||
+          this.state === 'tutorial'))
+    );
   }
 
   isExplorationFrozen(): boolean {
     return (
+      this.isPaused() ||
       this.state === 'finalizing_deductions' ||
       this.state === 'reality_transition' ||
       this.state === 'completed' ||
@@ -310,7 +296,7 @@ export class InvestigationSessionManager {
    * Should be called every frame with clamped delta seconds.
    */
   tick(rawDtSeconds: number, engine?: AnomalyEngine): void {
-    if (this.paused) return;
+    if (this.isPaused()) return;
     const dt = Math.max(0, Math.min(rawDtSeconds, 0.1));
     if (dt <= 0) return;
 
@@ -372,7 +358,7 @@ export class InvestigationSessionManager {
           const nextIdx = this.pendingNextRealityIndex;
           this.pendingNextRealityIndex = null;
           if (nextIdx !== null && nextIdx < this.manifest.realities.length) {
-            this.enterReality(nextIdx);
+            this.enterPreparationOrReality(nextIdx);
             this.callbacks.onTransitionCompleted?.(nextIdx);
           } else {
             this.completeSession();
@@ -629,6 +615,7 @@ export class InvestigationSessionManager {
     }
 
     this.paused = false;
+    this.reportWriting = false;
     this.pendingNextRealityIndex = null;
     this.finalSummary = aggregateSessionEvaluation({
       sessionId: this.manifest.id,
@@ -661,12 +648,37 @@ export class InvestigationSessionManager {
     this.totalInvestigationSeconds = 0;
     this.transitionRemainingSeconds = 0;
     this.paused = false;
+    this.reportWriting = false;
     this.draftSequence = 0;
     this.draftsByReality.clear();
     this.stableByReality.clear();
     this.frozenSnapshotsByReality.clear();
     this.lockedResults = [];
     this.finalSummary = null;
+  }
+
+  private enterPreparationOrReality(realityIndex: number): void {
+    const config = this.manifest.realities[realityIndex];
+    if (config === undefined) return this.completeSession();
+    if (
+      this.manifest.mode === 'standard' &&
+      (this.manifest.preparationUntimed === true ||
+        this.manifest.orientationDurationSeconds > 0)
+    ) {
+      this.currentRealityIndex = realityIndex;
+      this.realityElapsedSeconds = 0;
+      this.realityRemainingSeconds = null;
+      this.finalizingRemainingSeconds = 0;
+      this.orientationRemainingSeconds = null;
+      this.reportWriting = false;
+      this.transitionTo('orientation');
+      this.callbacks.onLoadScenario?.(
+        normalReality(config.scenario),
+        'orientation'
+      );
+    } else {
+      this.enterReality(realityIndex);
+    }
   }
 
   private enterReality(realityIndex: number): void {
@@ -731,7 +743,7 @@ export class InvestigationSessionManager {
       this.transitionRemainingSeconds = this.manifest.transitionDurationSeconds;
       if (this.transitionRemainingSeconds <= 0) {
         this.pendingNextRealityIndex = null;
-        this.enterReality(nextIndex);
+        this.enterPreparationOrReality(nextIndex);
         return { ok: true };
       }
       this.transitionTo('reality_transition');
@@ -746,6 +758,7 @@ export class InvestigationSessionManager {
   private completeSession(): void {
     if (this.state === 'completed') return;
     this.paused = false;
+    this.reportWriting = false;
     this.pendingNextRealityIndex = null;
     this.finalSummary = aggregateSessionEvaluation({
       sessionId: this.manifest.id,

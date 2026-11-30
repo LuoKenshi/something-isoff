@@ -198,7 +198,7 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
       assert.equal(manager.getDraftsForCurrentReality()[0]?.objectId, 'window');
     }
 
-    // Add up to maxDeductionsPerReality (3)
+    // Five reports, independent of anomaly count.
     assert.equal(
       manager.addDraftDeduction({
         objectId: 'lamp',
@@ -210,6 +210,20 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
       manager.addDraftDeduction({
         objectId: 'door',
         deductionId: 'door:loops-to-room',
+      }).ok,
+      true
+    );
+    assert.equal(
+      manager.addDraftDeduction({
+        objectId: 'chair',
+        reportText: 'chair floats',
+      }).ok,
+      true
+    );
+    assert.equal(
+      manager.addDraftDeduction({
+        objectId: 'desk',
+        reportText: 'mugs duplicate',
       }).ok,
       true
     );

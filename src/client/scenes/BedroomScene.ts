@@ -803,8 +803,9 @@ export class BedroomScene extends Phaser.Scene {
       this.applyResponsiveLayout(this.scale.width, this.scale.height, true);
     }
 
+    this.sessionManager.setReportWriting(this.reportModal?.isOpen() ?? false);
     const snapBefore = this.sessionManager.getSnapshot();
-    const explorationFrozen = snapBefore.state === 'finalizing_deductions';
+    const explorationFrozen = this.sessionManager.isExplorationFrozen();
 
     if (this.inputController !== null && snapBefore.state !== 'ready') {
       if (!typingBlocked && this.inputController.consumeEscapePressed()) {
@@ -847,7 +848,7 @@ export class BedroomScene extends Phaser.Scene {
       }
     }
 
-    this.stepCameraTransition(dt);
+    if (!explorationFrozen) this.stepCameraTransition(dt);
 
     if (
       this.playerBody === null ||
@@ -893,7 +894,13 @@ export class BedroomScene extends Phaser.Scene {
     const groundX = this.playerBody.center.x;
     const groundY = this.playerBody.bottom;
 
-    this.characterVisual.update(groundX, groundY, this.facing, isMoving, dt);
+    this.characterVisual.update(
+      groundX,
+      groundY,
+      this.facing,
+      isMoving,
+      explorationFrozen ? 0 : dt
+    );
 
     // 2. Step AnomalyEngine (frozen once exploration ends into finalizing_deductions)
     const lampState = this.stateStore.getState('lamp');
@@ -1080,7 +1087,7 @@ export class BedroomScene extends Phaser.Scene {
       this.reportModal.setPhaseNotice(
         snapAfter.state === 'finalizing_deductions'
           ? `Exploration locked — finalise note (${Math.max(0, Math.ceil(snapAfter.finalizingRemainingSeconds))}s)`
-          : null
+          : 'Investigation time is paused'
       );
     }
     if (this.submitRealityModal?.isOpen()) {
@@ -1106,7 +1113,7 @@ export class BedroomScene extends Phaser.Scene {
       this.anomalyEngine.getEffectiveClockSeconds(),
       0
     );
-    if (snapAfter.state !== 'finalizing_deductions') {
+    if (!this.sessionManager.isExplorationFrozen()) {
       for (const rendered of this.renderedObjectsById.values()) {
         rendered.updateDynamicVisuals(
           clock,
@@ -1117,16 +1124,15 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     // 5. Live mirror reflection update (frozen once exploration locks)
-    const reflectionState =
-      snapAfter.state !== 'finalizing_deductions'
-        ? (this.mirrorReflection?.update(
-            { x: groundX, y: groundY },
-            this.facing,
-            isMoving,
-            dt,
-            overrides?.reflectionOverride
-          ) ?? null)
-        : (this.mirrorReflection?.getLatestState() ?? null);
+    const reflectionState = !this.sessionManager.isExplorationFrozen()
+      ? (this.mirrorReflection?.update(
+          { x: groundX, y: groundY },
+          this.facing,
+          isMoving,
+          dt,
+          overrides?.reflectionOverride
+        ) ?? null)
+      : (this.mirrorReflection?.getLatestState() ?? null);
 
     if (this.inspectionModal?.isOpen() && reflectionState !== null) {
       this.inspectionModal.updateLive(clock, reflectionState, dt, overrides);
@@ -1332,15 +1338,28 @@ export class BedroomScene extends Phaser.Scene {
     }
   }
 
+  private preparedScenarioSeed: string | null = null;
+
   private applyScenarioForPhase(
     scenario: ScenarioManifest,
-    _phase: 'tutorial' | 'orientation' | 'investigating'
+    phase: 'tutorial' | 'orientation' | 'investigating'
   ): void {
+    const preserveNormal =
+      phase === 'investigating' && this.preparedScenarioSeed === scenario.seed;
+    const normalClock = this.anomalyEngine.getEffectiveClockSeconds();
     this.anomalyEngine.loadScenario(scenario);
-    this.anomalyEngine.reset();
+    if (preserveNormal) {
+      this.anomalyEngine.preserveNormalClock(normalClock);
+      this.stateStore.clearInteractionCounters();
+      this.investigationLog.clearPreparationRecords();
+      this.observationLogOverlay?.updateRecords(
+        this.investigationLog.getRecords()
+      );
+    }
+    this.preparedScenarioSeed = phase === 'orientation' ? scenario.seed : null;
     this.latestOverrides = undefined;
     this.lastDeductionStatus = null;
-    this.stateStore.reset(scenario.initialObjectOverrides);
+    if (!preserveNormal) this.stateStore.reset(scenario.initialObjectOverrides);
 
     // Restore default chair coordinates across visuals, static physics collider, and occlusion
     const defaultChair = this.room.objects.find((o) => o.id === 'chair');
@@ -1462,7 +1481,7 @@ export class BedroomScene extends Phaser.Scene {
     let canSubmit = false;
 
     if (snapshot.state === 'orientation') {
-      phaseLabel = 'LOOK AROUND';
+      phaseLabel = `REALITY ${snapshot.currentRealityIndex + 1} / ${snapshot.totalRealities} ? LOOK AROUND`;
       remainingSeconds = snapshot.orientationRemainingSeconds;
       submitLabel = 'BEGIN';
       canSubmit = true;
@@ -1866,6 +1885,8 @@ export class BedroomScene extends Phaser.Scene {
       this.investigationLog.getRecords()
     );
 
+    this.sessionManager.setReportWriting(true);
+    this.playerBody?.setVelocity(0, 0);
     this.reportModal.open({
       mode,
       ...(initialObjectId !== undefined ? { initialObjectId } : {}),
@@ -1876,6 +1897,7 @@ export class BedroomScene extends Phaser.Scene {
   private closeReportModal(): void {
     if (this.reportModal === null) return;
     this.reportModal.close();
+    this.sessionManager.setReportWriting(false);
     if (this.input.keyboard !== null) {
       this.input.keyboard.enabled = true;
     }

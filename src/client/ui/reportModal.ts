@@ -83,7 +83,7 @@ export class ReportModal {
 
     this.titleEl = document.createElement('h2');
     this.titleEl.className = 'nl-report-title';
-    this.titleEl.textContent = 'Report';
+    this.titleEl.textContent = 'What did you notice?';
 
     const closeTopBtn = document.createElement('button');
     closeTopBtn.type = 'button';

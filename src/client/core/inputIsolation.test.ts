@@ -56,10 +56,7 @@ void describe('Input isolation, unlimited Look around / 150s / 30s finalisation 
     }
     assert.equal(manager.getState(), 'orientation');
     manager.finishOrientation();
-    for (let i = 0; i < 15; i += 1) {
-      manager.tick(0.1, engine);
-      if (manager.getState() === 'investigating') break;
-    }
+
     assert.equal(manager.getState(), 'investigating');
     assert.equal(manager.getSnapshot().realityRemainingSeconds, 150);
 

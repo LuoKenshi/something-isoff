@@ -166,6 +166,12 @@ export class SessionObjectStateStore {
     this.states.set(objectId, nextState);
   }
 
+  clearInteractionCounters(): void {
+    for (const [id, state] of this.states) {
+      this.states.set(id, { ...state, interactionCount: 0 });
+    }
+  }
+
   getAllStates(): ReadonlyMap<string, RuntimeObjectState> {
     return this.states;
   }
