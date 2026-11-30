@@ -1,0 +1,132 @@
+[
+  {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1,
+    "layout": {
+      "bodyBottom": 600,
+      "actionsTop": 600,
+      "panelBottom": 670,
+      "panelTop": 130,
+      "scroll": false
+    },
+    "canvas": {
+      "width": 1280,
+      "height": 800,
+      "cssWidth": 1280,
+      "bodyWidth": 26,
+      "headWidth": 22
+    },
+    "movingSamples": 41,
+    "resized": {
+      "canvasWidth": 800,
+      "cssWidth": 800,
+      "panelX": 400
+    },
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1.25,
+    "layout": {
+      "bodyBottom": 600,
+      "actionsTop": 600,
+      "panelBottom": 670,
+      "panelTop": 130,
+      "scroll": false
+    },
+    "canvas": {
+      "width": 1600,
+      "height": 1000,
+      "cssWidth": 1280,
+      "bodyWidth": 26,
+      "headWidth": 22
+    },
+    "movingSamples": 41,
+    "resized": {
+      "canvasWidth": 1000,
+      "cssWidth": 800,
+      "panelX": 400
+    },
+    "errors": []
+  },
+  {
+    "width": 663,
+    "height": 580,
+    "dpr": 1.25,
+    "layout": {
+      "bodyBottom": 490,
+      "actionsTop": 490,
+      "panelBottom": 560,
+      "panelTop": 20,
+      "scroll": false
+    },
+    "canvas": {
+      "width": 829,
+      "height": 725,
+      "cssWidth": 663,
+      "bodyWidth": 26,
+      "headWidth": 22
+    },
+    "movingSamples": 41,
+    "resized": {
+      "canvasWidth": 725,
+      "cssWidth": 580,
+      "panelX": 290
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "layout": {
+      "bodyBottom": 622,
+      "actionsTop": 622,
+      "panelBottom": 692,
+      "panelTop": 152,
+      "scroll": false
+    },
+    "canvas": {
+      "width": 780,
+      "height": 1688,
+      "cssWidth": 390,
+      "bodyWidth": 26,
+      "headWidth": 22
+    },
+    "movingSamples": 41,
+    "resized": {
+      "canvasWidth": 1688,
+      "cssWidth": 844,
+      "panelX": 422
+    },
+    "errors": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "dpr": 2,
+    "layout": {
+      "bodyBottom": 317,
+      "actionsTop": 317,
+      "panelBottom": 379,
+      "panelTop": 11,
+      "scroll": true
+    },
+    "canvas": {
+      "width": 1688,
+      "height": 780,
+      "cssWidth": 844,
+      "bodyWidth": 26,
+      "headWidth": 22
+    },
+    "movingSamples": 41,
+    "resized": {
+      "canvasWidth": 780,
+      "cssWidth": 390,
+      "panelX": 195
+    },
+    "errors": []
+  }
+]

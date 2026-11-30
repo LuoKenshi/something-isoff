@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { getDisplayDensity } from '../render/displayDensity.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import { normalizeAnalogInput } from '../core/movement.ts';
 import { PALETTE } from '../core/palette.ts';
@@ -164,19 +165,25 @@ export class VirtualControlsOverlay {
 
       // Capture touches in the lower-left interaction zone around the joystick base
       const dist = Math.hypot(
-        pointer.x - this.baseCenterX,
-        pointer.y - this.baseCenterY
+        pointer.x / getDisplayDensity(this.scene) - this.baseCenterX,
+        pointer.y / getDisplayDensity(this.scene) - this.baseCenterY
       );
       const hitRadius = this.config.baseRadius * 1.8;
       if (dist <= hitRadius) {
         this.activePointerId = pointer.id;
-        this.updateStickFromPointer(pointer.x, pointer.y);
+        this.updateStickFromPointer(
+          pointer.x / getDisplayDensity(this.scene),
+          pointer.y / getDisplayDensity(this.scene)
+        );
       }
     };
 
     this.onPointerMove = (pointer: Phaser.Input.Pointer) => {
       if (this.activePointerId === pointer.id && pointer.isDown) {
-        this.updateStickFromPointer(pointer.x, pointer.y);
+        this.updateStickFromPointer(
+          pointer.x / getDisplayDensity(this.scene),
+          pointer.y / getDisplayDensity(this.scene)
+        );
       }
     };
 

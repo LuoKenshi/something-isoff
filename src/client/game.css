@@ -25,6 +25,107 @@ body {
   height: 100%;
 }
 
+.start-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgb(14 17 22 / 72%);
+  touch-action: pan-y;
+}
+.start-menu-backdrop[hidden],
+.start-menu-actions[hidden] {
+  display: none;
+}
+.start-menu-panel {
+  width: min(440px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: #e6e4de;
+  background: #20242b;
+  border: 1px solid #59616c;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.start-menu-panel header {
+  padding: 20px 20px 12px;
+  text-align: center;
+  flex: none;
+}
+.start-menu-panel h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+.start-menu-panel header p {
+  color: #c7b899;
+  font-size: 13px;
+  margin: 0;
+}
+.start-menu-body {
+  padding: 8px 20px 20px;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.start-menu-body h2 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+.start-menu-body p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+.start-menu-panel .nl-btn {
+  min-height: 44px;
+  white-space: normal;
+}
+.start-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid #454c56;
+  flex: none;
+}
+.start-menu-actions .nl-btn {
+  flex: 1 1 auto;
+}
+.start-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.start-menu-picker {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 440px) {
+  .start-menu-panel header {
+    padding: 10px 16px 8px;
+  }
+  .start-menu-panel h1 {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+  .start-menu-actions {
+    padding: 8px 16px;
+  }
+}
+
 .nl-report-backdrop {
   position: fixed;
   inset: 0;
