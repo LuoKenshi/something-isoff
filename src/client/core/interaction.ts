@@ -1,4 +1,5 @@
 import type { FacingDirection } from './movement.ts';
+import { computeRenderDepth } from './depthSorting.ts';
 import type {
   Point2D,
   Rect,
@@ -242,11 +243,15 @@ export function findClickableObjectInRange(
   playerGround: Point2D,
   obstacles: readonly BlockingObstacle[] = buildBlockingObstacles(room)
 ): RoomObjectDefinition | null {
-  // Check top-most objects first (reverse render/Y order approximated by groundY)
+  // Match the renderer's actual layer and depth offsets, including elevated props.
   const candidates = room.objects
     .filter((obj) => obj.interaction?.interactable === true)
     .slice()
-    .sort((a, b) => b.groundPosition.y - a.groundPosition.y);
+    .sort(
+      (a, b) =>
+        computeRenderDepth(b.layer, b.groundPosition.y, b.depthOffset) -
+        computeRenderDepth(a.layer, a.groundPosition.y, a.depthOffset)
+    );
 
   for (const obj of candidates) {
     const visualRect = getObjectVisualRect(obj);

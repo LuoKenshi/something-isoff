@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { PILLOW_NOTE_SEQUENCE } from './anomalyDefinitions.ts';
 import { AnomalyEngine, type AnomalyTickContext } from './anomalyEngine.ts';
 import { BEDROOM_ROOM } from './bedroomRoom.ts';
+import { canObserveMirror } from './reflection.ts';
 import {
   applyObjectAction,
   computeClockReading,
@@ -264,12 +265,14 @@ void describe('AnomalyEngine', async () => {
     const engine = new AnomalyEngine(BEDROOM_ROOM);
 
     // A13: Delayed reflection replays earlier movement after seeded delay
+    assert.equal(canObserveMirror({ x: 550, y: 205 }, false), true);
+    assert.equal(canObserveMirror({ x: 600, y: 205 }, false), true);
     engine.loadScenario(createSingleAnomalyScenario('A13'));
     for (let i = 0; i < 15; i += 1) {
       engine.update(
         baseTick({
           dt: 0.1,
-          playerGround: { x: 525, y: 205 },
+          playerGround: { x: 550, y: 205 },
           playerFacing: 'e',
           playerIsMoving: true,
         })
@@ -278,7 +281,7 @@ void describe('AnomalyEngine', async () => {
     let a13Ov = engine.update(
       baseTick({
         dt: 0.1,
-        playerGround: { x: 620, y: 205 },
+        playerGround: { x: 600, y: 205 },
         playerFacing: 'n',
         playerIsMoving: false,
       })

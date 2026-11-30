@@ -28,6 +28,7 @@ import { DEFAULT_CLOCK_START_SECONDS } from './objectState.ts';
 import {
   BEDROOM_MIRROR_CONFIG,
   computeMirrorReflectionState,
+  canObserveMirror,
   type MirrorAppearanceVariant,
 } from './reflection.ts';
 import type { Point2D, Rect, RoomDefinition } from './roomTypes.ts';
@@ -137,6 +138,7 @@ export class AnomalyEngine {
   private instances = new Map<string, InstanceRuntime>();
 
   private elapsedSeconds = 0;
+  private mirrorObservationAvailable = false;
   private effectiveClockSeconds = DEFAULT_CLOCK_START_SECONDS;
   private readyReverts: PendingStateRevert[] = [];
   private pendingFictionalNote: string | null = null;
@@ -188,6 +190,7 @@ export class AnomalyEngine {
     this.pendingFictionalNote = null;
     this.pendingFictionalLogActions = [];
     this.pendingChairRelocation = null;
+    this.mirrorObservationAvailable = false;
     this.reflectionHistoryHead = 0;
     this.reflectionHistoryCount = 0;
     this.lastReflectionSampleTime = -1;
@@ -328,6 +331,7 @@ export class AnomalyEngine {
   }
 
   notifyObjectInspected(objectId: string): void {
+    if (objectId === 'mirror' && !this.mirrorObservationAvailable) return;
     for (const inst of this.instances.values()) {
       if (inst.lifecycle === 'deactivated') continue;
 
@@ -700,6 +704,10 @@ export class AnomalyEngine {
   }
 
   update(ctx: AnomalyTickContext): AnomalyVisualOverrides {
+    this.mirrorObservationAvailable = canObserveMirror(
+      ctx.playerGround,
+      ctx.activeInspectionObjectId === 'mirror'
+    );
     const dt = Math.max(0, Math.min(ctx.dt, 0.1));
     this.elapsedSeconds += dt;
 
@@ -777,7 +785,7 @@ export class AnomalyEngine {
 
       switch (inst.def.id) {
         case 'A01':
-          this.updateA01Mirror(inst, ctx, dt);
+          this.updateA01Mirror(inst, dt);
           break;
         case 'A13':
           this.updateA13DelayedMirror(inst, ctx, dt);
@@ -785,7 +793,7 @@ export class AnomalyEngine {
         case 'A14':
         case 'A15':
         case 'A16':
-          this.updateZoneMirrorAnomaly(inst, ctx, dt);
+          this.updateZoneMirrorAnomaly(inst, dt);
           break;
         case 'A02':
           if (
@@ -1281,13 +1289,7 @@ export class AnomalyEngine {
     ctx: AnomalyTickContext,
     dt: number
   ): void {
-    const zone = BEDROOM_MIRROR_CONFIG.observationZone;
-    const inZone =
-      (ctx.playerGround.x >= zone.x &&
-        ctx.playerGround.x <= zone.x + zone.width &&
-        ctx.playerGround.y >= zone.y &&
-        ctx.playerGround.y <= zone.y + zone.height) ||
-      ctx.activeInspectionObjectId === 'mirror';
+    const inZone = this.mirrorObservationAvailable;
 
     inst.inObservationZone = inZone;
     if (inZone) {
@@ -1313,18 +1315,8 @@ export class AnomalyEngine {
     }
   }
 
-  private updateZoneMirrorAnomaly(
-    inst: InstanceRuntime,
-    ctx: AnomalyTickContext,
-    dt: number
-  ): void {
-    const zone = BEDROOM_MIRROR_CONFIG.observationZone;
-    const inZone =
-      (ctx.playerGround.x >= zone.x &&
-        ctx.playerGround.x <= zone.x + zone.width &&
-        ctx.playerGround.y >= zone.y &&
-        ctx.playerGround.y <= zone.y + zone.height) ||
-      ctx.activeInspectionObjectId === 'mirror';
+  private updateZoneMirrorAnomaly(inst: InstanceRuntime, dt: number): void {
+    const inZone = this.mirrorObservationAvailable;
 
     inst.inObservationZone = inZone;
     if (inZone) {
@@ -1364,18 +1356,8 @@ export class AnomalyEngine {
     return best ?? this.reflectionHistory[oldestIdx] ?? null;
   }
 
-  private updateA01Mirror(
-    inst: InstanceRuntime,
-    ctx: AnomalyTickContext,
-    dt: number
-  ): void {
-    const zone = BEDROOM_MIRROR_CONFIG.observationZone;
-    const inZone =
-      (ctx.playerGround.x >= zone.x &&
-        ctx.playerGround.x <= zone.x + zone.width &&
-        ctx.playerGround.y >= zone.y &&
-        ctx.playerGround.y <= zone.y + zone.height) ||
-      ctx.activeInspectionObjectId === 'mirror';
+  private updateA01Mirror(inst: InstanceRuntime, dt: number): void {
+    const inZone = this.mirrorObservationAvailable;
 
     if (inZone) {
       inst.inObservationZone = true;

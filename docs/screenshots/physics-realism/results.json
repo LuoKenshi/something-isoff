@@ -1,0 +1,292 @@
+[
+  {
+    "collisions": [
+      "desk",
+      "chair",
+      "bedside_table",
+      "bed",
+      "wardrobe",
+      "television"
+    ],
+    "anomalies": [
+      {
+        "id": "A01",
+        "mirror": {
+          "visible": true,
+          "worldX": 572.3585725844731,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": true,
+          "scale": 0.7,
+          "alpha": 0.78,
+          "armWaveAngle": -2.54761166729892
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "A13",
+        "mirror": {
+          "visible": true,
+          "worldX": 576,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.7,
+          "alpha": 0.72
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "A14",
+        "mirror": {
+          "visible": false,
+          "worldX": 576,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.7,
+          "alpha": 0
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "A15",
+        "mirror": {
+          "visible": true,
+          "worldX": 576,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.7,
+          "alpha": 0.86,
+          "appearanceVariant": "hat"
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "A16",
+        "mirror": {
+          "visible": true,
+          "worldX": 576,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.7,
+          "alpha": 0.86,
+          "extraFigureVisible": true,
+          "extraFigureX": 567
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "A10",
+        "mirror": {
+          "visible": false,
+          "worldX": 609.1153846153846,
+          "worldY": 120.09615384615384,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.20192307692307693,
+          "alpha": 0
+        },
+        "chairSolid": true,
+        "chairX": 472,
+        "chairBodyX": 472,
+        "chairBodyY": 316,
+        "chairPosition": {
+          "x": 472,
+          "y": 332
+        },
+        "bedHeight": 160
+      },
+      {
+        "id": "A38",
+        "mirror": {
+          "visible": true,
+          "worldX": 576,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.7,
+          "alpha": 0.86
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 194
+      },
+      {
+        "id": "A43",
+        "mirror": {
+          "visible": true,
+          "worldX": 576,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.7,
+          "alpha": 0.86
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "A44",
+        "mirror": {
+          "visible": true,
+          "worldX": 576,
+          "worldY": 145,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.7,
+          "alpha": 0.86
+        },
+        "chairSolid": true,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "A45",
+        "mirror": {
+          "visible": false,
+          "worldX": 488.64,
+          "worldY": 131,
+          "facing": "n",
+          "isMoving": false,
+          "scale": 0.42,
+          "alpha": 0
+        },
+        "chairSolid": false,
+        "chairX": 368,
+        "chairBodyX": 368,
+        "chairBodyY": 262,
+        "chairPosition": null,
+        "bedHeight": 160
+      },
+      {
+        "id": "reset",
+        "chairSolid": true,
+        "bedHeight": 160
+      }
+    ]
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1.25,
+    "depths": [
+      {
+        "y": 194,
+        "scale": 0.7835820895522388,
+        "alpha": 0.86
+      },
+      {
+        "y": 210,
+        "scale": 0.7,
+        "alpha": 0.86
+      },
+      {
+        "y": 299,
+        "scale": 0.4393305439330544,
+        "alpha": 0.86
+      },
+      {
+        "y": 301,
+        "scale": 0.43568464730290457,
+        "alpha": 0.86
+      },
+      {
+        "y": 400,
+        "scale": 0.3088235294117647,
+        "alpha": 0.86
+      },
+      {
+        "y": 500,
+        "scale": 0.23863636363636365,
+        "alpha": 0.86
+      },
+      {
+        "y": 630,
+        "scale": 0.18421052631578946,
+        "alpha": 0.86
+      }
+    ],
+    "errors": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "depths": [
+      {
+        "y": 194,
+        "scale": 0.7835820895522388,
+        "alpha": 0.86
+      },
+      {
+        "y": 210,
+        "scale": 0.7,
+        "alpha": 0.86
+      },
+      {
+        "y": 299,
+        "scale": 0.4393305439330544,
+        "alpha": 0.86
+      },
+      {
+        "y": 301,
+        "scale": 0.43568464730290457,
+        "alpha": 0.86
+      },
+      {
+        "y": 400,
+        "scale": 0.3088235294117647,
+        "alpha": 0.86
+      },
+      {
+        "y": 500,
+        "scale": 0.23863636363636365,
+        "alpha": 0.86
+      },
+      {
+        "y": 630,
+        "scale": 0.18421052631578946,
+        "alpha": 0.86
+      }
+    ],
+    "errors": []
+  }
+]

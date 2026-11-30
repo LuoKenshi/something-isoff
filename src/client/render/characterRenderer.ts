@@ -28,6 +28,7 @@ export const PLAYER_FOOTPRINT = {
 export type CharacterVisualController = {
   readonly container: Phaser.GameObjects.Container;
   readonly shadow: Phaser.GameObjects.Image;
+  readonly pose: CharacterPose;
   update: (
     groundX: number,
     groundY: number,
@@ -36,6 +37,16 @@ export type CharacterVisualController = {
     deltaSeconds: number
   ) => void;
   destroy: () => void;
+};
+
+type PosePart = { readonly y: number; readonly rotation: number };
+export type CharacterPose = {
+  readonly leftLeg: PosePart;
+  readonly rightLeg: PosePart;
+  readonly leftArm: PosePart;
+  readonly rightArm: PosePart;
+  readonly torso: PosePart;
+  readonly head: PosePart;
 };
 
 /**
@@ -186,6 +197,7 @@ export function createCharacterVisual(
   return {
     container,
     shadow,
+    pose: { leftLeg, rightLeg, leftArm, rightArm, torso, head },
     update,
     destroy: () => {
       container.destroy();

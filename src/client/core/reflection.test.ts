@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   BEDROOM_MIRROR_CONFIG,
   computeMirrorReflectionState,
+  projectIntoMirror,
   mirrorFacingAcrossWall,
 } from './reflection.ts';
 
@@ -57,7 +58,7 @@ void describe('reflection', async () => {
         true,
         BEDROOM_MIRROR_CONFIG
       );
-      assert.ok(Math.abs(next.worldX - previous.worldX - 0.42) < 1e-9);
+      assert.ok(Math.abs(next.worldX - previous.worldX - next.scale) < 1e-9);
       if (previous.visible !== next.visible) {
         const visible = previous.visible ? previous : next;
         const glass = BEDROOM_MIRROR_CONFIG.glassRect;
@@ -65,19 +66,53 @@ void describe('reflection', async () => {
           Math.min(visible.worldX + 18 * visible.scale, glass.x + glass.width) -
           Math.max(visible.worldX - 18 * visible.scale, glass.x);
         assert.ok(
-          overlap < 0.43,
+          overlap <= next.scale + 1e-9,
           'visibility changes only once the figure has passed the glass edge'
         );
       }
       previous = next;
     }
-    const nearEnd = computeMirrorReflectionState(
-      { x: 576, y: 299.99 },
-      's',
-      true,
-      BEDROOM_MIRROR_CONFIG
+    let previousScale = Infinity;
+    for (const y of [194, 210, 299, 300, 301, 400, 500, 640]) {
+      const state = computeMirrorReflectionState(
+        { x: 576, y },
+        'n',
+        true,
+        BEDROOM_MIRROR_CONFIG
+      );
+      assert.equal(
+        state.visible,
+        true,
+        `reflection remains visible at depth ${y}`
+      );
+      assert.ok(state.scale < previousScale);
+      assert.equal(
+        state.alpha,
+        0.86,
+        'distance must not make a normal reflection disappear'
+      );
+      previousScale = state.scale;
+    }
+  });
+
+  await it('uses the same perspective for lateral position and size, and only reflects the front half-space', () => {
+    for (const y of [194, 300, 640]) {
+      const left = projectIntoMirror({ x: 556, y }, 0);
+      const right = projectIntoMirror({ x: 596, y }, 0);
+      assert.ok(Math.abs(right.x - left.x - 40 * left.scale) < 1e-9);
+      const head = projectIntoMirror({ x: 576, y }, 64);
+      const feet = projectIntoMirror({ x: 576, y }, 0);
+      assert.ok(Math.abs(feet.y - head.y - 64 * feet.scale) < 1e-9);
+    }
+    assert.equal(
+      computeMirrorReflectionState(
+        { x: 576, y: 179 },
+        'n',
+        true,
+        BEDROOM_MIRROR_CONFIG
+      ).visible,
+      false
     );
-    assert.ok(nearEnd.alpha < 0.001, 'depth boundary fades continuously');
   });
 
   await it('allows selective anomaly overrides without modifying player inputs', () => {
