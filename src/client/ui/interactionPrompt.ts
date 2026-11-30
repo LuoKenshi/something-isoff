@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { getHudTopInset } from '../core/cameraLayout.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import { getObjectVisualRect } from '../core/interaction.ts';
 import { PALETTE } from '../core/palette.ts';
@@ -149,7 +150,8 @@ export class InteractionPromptOverlay {
     viewportWidth: number,
     viewportHeight: number,
     touchMode: boolean,
-    showReadNoteChip = false
+    showReadNoteChip = false,
+    density = 1
   ): void {
     if (this.suppressed || target === null || actionLabel === null) {
       this.activeObject = null;
@@ -181,13 +183,22 @@ export class InteractionPromptOverlay {
     const camCenterX = mainCam.scrollX + mainCam.width / 2;
     const camCenterY = mainCam.scrollY + mainCam.height / 2;
     const screenX =
-      mainCam.width / 2 + (anchorWorldX - camCenterX) * mainCam.zoom;
+      (mainCam.width / 2 + (anchorWorldX - camCenterX) * mainCam.zoom) /
+      density;
     const screenY =
-      mainCam.height / 2 + (anchorWorldY - camCenterY) * mainCam.zoom - 18;
+      (mainCam.height / 2 + (anchorWorldY - camCenterY) * mainCam.zoom) /
+        density -
+      18;
 
     const halfW = (this.primaryBg.width + this.reportBg.width) / 2 + 12;
-    const clampedX = Math.max(halfW, Math.min(viewportWidth - halfW, screenX));
-    const clampedY = Math.max(66, Math.min(viewportHeight - 66, screenY));
+    const clampedX = Math.max(
+      halfW,
+      Math.min(viewportWidth / density - halfW, screenX)
+    );
+    const clampedY = Math.max(
+      getHudTopInset(viewportWidth / density) + 16,
+      Math.min(viewportHeight / density - 66, screenY)
+    );
 
     this.pillContainer.setPosition(clampedX, clampedY);
     this.pillContainer.setVisible(true);

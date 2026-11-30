@@ -1,4 +1,8 @@
 import * as Phaser from 'phaser';
+import {
+  getDisplayDensity,
+  installSharpText,
+} from '../render/displayDensity.ts';
 import { SoundCueService } from '../audio/soundCueService.ts';
 import { DEFAULT_ANOMALY_REGISTRY } from '../core/anomalyDefinitions.ts';
 import { AnomalyEngine } from '../core/anomalyEngine.ts';
@@ -247,6 +251,7 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   create(): void {
+    installSharpText(this);
     const validation = validateRoomDefinition(this.room);
     if (!validation.valid) {
       console.error('Invalid room definition:', validation.errors);
@@ -1249,7 +1254,8 @@ export class BedroomScene extends Phaser.Scene {
       this.scale.width,
       this.scale.height,
       this.virtualControls?.isTouchModeEnabled() ?? false,
-      showReadNoteChip
+      showReadNoteChip,
+      getDisplayDensity(this)
     );
 
     // 8. Optional development debug overlay
@@ -2407,8 +2413,8 @@ export class BedroomScene extends Phaser.Scene {
 
   private computeCurrentFraming(): CameraFraming {
     return computeCameraFraming({
-      viewportWidth: this.scale.width,
-      viewportHeight: this.scale.height,
+      viewportWidth: this.scale.width / getDisplayDensity(this),
+      viewportHeight: this.scale.height / getDisplayDensity(this),
       visualBounds: BEDROOM_VISUAL_BOUNDS,
       virtualControlsVisible:
         this.virtualControls?.isTouchModeEnabled() ?? false,
@@ -2426,7 +2432,13 @@ export class BedroomScene extends Phaser.Scene {
 
     if (this.uiCamera !== null) {
       this.uiCamera.setSize(width, height);
+      const density = getDisplayDensity(this);
+      this.uiCamera.setZoom(density);
+      this.uiCamera.centerOn(width / density / 2, height / density / 2);
     }
+
+    width /= getDisplayDensity(this);
+    height /= getDisplayDensity(this);
 
     const framing = computeCameraFraming({
       viewportWidth: width,
@@ -2511,11 +2523,11 @@ export class BedroomScene extends Phaser.Scene {
     snapCenter: boolean
   ): void {
     const mainCam = this.cameras.main;
-    mainCam.setZoom(zoomValue);
+    mainCam.setZoom(zoomValue * getDisplayDensity(this));
 
     if (framing.mode === 'inspection') {
-      const displayW = mainCam.width / zoomValue;
-      const displayH = mainCam.height / zoomValue;
+      const displayW = mainCam.width / mainCam.zoom;
+      const displayH = mainCam.height / mainCam.zoom;
       const visualCenterX =
         BEDROOM_VISUAL_BOUNDS.x + BEDROOM_VISUAL_BOUNDS.width / 2;
       const visualCenterY =
@@ -2533,7 +2545,7 @@ export class BedroomScene extends Phaser.Scene {
       if (this.characterVisual !== null) {
         mainCam.startFollow(
           this.characterVisual.container,
-          true,
+          false,
           0.14,
           0.14,
           0,

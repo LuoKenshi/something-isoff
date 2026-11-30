@@ -46,6 +46,11 @@ export const BEDROOM_VISUAL_BOUNDS: Rect = {
 export const ZOOM_STEP_FACTOR = 1.25;
 export const INSPECTION_MAX_ZOOM_ABS = 2.25;
 
+/** HUD/LOG switch to two rows below 760 CSS pixels. Reserve both rows. */
+export function getHudTopInset(viewportWidth: number): number {
+  return viewportWidth < 760 ? 92 : 62;
+}
+
 /**
  * Computes safe screen insets reserved for the HUD header, zoom control pill,
  * movement hint, and mobile touch controls so the overview room never sits behind UI.
@@ -57,13 +62,14 @@ export function computeViewportInsets(
 ): ViewportInsets {
   const safeW = Math.max(viewportWidth, 1);
   const safeH = Math.max(viewportHeight, 1);
+  const top = getHudTopInset(safeW);
   const isCompactPortrait = safeH > safeW && safeW < 640;
   const isCompactLandscape = safeW >= safeH && safeH < 520;
 
   if (virtualControlsVisible) {
     if (isCompactPortrait) {
       return {
-        top: 84,
+        top,
         bottom: 132,
         left: 12,
         right: 12,
@@ -71,14 +77,14 @@ export function computeViewportInsets(
     }
     if (isCompactLandscape) {
       return {
-        top: 52,
+        top,
         bottom: 18,
         left: 118,
         right: 118,
       };
     }
     return {
-      top: 62,
+      top,
       bottom: 120,
       left: 24,
       right: 24,
@@ -87,7 +93,7 @@ export function computeViewportInsets(
 
   if (isCompactLandscape) {
     return {
-      top: 52,
+      top,
       bottom: 32,
       left: 18,
       right: 18,
@@ -95,7 +101,7 @@ export function computeViewportInsets(
   }
 
   return {
-    top: safeW < 640 ? 84 : 62,
+    top,
     bottom: 40,
     left: 20,
     right: 20,

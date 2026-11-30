@@ -55,8 +55,23 @@ export function ensureCachedTexture(
   }
 
   const graphics = scene.make.graphics({ x: 0, y: 0 }, false);
+  // Bake at 2x once, preserving logical image dimensions and world geometry.
+  const density = 2;
+  graphics.scaleCanvas(density, density);
   draw(graphics);
-  graphics.generateTexture(key, Math.ceil(width), Math.ceil(height));
+  const pixelWidth = Math.ceil(width) * density;
+  const pixelHeight = Math.ceil(height) * density;
+  graphics.generateTexture(key, pixelWidth, pixelHeight);
+  const frame = scene.textures.getFrame(key);
+  frame.source.resolution = density;
+  frame.setTrim(
+    Math.ceil(width),
+    Math.ceil(height),
+    0,
+    0,
+    pixelWidth,
+    pixelHeight
+  );
   graphics.destroy();
   return key;
 }

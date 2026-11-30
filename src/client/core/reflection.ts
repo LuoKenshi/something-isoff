@@ -88,33 +88,36 @@ export function computeMirrorReflectionState(
   override?: ReflectionOverride
 ): MirrorReflectionState {
   const zone = config.observationZone;
-  const inZone =
-    playerGround.x >= zone.x &&
-    playerGround.x <= zone.x + zone.width &&
-    playerGround.y >= zone.y &&
-    playerGround.y <= zone.y + zone.height;
-
   const glass = config.glassRect;
   const offsetX = (playerGround.x - config.mirrorCenterX) * 0.42;
-  const clampedX = Math.max(
-    glass.x + 8,
-    Math.min(glass.x + glass.width - 8, config.mirrorCenterX + offsetX)
-  );
+  // Keep moving behind the frame; clamping the centre makes the figure stick
+  // to the glass edge while the player walks past it. The renderer clips it.
+  const worldX = config.mirrorCenterX + offsetX;
 
   // Distance from the wall scales and shifts the reflection slightly deeper into the glass
   const distFromWall = Math.max(0, playerGround.y - config.mirrorBaselineY);
   const depthFactor = Math.min(distFromWall / 120, 1);
   const scale = 0.86 - depthFactor * 0.14;
   const worldY = glass.y + glass.height - 4 - depthFactor * 14;
+  const halfFigureWidth = 18 * scale;
+  const depthAlpha = Math.max(
+    0,
+    Math.min(1, (zone.y + zone.height - playerGround.y) / 16)
+  );
+  const inZone =
+    playerGround.y >= zone.y &&
+    depthAlpha > 0 &&
+    worldX + halfFigureWidth > glass.x &&
+    worldX - halfFigureWidth < glass.x + glass.width;
 
   const baseState: MirrorReflectionState = {
     visible: inZone,
-    worldX: clampedX,
+    worldX,
     worldY,
     facing: mirrorFacingAcrossWall(playerFacing),
     isMoving: inZone && isMoving,
     scale,
-    alpha: inZone ? 0.72 - depthFactor * 0.14 : 0,
+    alpha: inZone ? (0.72 - depthFactor * 0.14) * depthAlpha : 0,
   };
 
   if (override === undefined) {

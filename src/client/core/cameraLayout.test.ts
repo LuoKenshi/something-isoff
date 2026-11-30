@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   BEDROOM_VISUAL_BOUNDS,
   computeCameraFraming,
+  computeViewportInsets,
   interpolateCameraZoom,
   stepInspectionZoom,
 } from './cameraLayout.ts';
@@ -64,6 +65,19 @@ function assertFullRoomFitsViewport(
 }
 
 void describe('cameraLayout', async () => {
+  await it('reserves both HUD rows at intermediate widths and short landscape sizes', () => {
+    for (const [width, height] of [
+      [663, 580],
+      [740, 390],
+      [390, 844],
+    ]) {
+      assert.ok(width !== undefined && height !== undefined);
+      for (const touch of [false, true]) {
+        assert.ok(computeViewportInsets(width, height, touch).top >= 90);
+        assertFullRoomFitsViewport(width, height, touch);
+      }
+    }
+  });
   await it('fits the full room cleanly within safe insets across all representative desktop & mobile viewports', () => {
     // Desktop viewports (virtual controls hidden)
     assertFullRoomFitsViewport(1920, 1080, false);

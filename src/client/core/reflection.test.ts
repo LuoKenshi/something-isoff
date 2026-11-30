@@ -15,7 +15,7 @@ void describe('reflection', async () => {
     assert.equal(mirrorFacingAcrossWall('w'), 'w');
   });
 
-  await it('shows and clamps reflection inside mirror glass when player enters observation zone', () => {
+  await it('shows reflection near the mirror and hides it outside its viewing area', () => {
     const inside = computeMirrorReflectionState(
       { x: 576, y: 210 },
       'n',
@@ -41,6 +41,43 @@ void describe('reflection', async () => {
     assert.equal(outside.visible, false);
     assert.equal(outside.isMoving, false);
     assert.equal(outside.alpha, 0);
+  });
+
+  await it('moves continuously through both glass edges instead of sticking or popping off', () => {
+    let previous = computeMirrorReflectionState(
+      { x: 480, y: 210 },
+      'e',
+      true,
+      BEDROOM_MIRROR_CONFIG
+    );
+    for (let x = 481; x <= 680; x++) {
+      const next = computeMirrorReflectionState(
+        { x, y: 210 },
+        'e',
+        true,
+        BEDROOM_MIRROR_CONFIG
+      );
+      assert.ok(Math.abs(next.worldX - previous.worldX - 0.42) < 1e-9);
+      if (previous.visible !== next.visible) {
+        const visible = previous.visible ? previous : next;
+        const glass = BEDROOM_MIRROR_CONFIG.glassRect;
+        const overlap =
+          Math.min(visible.worldX + 18 * visible.scale, glass.x + glass.width) -
+          Math.max(visible.worldX - 18 * visible.scale, glass.x);
+        assert.ok(
+          overlap < 0.43,
+          'visibility changes only once the figure has passed the glass edge'
+        );
+      }
+      previous = next;
+    }
+    const nearEnd = computeMirrorReflectionState(
+      { x: 576, y: 299.99 },
+      's',
+      true,
+      BEDROOM_MIRROR_CONFIG
+    );
+    assert.ok(nearEnd.alpha < 0.001, 'depth boundary fades continuously');
   });
 
   await it('allows selective anomaly overrides without modifying player inputs', () => {
