@@ -115,6 +115,16 @@ void describe('AnomalyEngine', async () => {
     );
     assert.equal(overrides.tvHiddenChannelUnlocked, true);
 
+    // The fourth normal channel is the always-available room camera.
+    assert.equal(store.getState('television').channel, 'room');
+    applyObjectAction(
+      store,
+      BEDROOM_ROOM,
+      'television',
+      'next_channel',
+      clock,
+      { tvHiddenChannelUnlocked: true }
+    );
     const chNext1 = applyObjectAction(
       store,
       BEDROOM_ROOM,
@@ -315,6 +325,7 @@ void describe('AnomalyEngine', async () => {
         dt: 0.1,
         playerGround: { x: 640, y: 540 },
         tvIsOn: true,
+        tvChannel: 'room',
       })
     );
     assert.equal(a17Ov.tvFeedOverride, 'frozen-room');
@@ -331,7 +342,9 @@ void describe('AnomalyEngine', async () => {
         { anomalyId: 'A18', seededParams: { missingFurnitureId: 'wardrobe' } },
       ],
     });
-    const a18Ov = engine.update(baseTick({ dt: 0.1, tvIsOn: true }));
+    const a18Ov = engine.update(
+      baseTick({ dt: 0.1, tvIsOn: true, tvChannel: 'room' })
+    );
     assert.equal(a18Ov.tvFeedOverride, 'missing-furniture');
     assert.equal(a18Ov.tvMissingFurnitureId, 'wardrobe');
     assert.equal(engine.getInstance('A18')?.symptomVisible, true);

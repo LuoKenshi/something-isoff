@@ -1,3 +1,4 @@
+import { drawWardrobeClothing } from './wardrobeClothing.ts';
 import type * as Phaser from 'phaser';
 import type {
   AnomalyVisualOverrides,
@@ -570,7 +571,7 @@ function computeRelevantOverrideSignature(
     case 'chair':
       return `chair:${overrides.chairFacingDir ?? 'n'}`;
     case 'television': {
-      const snap = overrides.tvFrozenSnapshot;
+      const snap = overrides?.tvFrozenSnapshot;
       const snapKey =
         snap !== undefined
           ? `${Math.round(snap.playerX)},${Math.round(snap.playerY)},${String(snap.lampOn)},${String(snap.wardrobeOpen)}`
@@ -1160,81 +1161,16 @@ function drawWardrobe(
       g.fillRect(cavityX, waterY, cavityW, 3);
       g.fillRect(cavityX + 6, waterY + 12, cavityW * 0.45, 2);
       g.fillRect(cavityX + cavityW * 0.4, waterY + 24, cavityW * 0.45, 2);
-    } else if (interiorMode === 'changing') {
-      // A27: Completely swapped stored items on successive opens
-      if (contentVariant === 1) {
-        g.fillStyle(PALETTE.woodFront, 1);
-        g.fillRect(6, frontTop + 26, frontW - 12, 4);
-        g.fillStyle(0xb85450, 1);
-        g.fillRect(10, frontTop + 12, 22, 14);
-        g.fillStyle(0xe8c468, 1);
-        g.fillRect(38, frontTop + 14, 14, 12);
-        g.fillStyle(PALETTE.playerCoat, 1);
-        g.fillRect(24, frontTop + 36, 20, 42);
-      } else if (contentVariant === 2) {
-        g.fillStyle(PALETTE.woodFront, 1);
-        g.fillRect(6, frontTop + 26, frontW - 12, 4);
-        g.fillRect(6, frontTop + 56, frontW - 12, 4);
-        g.fillStyle(0x7ca68c, 1);
-        g.fillRect(12, frontTop + 34, 16, 22);
-        g.fillStyle(PALETTE.clockFace, 1);
-        g.fillRect(34, frontTop + 36, 16, 20);
-      } else {
-        g.fillStyle(PALETTE.woodFront, 1);
-        g.fillRect(6, frontTop + 26, frontW - 12, 4);
-        g.fillStyle(PALETTE.pillowShadow, 1);
-        g.fillRect(10, frontTop + 14, 18, 12);
-        g.fillStyle(PALETTE.playerAccent, 1);
-        g.fillRect(36, frontTop + 18, 16, 8);
-        g.fillStyle(PALETTE.wallMain, 1);
-        g.fillRect(7, frontTop + 34, frontW - 14, 2);
-        g.fillStyle(PALETTE.fabricFront, 1);
-        g.beginPath();
-        g.moveTo(18, frontTop + 36);
-        g.lineTo(34, frontTop + 36);
-        g.lineTo(38, frontTop + 74);
-        g.lineTo(14, frontTop + 74);
-        g.closePath();
-        g.fillPath();
-      }
-    } else if (interiorMode === 'floating-clothes') {
-      // A28: Hanging garments suspended mid-air with no rod or hanger
-      g.fillStyle(PALETTE.fabricFront, 1);
-      g.beginPath();
-      g.moveTo(16, frontTop + 18);
-      g.lineTo(32, frontTop + 18);
-      g.lineTo(36, frontTop + 56);
-      g.lineTo(12, frontTop + 56);
-      g.closePath();
-      g.fillPath();
-      g.fillStyle(0x6b7f94, 1);
-      g.beginPath();
-      g.moveTo(38, frontTop + 22);
-      g.lineTo(52, frontTop + 22);
-      g.lineTo(55, frontTop + 58);
-      g.lineTo(35, frontTop + 58);
-      g.closePath();
-      g.fillPath();
-      g.fillStyle(PALETTE.contactShadow, 0.45);
-      g.fillEllipse(24, frontTop + bodyHeight - 10, 18, 6);
-      g.fillEllipse(45, frontTop + bodyHeight - 10, 16, 6);
     } else {
-      g.fillStyle(PALETTE.woodFront, 1);
-      g.fillRect(6, frontTop + 26, frontW - 12, 4);
-      g.fillStyle(PALETTE.pillowShadow, 1);
-      g.fillRect(10, frontTop + 14, 18, 12);
-      g.fillStyle(PALETTE.playerAccent, 1);
-      g.fillRect(36, frontTop + 18, 16, 8);
-      g.fillStyle(PALETTE.wallMain, 1);
-      g.fillRect(7, frontTop + 34, frontW - 14, 2);
-      g.fillStyle(PALETTE.fabricFront, 1);
-      g.beginPath();
-      g.moveTo(18, frontTop + 36);
-      g.lineTo(34, frontTop + 36);
-      g.lineTo(38, frontTop + 74);
-      g.lineTo(14, frontTop + 74);
-      g.closePath();
-      g.fillPath();
+      drawWardrobeClothing(
+        g,
+        7,
+        frontTop + 8,
+        frontW - 14,
+        bodyHeight - 18,
+        interiorMode === 'floating-clothes',
+        interiorMode === 'changing' ? contentVariant : 0
+      );
     }
 
     g.fillStyle(PALETTE.woodTop, 1);
@@ -1861,12 +1797,13 @@ export function drawTvChannelContent(
   overrides?: AnomalyVisualOverrides
 ): void {
   if (
+    channel === 'room' ||
     overrides?.tvFeedOverride === 'frozen-room' ||
     overrides?.tvFeedOverride === 'missing-furniture'
   ) {
-    const isFrozen = overrides.tvFeedOverride === 'frozen-room';
-    const missing = overrides.tvMissingFurnitureId;
-    const snap = overrides.tvFrozenSnapshot;
+    const isFrozen = overrides?.tvFeedOverride === 'frozen-room';
+    const missing = overrides?.tvMissingFurnitureId;
+    const snap = overrides?.tvFrozenSnapshot;
 
     const wallH = Math.round(h * 0.42);
     g.fillStyle(PALETTE.wallMain, 1);

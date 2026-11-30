@@ -1,3 +1,4 @@
+import { drawWardrobeClothing } from '../render/wardrobeClothing.ts';
 import * as Phaser from 'phaser';
 import type { AnomalyVisualOverrides } from '../core/anomalyTypes.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
@@ -854,32 +855,16 @@ export class InspectionModal {
             g.fillRect(cx - 48, cy + 2, 96, 38);
             g.fillStyle(0x6bb0de, 0.85);
             g.fillRect(cx - 48, cy + 2, 96, 3);
-          } else if (mode === 'floating-clothes') {
-            g.fillStyle(PALETTE.fabricFront, 1);
-            g.fillRect(cx - 34, cy - 22, 24, 42);
-            g.fillStyle(0x6b7f94, 1);
-            g.fillRect(cx + 8, cy - 18, 24, 40);
-          } else if (
-            mode === 'changing' &&
-            overrides?.wardrobeContentVariant === 1
-          ) {
-            g.fillStyle(0xb85450, 1);
-            g.fillRect(cx - 38, cy - 30, 32, 16);
-            g.fillStyle(PALETTE.playerCoat, 1);
-            g.fillRect(cx + 4, cy - 12, 26, 44);
-          } else if (
-            mode === 'changing' &&
-            overrides?.wardrobeContentVariant === 2
-          ) {
-            g.fillStyle(0x7ca68c, 1);
-            g.fillRect(cx - 34, cy - 12, 24, 34);
-            g.fillStyle(PALETTE.clockFace, 1);
-            g.fillRect(cx + 8, cy - 10, 24, 32);
           } else {
-            g.fillStyle(PALETTE.wallMain, 1);
-            g.fillRect(cx - 44, cy - 22, 88, 2);
-            g.fillStyle(PALETTE.fabricFront, 1);
-            g.fillRect(cx - 24, cy - 20, 24, 46);
+            drawWardrobeClothing(
+              g,
+              cx - 46,
+              cy - 38,
+              92,
+              76,
+              mode === 'floating-clothes',
+              mode === 'changing' ? (overrides?.wardrobeContentVariant ?? 0) : 0
+            );
           }
         } else {
           g.fillStyle(PALETTE.woodTop, 0.5);

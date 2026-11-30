@@ -11,6 +11,7 @@
     "../src/client/core/**/*.ts",
     "../src/client/input/inputIsolation.ts",
     "../src/client/render/proceduralPrimitives.ts",
+    "../src/client/render/wardrobeClothing.ts",
     "../src/client/render/roomObjectFactory.ts"
   ],
   "exclude": [],
