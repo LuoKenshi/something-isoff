@@ -322,6 +322,11 @@ export class InspectionModal {
       this.activeDef.kind === 'mirror' ||
       this.activeDef.kind === 'desk' ||
       this.activeDef.kind === 'bed' ||
+      this.activeDef.kind === 'wardrobe' ||
+      this.activeDef.kind === 'window' ||
+      this.activeDef.kind === 'lamp' ||
+      this.activeDef.kind === 'door' ||
+      this.activeDef.kind === 'chair' ||
       this.activeDef.kind === 'television'
     ) {
       this.summaryText.setText(
@@ -863,7 +868,10 @@ export class InspectionModal {
               92,
               76,
               mode === 'floating-clothes',
-              mode === 'changing' ? (overrides?.wardrobeContentVariant ?? 0) : 0
+              mode === 'changing'
+                ? (overrides?.wardrobeContentVariant ?? 0)
+                : 0,
+              overrides?.wardrobeFloatFrame ?? 0
             );
           }
         } else {

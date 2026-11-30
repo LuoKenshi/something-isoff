@@ -1906,6 +1906,9 @@ export class AnomalyEngine {
       ...(wardrobeContentVariant !== undefined
         ? { wardrobeContentVariant }
         : {}),
+      ...(wardrobeInteriorMode === 'floating-clothes'
+        ? { wardrobeFloatFrame: Math.floor(this.elapsedSeconds * 2) % 4 }
+        : {}),
       doorImpossibleView,
       ...(doorInteriorMode !== undefined ? { doorInteriorMode } : {}),
       ...(doorOtherWorldVariant !== undefined ? { doorOtherWorldVariant } : {}),

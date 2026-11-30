@@ -103,3 +103,12 @@ Project guidelines for AI coding assistants and developers working on **Somethin
 - Keep `main` protected and always green (`test:types`, `lint`, `test:unit`, `build` enforced by `.github/workflows/ci.yaml`).
 - Work in short-lived feature branches (`feat/<area>-<topic>`, `fix/<topic>`) and merge via Pull Requests.
 - Partition work cleanly along module boundaries (e.g., Simulation/Anomalies vs. 2.5D Rendering/Pipeline vs. Devvit Server/API) and agree on `src/shared/` contracts first to avoid merge conflicts.
+
+## Phase 4.2.1 invariants
+
+- Shared language interpretation and authored candidates live in `src/shared/evaluation/`; keep them independent of Phaser, DOM and server runtime imports. Client compatibility modules re-export these implementations.
+- Standard reality preparation has no anomaly instances. Preserve its ordinary object state on Begin, clear prep evidence/counters, and repeat preparation for all three realities.
+- Five report slots do not increase the separate three-anomaly generation budget. Report writing pauses investigation/world/evidence; 30-second finalization continues.
+- Optional OpenAI interpretation is disabled by default, restricted to approved testers, and called only after session completion. Never enable billing or read secrets merely to run tests. Read `docs/AI_EVALUATION_SETUP.md` before changing this boundary.
+- AI interprets text; gameplay evidence and score-v2 remain independently enforced. Provider failure stays pending and non-penalizing. Never claim mocked tests prove live provider quality.
+- Browser harnesses under `tools/browser/` are development-only and must not be imported into production entrypoints. Phase 5 authoritative sessions, ranking and persistence remain out of scope.

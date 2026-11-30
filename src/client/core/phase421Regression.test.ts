@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { evaluateHybridReportSync } from './hybridDeductionEvaluator.ts';
 import { evaluateRealitySubmission } from './deduction.ts';
 import { createSingleAnomalyScenario } from './scenarios.ts';
+import { computeProvisionalMetrics } from '../../shared/scoring.ts';
 
 void test('original A09 and A42 reports and equivalent descriptions require independent evidence', () => {
   for (const [id, deductionId, texts] of [
@@ -129,4 +130,46 @@ void test('equivalent original desk discoveries are duplicates with no incorrect
     result.lockedDeductions.filter((d) => d.status === 'duplicate').length,
     1
   );
+});
+
+void test('latest disclosed score totals reproduce score-v2; explicitly hypothetical corrections improve metrics without changing weights', () => {
+  // The original seed/evidence was not supplied. Eight opportunities assumes
+  // the reported seven missed findings plus one partial compound opportunity.
+  const original = computeProvisionalMetrics(
+    {
+      fullDiscoveries: 0,
+      partialCompounds: 1,
+      correctStableRealities: 0,
+      acceptedDeductionReports: 1,
+      incorrectSubmissions: 6,
+      insufficientEvidenceSubmissions: 0,
+      incorrectStableRealities: 0,
+      maxPossibleOpportunities: 8,
+    },
+    7
+  );
+  assert.equal(original.rawPoints, -70);
+  assert.equal(original.provisionalScore, 0);
+  assert.equal(original.accuracyPercent, 14);
+  // Assumptions: A09 and A42 were actually observed; one A09 report becomes a
+  // duplicate; the three other rejected reports and A12 partial remain unchanged.
+  const corrected = computeProvisionalMetrics(
+    {
+      fullDiscoveries: 2,
+      partialCompounds: 1,
+      correctStableRealities: 0,
+      acceptedDeductionReports: 3,
+      incorrectSubmissions: 3,
+      insufficientEvidenceSubmissions: 0,
+      incorrectStableRealities: 0,
+      maxPossibleOpportunities: 8,
+    },
+    5
+  );
+  assert.equal(corrected.rawPoints, 190);
+  assert.equal(corrected.provisionalScore, 238);
+  assert.equal(corrected.accuracyPercent, 50);
+  assert.equal(corrected.correctDeductions, 3);
+  assert.equal(corrected.incorrectDeductions, 3);
+  assert.equal(corrected.missedAnomalies, 5);
 });

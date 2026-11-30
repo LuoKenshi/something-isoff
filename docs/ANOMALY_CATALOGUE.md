@@ -128,3 +128,11 @@ Every anomaly uses a data-driven `AnomalyDefinition` with explicit compatibility
 | `A46` | Repeating Entry      | `meta`             | Elapsed `4.5s`             | Emits the exact same fictional entry three times verbatim inside the notebook                                  | `notebook:repeating-entry`   |
 | `A47` | Changing Date        | `meta`, `temporal` | Elapsed `3.0s`             | Fictional entry's display timestamp mutates across impossible dates (`1994-11-31`, `2087-02-30`, `??/??/0000`) | `notebook:changing-date`     |
 | `A48` | Before You Did It    | `meta`, `temporal` | Immediate (`PRE 09:58:00`) | Pre-timestamped fictional prediction entry anticipates ordinary lamp/mirror checks ahead of time               | `notebook:predicts-action`   |
+
+## Phase 4.2.1 normal counterparts
+
+See the [48-row baseline audit](BASELINE_AUDIT.md) for normal behavior, anomalies, comparisons and evidence gates. Every standard reality exposes its own normal counterpart before Begin.
+
+The ordinary television has a Room Camera channel after the three regular channels. It shows all furniture, a moving player marker, lamp state and wardrobe state. A17 freezes that feed; A18 uses the same framing and omits only the configured bed, desk or wardrobe while the real room stays intact. Other channels remain ordinary. The room marker is quantized to bound procedural texture caching.
+
+Wardrobes share shirt sleeves/necklines, trousers with distinct legs, hangers, a rail and folded fabric across world and inspection rendering. A27 changes recognizable contents; A28 removes supports and adds separated shadows. The ordinary pillow has a fixed note; A08 changes its message. Ordinary notebook pages contain different entries; A39 repeats its text.

@@ -8,8 +8,10 @@ export function drawWardrobeClothing(
   w: number,
   h: number,
   floating = false,
-  variant: 0 | 1 | 2 = 0
+  variant: 0 | 1 | 2 = 0,
+  floatFrame = 0
 ): void {
+  const floatY = floating ? Math.sin((floatFrame * Math.PI) / 2) * 0.04 : 0;
   const polygon = (
     points: readonly (readonly [number, number])[],
     color: number
@@ -17,8 +19,8 @@ export function drawWardrobeClothing(
     g.fillStyle(color, 1);
     g.beginPath();
     points.forEach(([px, py], i) => {
-      if (i === 0) g.moveTo(x + px * w, y + py * h);
-      else g.lineTo(x + px * w, y + py * h);
+      if (i === 0) g.moveTo(x + px * w, y + (py + floatY) * h);
+      else g.lineTo(x + px * w, y + (py + floatY) * h);
     });
     g.closePath();
     g.fillPath();
@@ -82,7 +84,7 @@ export function drawWardrobeClothing(
     variant === 2 ? 0xb28a60 : 0x67717c
   );
   g.fillStyle(0x333d48, 1);
-  g.fillRect(x + w * 0.57, y + h * 0.27, w * 0.31, h * 0.045);
+  g.fillRect(x + w * 0.57, y + h * (0.27 + floatY), w * 0.31, h * 0.045);
   // Shelf and folded fabric with contrasting fold edges.
   g.fillStyle(0x695749, 1);
   g.fillRect(x + w * 0.05, y + h * 0.92, w * 0.9, h * 0.035);

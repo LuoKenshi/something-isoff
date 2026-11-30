@@ -557,7 +557,7 @@ function computeRelevantOverrideSignature(
       return `win:${String(overrides.windowInverted)}:${overrides.windowMode ?? 'none'}:${moonBucket}`;
     }
     case 'wardrobe':
-      return `ward:${overrides.wardrobeNestedDepth}:${overrides.wardrobeInteriorMode ?? 'none'}:${overrides.wardrobeContentVariant ?? 0}`;
+      return `ward:${overrides.wardrobeNestedDepth}:${overrides.wardrobeInteriorMode ?? 'none'}:${overrides.wardrobeContentVariant ?? 0}:${overrides.wardrobeFloatFrame ?? 0}`;
     case 'lamp':
       return `lamp:${String(Boolean(overrides.lampUnpoweredGlow))}:${String(Boolean(overrides.lampLightPoolOpposite))}`;
     case 'bed': {
@@ -670,7 +670,8 @@ export function drawRoomObjectGraphics(
         state.isOpen,
         overrides?.wardrobeNestedDepth ?? 0,
         overrides?.wardrobeInteriorMode,
-        overrides?.wardrobeContentVariant ?? 0
+        overrides?.wardrobeContentVariant ?? 0,
+        overrides?.wardrobeFloatFrame ?? 0
       );
       break;
     case 'bed':
@@ -1095,7 +1096,8 @@ function drawWardrobe(
   isOpen: boolean,
   nestedDepth: number,
   interiorMode?: WardrobeInteriorMode,
-  contentVariant: 0 | 1 | 2 = 0
+  contentVariant: 0 | 1 | 2 = 0,
+  floatFrame = 0
 ): void {
   const depth = 32;
   const bodyHeight = h - depth - 8;
@@ -1172,7 +1174,8 @@ function drawWardrobe(
         frontW - 14,
         bodyHeight - 18,
         interiorMode === 'floating-clothes',
-        interiorMode === 'changing' ? contentVariant : 0
+        interiorMode === 'changing' ? contentVariant : 0,
+        floatFrame
       );
     }
 
