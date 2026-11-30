@@ -571,7 +571,10 @@ function computeRelevantOverrideSignature(
     case 'chair':
       return `chair:${overrides.chairFacingDir ?? 'n'}`;
     case 'television': {
-      const snap = overrides?.tvFrozenSnapshot;
+      const snap =
+        overrides.tvFeedOverride === 'frozen-room'
+          ? overrides.tvFrozenSnapshot
+          : overrides.tvRoomSnapshot;
       const snapKey =
         snap !== undefined
           ? `${Math.round(snap.playerX)},${Math.round(snap.playerY)},${String(snap.lampOn)},${String(snap.wardrobeOpen)}`
@@ -1803,7 +1806,9 @@ export function drawTvChannelContent(
   ) {
     const isFrozen = overrides?.tvFeedOverride === 'frozen-room';
     const missing = overrides?.tvMissingFurnitureId;
-    const snap = overrides?.tvFrozenSnapshot;
+    const snap = isFrozen
+      ? overrides?.tvFrozenSnapshot
+      : overrides?.tvRoomSnapshot;
 
     const wallH = Math.round(h * 0.42);
     g.fillStyle(PALETTE.wallMain, 1);
@@ -1820,9 +1825,9 @@ export function drawTvChannelContent(
     if (missing !== 'desk') {
       g.fillStyle(PALETTE.woodTop, 1);
       g.fillRect(x + w * 0.34, y + h * 0.42, w * 0.18, h * 0.14);
-      g.fillStyle(PALETTE.fabricFront, 1);
-      g.fillRect(x + w * 0.4, y + h * 0.56, w * 0.06, h * 0.1);
     }
+    g.fillStyle(PALETTE.fabricFront, 1);
+    g.fillRect(x + w * 0.4, y + h * 0.56, w * 0.06, h * 0.1);
 
     // Wardrobe (west) unless missing-furniture omitted 'wardrobe'
     if (missing !== 'wardrobe') {
@@ -1848,8 +1853,8 @@ export function drawTvChannelContent(
       g.fillCircle(x + w * 0.68, y + h * 0.4, Math.max(3, h * 0.1));
     }
 
-    if (isFrozen && snap !== undefined) {
-      // Draw character marker frozen at earlier coordinates
+    if (snap !== undefined) {
+      // The ordinary feed tracks the player; A17 retains earlier coordinates.
       const normX = Math.max(0.16, Math.min(0.84, (snap.playerX - 100) / 760));
       const normY = Math.max(
         0.45,

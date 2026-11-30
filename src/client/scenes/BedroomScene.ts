@@ -99,6 +99,7 @@ import {
   type ReportModalSubmitOutcome,
 } from '../ui/reportModal.ts';
 import { ResultsModal } from '../ui/resultsModal.ts';
+import { completedSessionProvider } from '../services/evaluation.ts';
 import { StartMenuOverlay } from '../ui/startMenuOverlay.ts';
 import { SubmitRealityModal } from '../ui/submitRealityModal.ts';
 import { TransitionOverlay } from '../ui/transitionOverlay.ts';
@@ -164,6 +165,34 @@ export class BedroomScene extends Phaser.Scene {
   private transitionOverlay: TransitionOverlay | null = null;
   private tutorialOverlay: TutorialOverlay | null = null;
   private resultsModal: ResultsModal | null = null;
+  private evaluationGeneration = 0;
+  private checkingEvaluation = false;
+
+  private async checkCompletedReports(): Promise<void> {
+    if (
+      this.checkingEvaluation ||
+      this.sessionManager.getState() !== 'completed'
+    )
+      return;
+    const generation = this.evaluationGeneration;
+    this.checkingEvaluation = true;
+    this.resultsModal?.setCheckingEvaluation(true);
+    try {
+      const provider = await completedSessionProvider();
+      if (generation !== this.evaluationGeneration) return;
+      const summary =
+        provider === null
+          ? this.sessionManager.getFinalSummary()
+          : await this.sessionManager.evaluateCompletedSession(provider);
+      if (generation === this.evaluationGeneration && summary !== null)
+        this.resultsModal?.open(summary);
+    } finally {
+      if (generation === this.evaluationGeneration) {
+        this.checkingEvaluation = false;
+        this.resultsModal?.setCheckingEvaluation(false);
+      }
+    }
+  }
   private confirmModal: ConfirmModal | null = null;
   private debugOverlay: DebugOverlay | null = null;
 
@@ -482,6 +511,9 @@ export class BedroomScene extends Phaser.Scene {
     });
 
     this.resultsModal = new ResultsModal(this, {
+      onRetryEvaluation: () => {
+        void this.checkCompletedReports();
+      },
       onReviewLog: () => {
         this.returnToResultsAfterLog = true;
         this.resultsModal?.close();
@@ -593,6 +625,7 @@ export class BedroomScene extends Phaser.Scene {
             this.returnToReadyMenu('home');
           } else {
             this.resultsModal?.open(summary);
+            if (summary.mode === 'standard') void this.checkCompletedReports();
           }
           this.syncSessionHud();
         },
@@ -1255,6 +1288,9 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private startSessionManifest(manifest: SessionManifest): void {
+    this.evaluationGeneration += 1;
+    this.checkingEvaluation = false;
+    this.resultsModal?.setCheckingEvaluation(false);
     const check = validateSessionManifest(
       manifest,
       this.room,
@@ -1289,6 +1325,9 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private returnToReadyMenu(page: 'home' | 'how-to-play' | 'practice'): void {
+    this.evaluationGeneration += 1;
+    this.checkingEvaluation = false;
+    this.resultsModal?.setCheckingEvaluation(false);
     this.closeAllGameplayModals();
     this.resultsModal?.close();
     this.confirmModal?.close();
@@ -1346,6 +1385,7 @@ export class BedroomScene extends Phaser.Scene {
     scenario: ScenarioManifest,
     phase: 'tutorial' | 'orientation' | 'investigating'
   ): void {
+    if (phase === 'orientation') this.closeAllGameplayModals();
     const preserveNormal =
       phase === 'investigating' && this.preparedScenarioSeed === scenario.seed;
     const normalClock = this.anomalyEngine.getEffectiveClockSeconds();
@@ -2514,6 +2554,8 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.evaluationGeneration += 1;
+    this.checkingEvaluation = false;
     if (this.onResizeHandler !== null) {
       this.scale.off('resize', this.onResizeHandler);
       this.onResizeHandler = null;

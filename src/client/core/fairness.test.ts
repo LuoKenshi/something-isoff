@@ -8,6 +8,7 @@ import { normalReality } from './realityBaseline.ts';
 import { createSingleAnomalyScenario } from './scenarios.ts';
 import { SESSION_STANDARD_THREE } from './sessionManifests.ts';
 import { InvestigationSessionManager } from './sessionManager.ts';
+import { evaluateReportSemantics } from './semanticEvaluator.ts';
 
 void test('all three realities prepare indefinitely, preserve their baseline, and lock prior reports', () => {
   const engine = new AnomalyEngine(BEDROOM_ROOM);
@@ -95,4 +96,69 @@ void test('all 48 preparation scenarios have no anomaly instances; ordinary stat
   store.clearInteractionCounters();
   assert.equal(store.getState('wardrobe').isOpen, true);
   assert.equal(store.getState('wardrobe').interactionCount, 0);
+});
+
+void test('room camera baseline tracks player and ordinary states while A18 omits only its configured furniture', () => {
+  const engine = new AnomalyEngine(BEDROOM_ROOM);
+  const scenario = createSingleAnomalyScenario('A18');
+  const ctx = {
+    dt: 0.1,
+    playerGround: { x: 300, y: 400 },
+    playerFacing: 's',
+    playerIsMoving: false,
+    activeInspectionObjectId: null,
+    lampIsOn: true,
+    wardrobeIsOpen: false,
+    doorIsOpen: false,
+    pillowLifted: false,
+    tvIsOn: true,
+    tvChannel: 'room',
+  } satisfies Parameters<AnomalyEngine['update']>[0];
+  engine.loadScenario(normalReality(scenario));
+  const before = engine.update(ctx);
+  const moved = engine.update({
+    ...ctx,
+    playerGround: { x: 600, y: 500 },
+    lampIsOn: false,
+    wardrobeIsOpen: true,
+  });
+  assert.notEqual(
+    before.tvRoomSnapshot?.playerX,
+    moved.tvRoomSnapshot?.playerX
+  );
+  assert.equal(moved.tvRoomSnapshot?.lampOn, false);
+  assert.equal(moved.tvRoomSnapshot?.wardrobeOpen, true);
+  assert.equal(moved.tvFeedOverride, undefined);
+  assert.deepEqual(engine.getSnapshots(), []);
+  engine.loadScenario(scenario);
+  const anomalous = engine.update(ctx);
+  assert.equal(anomalous.tvFeedOverride, 'missing-furniture');
+  assert.ok(
+    ['bed', 'wardrobe', 'desk'].includes(anomalous.tvMissingFurnitureId ?? '')
+  );
+  assert.deepEqual(anomalous.tvRoomSnapshot, before.tvRoomSnapshot);
+  assert.equal(
+    engine.update({ ...ctx, tvChannel: 'weather' }).tvFeedOverride,
+    undefined
+  );
+});
+
+void test('power actions are observations, not automatically vague because they contain the word off', () => {
+  for (const text of [
+    'I switched the television off and something unexpected happened to the image',
+    'Turning off the lamp left an unexplained luminous halo',
+  ]) {
+    assert.equal(
+      evaluateReportSemantics({
+        objectId: text.includes('lamp') ? 'lamp' : 'television',
+        text,
+      }).result.status === 'too_vague',
+      false
+    );
+  }
+  assert.equal(
+    evaluateReportSemantics({ objectId: 'lamp', text: 'The lamp seems off' })
+      .result.status,
+    'too_vague'
+  );
 });

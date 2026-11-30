@@ -1866,6 +1866,29 @@ export class AnomalyEngine {
         : {}),
       tvHiddenChannelUnlocked,
       tvChannelZeroActive: ctx.tvIsOn && ctx.tvChannel === 'channel-zero',
+      ...(ctx.tvChannel === 'room'
+        ? {
+            tvRoomSnapshot: {
+              // Bounded 8 x 6 marker positions keep the world texture cache finite.
+              playerX:
+                100 +
+                Math.max(
+                  0,
+                  Math.min(7, Math.round((ctx.playerGround.x - 100) / 100))
+                ) *
+                  100,
+              playerY:
+                180 +
+                Math.max(
+                  0,
+                  Math.min(5, Math.round((ctx.playerGround.y - 180) / 90))
+                ) *
+                  90,
+              lampOn: ctx.lampIsOn,
+              wardrobeOpen: ctx.wardrobeIsOpen,
+            },
+          }
+        : {}),
       ...(tvFeedOverride !== undefined ? { tvFeedOverride } : {}),
       ...(tvFeedOverride === 'frozen-room' && this.frozenTvSnapshot !== null
         ? { tvFrozenSnapshot: this.frozenTvSnapshot }

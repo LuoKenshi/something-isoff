@@ -416,6 +416,7 @@ export type EvaluateRealityInput = {
   readonly drafts: readonly DraftDeduction[];
   readonly anomalySnapshots: readonly AnomalyRuntimeSnapshot[];
   readonly registry?: AnomalyRegistry;
+  readonly interpretations?: ReadonlyMap<string, HybridDeductionEvaluation>;
 };
 
 export function buildEvidenceSnapshot(
@@ -642,16 +643,18 @@ export function evaluateRealitySubmission(
     let evaluationState: LockedDeductionOutcome['evaluationState'];
 
     if (draft.reportText.trim().length > 0) {
-      const hybrid = evaluateHybridReportSync({
-        objectId: draft.objectId,
-        ...(draft.additionalObjectIds !== undefined
-          ? { additionalObjectIds: draft.additionalObjectIds }
-          : draft.linkedObjectId !== undefined
-            ? { additionalObjectIds: [draft.linkedObjectId] }
-            : {}),
-        text: draft.reportText,
-        evidence: evidenceSnapshot,
-      });
+      const hybrid =
+        input.interpretations?.get(draft.id) ??
+        evaluateHybridReportSync({
+          objectId: draft.objectId,
+          ...(draft.additionalObjectIds !== undefined
+            ? { additionalObjectIds: draft.additionalObjectIds }
+            : draft.linkedObjectId !== undefined
+              ? { additionalObjectIds: [draft.linkedObjectId] }
+              : {}),
+          text: draft.reportText,
+          evidence: evidenceSnapshot,
+        });
       res = mapHybridOutcomeToValidation(
         hybrid,
         resolvedIds,

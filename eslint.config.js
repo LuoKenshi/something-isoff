@@ -49,7 +49,7 @@ export default defineConfig([
       ecmaVersion: 2023,
       globals: globals.node,
       parserOptions: {
-        project: ['./tools/tsconfig.test.json'],
+        project: ['./tools/tsconfig.test.json', './tools/tsconfig.server.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

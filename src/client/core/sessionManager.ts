@@ -7,10 +7,16 @@ import type { AnomalyEngine } from './anomalyEngine.ts';
 import type { AnomalyRuntimeSnapshot } from './anomalyTypes.ts';
 import {
   aggregateSessionEvaluation,
+  buildEvidenceSnapshot,
   evaluateRealitySubmission,
   type DeductionSubmission,
 } from './deduction.ts';
 import { normalizeReportText } from './textNormalization.ts';
+import {
+  evaluateHybridReportAsync,
+  type HybridDeductionEvaluation,
+} from './hybridDeductionEvaluator.ts';
+import type { AiEvaluationProvider } from './naturalLanguageTypes.ts';
 import { SCENARIO_NORMAL } from './scenarios.ts';
 import { SESSION_STANDARD_THREE } from './sessionManifests.ts';
 import type {
@@ -114,6 +120,85 @@ export class InvestigationSessionManager {
   >();
   private lockedResults: RealityEvaluationResult[] = [];
   private finalSummary: SessionEvaluationSummary | null = null;
+  private evaluationGeneration = 0;
+  private evaluationInProgress = false;
+  private readonly completedInterpretations = new Map<
+    string,
+    HybridDeductionEvaluation
+  >();
+
+  /** Only locked, completed investigations may invoke the optional interpreter.
+   * Reuses the original evidence and scoring pipeline; retries only pending work.
+   * A reset invalidates late network replies before they can affect a new run. */
+  async evaluateCompletedSession(
+    provider: AiEvaluationProvider
+  ): Promise<SessionEvaluationSummary | null> {
+    if (
+      this.state !== 'completed' ||
+      this.manifest.mode !== 'standard' ||
+      this.evaluationInProgress
+    )
+      return null;
+    const generation = this.evaluationGeneration;
+    this.evaluationInProgress = true;
+    const updated: RealityEvaluationResult[] = [];
+    try {
+      for (const result of this.lockedResults) {
+        const snapshots =
+          this.frozenSnapshotsByReality.get(result.realityIndex) ?? [];
+        const drafts = this.draftsByReality.get(result.realityIndex) ?? [];
+        const interpretations = new Map<string, HybridDeductionEvaluation>();
+        for (const draft of drafts) {
+          if (!draft.reportText.trim()) continue;
+          const cached = this.completedInterpretations.get(draft.id);
+          const interpretation =
+            cached?.evaluationState !== 'pending_retry' && cached !== undefined
+              ? cached
+              : await evaluateHybridReportAsync({
+                  objectId: draft.objectId,
+                  text: draft.reportText,
+                  additionalObjectIds:
+                    draft.additionalObjectIds ??
+                    (draft.linkedObjectId ? [draft.linkedObjectId] : []),
+                  evidence: buildEvidenceSnapshot(snapshots, this.registry),
+                  aiProvider: provider,
+                });
+          if (generation !== this.evaluationGeneration) return null;
+          this.completedInterpretations.set(draft.id, interpretation);
+          interpretations.set(draft.id, interpretation);
+        }
+        updated.push(
+          evaluateRealitySubmission({
+            realityIndex: result.realityIndex,
+            realityLabel: result.realityLabel,
+            scenario: result.scenario,
+            durationUsedSeconds: result.durationUsedSeconds,
+            timedOut: result.timedOut,
+            declaredStable: result.declaredStable,
+            drafts,
+            anomalySnapshots: snapshots,
+            registry: this.registry,
+            interpretations,
+          })
+        );
+      }
+      if (generation !== this.evaluationGeneration) return null;
+      this.lockedResults = updated;
+      this.finalSummary = aggregateSessionEvaluation({
+        sessionId: this.manifest.id,
+        sessionLabel: this.manifest.label,
+        mode: this.manifest.mode,
+        status: 'completed',
+        totalRealities: this.manifest.realities.length,
+        totalInvestigationSeconds: this.totalInvestigationSeconds,
+        realityResults: updated,
+      });
+      return this.finalSummary;
+    } finally {
+      if (generation === this.evaluationGeneration)
+        this.evaluationInProgress = false;
+    }
+  }
 
   constructor(
     initialManifest: SessionManifest = SESSION_STANDARD_THREE,
@@ -639,6 +724,9 @@ export class InvestigationSessionManager {
   }
 
   private resetInternalState(): void {
+    this.evaluationGeneration += 1;
+    this.evaluationInProgress = false;
+    this.completedInterpretations.clear();
     this.currentRealityIndex = 0;
     this.pendingNextRealityIndex = null;
     this.orientationRemainingSeconds = null;
@@ -723,6 +811,7 @@ export class InvestigationSessionManager {
 
     const snapshots =
       capturedSnapshots ?? (engine !== undefined ? engine.getSnapshots() : []);
+    this.frozenSnapshotsByReality.set(this.currentRealityIndex, snapshots);
     const evaluation = evaluateRealitySubmission({
       realityIndex: this.currentRealityIndex,
       realityLabel: config.label,

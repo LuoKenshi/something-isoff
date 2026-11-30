@@ -47,5 +47,39 @@
   },
   "dev": {
     "subreddit": "something_isoff_dev"
+  },
+  "permissions": {
+    "http": {
+      "domains": ["api.openai.com"]
+    }
+  },
+  "settings": {
+    "global": {
+      "aiEvaluationEnabled": {
+        "type": "boolean",
+        "label": "Enable private AI evaluation tests",
+        "defaultValue": false
+      },
+      "aiSafetyReviewed": {
+        "type": "boolean",
+        "label": "Privacy, age suitability and provider access reviewed",
+        "defaultValue": false
+      },
+      "aiApiKey": {
+        "type": "string",
+        "label": "OpenAI API key",
+        "isSecret": true
+      },
+      "aiModel": {
+        "type": "string",
+        "label": "OpenAI interpretation model",
+        "defaultValue": "gpt-6.1-terra"
+      },
+      "aiTestUserIds": {
+        "type": "string",
+        "label": "Approved consenting tester Reddit user IDs (comma separated)",
+        "defaultValue": ""
+      }
+    }
   }
 }
