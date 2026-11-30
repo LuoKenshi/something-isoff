@@ -803,7 +803,9 @@ export class BedroomScene extends Phaser.Scene {
       this.applyResponsiveLayout(this.scale.width, this.scale.height, true);
     }
 
-    this.sessionManager.setReportWriting(this.reportModal?.isOpen() ?? false);
+    const writingReport = this.reportModal?.isOpen() ?? false;
+    this.tweens.timeScale = writingReport ? 0 : 1;
+    this.sessionManager.setReportWriting(writingReport);
     const snapBefore = this.sessionManager.getSnapshot();
     const explorationFrozen = this.sessionManager.isExplorationFrozen();
 
@@ -1481,7 +1483,7 @@ export class BedroomScene extends Phaser.Scene {
     let canSubmit = false;
 
     if (snapshot.state === 'orientation') {
-      phaseLabel = `REALITY ${snapshot.currentRealityIndex + 1} / ${snapshot.totalRealities} ? LOOK AROUND`;
+      phaseLabel = `REALITY ${snapshot.currentRealityIndex + 1} / ${snapshot.totalRealities} - LOOK AROUND`;
       remainingSeconds = snapshot.orientationRemainingSeconds;
       submitLabel = 'BEGIN';
       canSubmit = true;

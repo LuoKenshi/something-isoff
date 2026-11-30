@@ -4,6 +4,7 @@ import { MAX_REPORT_LENGTH } from './naturalLanguageTypes.ts';
  * Conservative domain typo corrections (length >= 4, never alters negation words).
  */
 const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
+  switchingd: 'switching',
   stil: 'still',
   stll: 'still',
   miror: 'mirror',

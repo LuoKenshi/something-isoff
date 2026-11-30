@@ -159,6 +159,24 @@ function mapLanguageResultToEvidenceOutcome(
   evidence: RealityEvidenceSnapshot,
   reportedObjectId: string
 ): Omit<HybridDeductionEvaluation, 'evaluationState' | 'failureReason'> {
+  if (
+    reportedObjectId === 'bed' &&
+    languageResult.matchedConcepts.includes('note_subject') &&
+    !languageResult.matchedConcepts.includes('note_changes') &&
+    evidence.activeAnomalies.some(
+      (entry) => entry.anomalyId === 'A08' && entry.observable
+    )
+  ) {
+    return {
+      languageResult,
+      outcome: 'incorrect',
+      matchedAnomalyId: null,
+      canonicalDeductionId: null,
+      rejectionCategory: 'incomplete_observation',
+      groundedExplanation:
+        'You found the note, but its changing message was the unusual part.',
+    };
+  }
   if (languageResult.status === 'too_vague') {
     return {
       languageResult,

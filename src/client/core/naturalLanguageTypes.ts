@@ -18,6 +18,7 @@ export type HybridRoutingCategory =
 
 export type RejectionReasonCategory =
   | 'too_vague'
+  | 'incomplete_observation'
   | 'not_in_reality'
   | 'incorrect_interpretation'
   | 'insufficient_evidence'

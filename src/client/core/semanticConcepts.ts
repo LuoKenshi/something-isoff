@@ -124,8 +124,8 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bdesk\b/,
       /\bnotebook\b/,
       /\bbook\b/,
-      /\bmug\b/,
-      /\bcup\b/,
+      /\bmugs?\b/,
+      /\bcups?\b/,
       /\bpages?\b/,
     ],
   },
@@ -144,8 +144,9 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'desk_items_subject',
     patterns: [
-      /\bmug\b/,
-      /\bcup\b/,
+      /\b(?:notebook|book)\b/,
+      /\bmugs?\b/,
+      /\bcups?\b/,
       /\bdesk\s+(?:items|objects|things|stuff|notebook|mug|cup)\b/,
       /\b(?:items|objects|things|stuff)\s+(?:on|atop)\s+(?:the\s+|top\s+of\s+the\s+)?desk\b/,
       /\bnotebook\s+and\s+(?:mug|cup)\b|\b(?:mug|cup)\s+and\s+notebook\b/,
@@ -702,6 +703,11 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'desk_duplicating_mug',
     patterns: [
+      /\b(?:two|three|four|[2-9]|extra|more|multiple)\s+(?:identical|duplicate|matching)\s+(?:mugs|cups)\b/,
+      /\b(?:extra|more|multiple)\s+copies\s+of\s+(?:the\s+)?(?:mug|cup)\b/,
+      /\banother\s+(?:mug|cup)\s+(?:appeared|appears|appearing)\b/,
+      /\b(?:mug|cup)\s+(?:is\s+)?(?:copying|copied|copies)\s+itself\b/,
+      /\bmore\s+(?:mugs|cups)\s+than\s+before\b/,
       /\b(?:extra|multiple|more|two|three|four|several|many|duplicat(?:e|ed|es|ing)|multipl(?:y|ies|ied|ying)|cloned)\s+(?:ceramic\s+|coffee\s+)?(?:mugs?|cups?)\b/,
       /\b(?:mugs?|cups?)\b.{0,30}\b(?:duplicat(?:e|ed|es|ing)|multipl(?:y|ies|ied|ying)|copied|appearing)\b/,
     ],
@@ -757,7 +763,8 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bshift(?:s|ed|ing)?\b/,
       /\bswapp?(?:s|ed|ing)?\b/,
       /\btrade\s+(?:places|spots|positions|sides)\b/,
-      /\bswitched\s+(?:places|spots|positions|sides)\b/,
+      /\bswitch(?:ed|ing|es)?\s+(?:places|spots|positions|sides)\b/,
+      /\bdisplac(?:e|es|ed|ing)\b/,
       /\brearrang(?:e|ed|es|ing)\b/,
       /\bchang(?:e|es|ed|ing)\s+(?:places?|spots?|positions?|locations?)\b/,
       /\bdifferent\s+(?:spot|spots|place|places|position|positions|location|locations|corner|corners|side|sides|part)\b/,
@@ -966,6 +973,7 @@ export function extractSemanticConcepts(
     selObj !== 'room' &&
     (mentionedObjectIds.length === 0 || mentionedObjectIds.includes(selObj))
   ) {
+    if (selObj === 'desk') concepts.add('desk_subject');
     const subjConcept = OBJECT_ID_TO_SUBJECT_CONCEPT[selObj];
     if (subjConcept !== undefined && !concepts.has(subjConcept)) {
       concepts.add(subjConcept);
