@@ -1,0 +1,672 @@
+{
+  "method": "Development single-anomaly fixtures; simulation advanced through scene.update; screenshots in Chromium SwiftShader at DPR1/2. Not manual Reddit evidence.",
+  "errors": [],
+  "rows": [
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "desk",
+      "action": "inspect_mug",
+      "first": [
+        "",
+        ""
+      ],
+      "after": [
+        "",
+        ""
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 780,
+      "id": "A41",
+      "object": "desk",
+      "action": "inspect_mug",
+      "first": [
+        "",
+        ""
+      ],
+      "after": [
+        "",
+        ""
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A41",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "A42",
+      "object": "desk",
+      "action": "inspect_mug",
+      "first": [
+        "",
+        ""
+      ],
+      "after": [
+        "",
+        ""
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A42",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "desk",
+      "action": "inspect_notebook",
+      "first": [
+        "Day 1. Everything looks ordinary.\n\n1",
+        "Shopping: tea, bread, soap.\n\n2"
+      ],
+      "after": [
+        "The rain stopped before lunch.\n\n5",
+        "Tomorrow: clean the window.\n\n6"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 780,
+      "id": "A39",
+      "object": "desk",
+      "action": "inspect_notebook",
+      "first": [
+        "Day 1. Everything looks ordinary.\n\n1",
+        "Shopping: tea, bread, soap.\n\n2"
+      ],
+      "after": [
+        "Day 1. Everything looks ordinary.\n\n5",
+        "Shopping: tea, bread, soap.\n\n6"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A39",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "A40",
+      "object": "desk",
+      "action": "inspect_notebook",
+      "first": [
+        "Day 1. Everything looks ordinary.\n\n1",
+        "Shopping: tea, bread, soap.\n\n2"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n1",
+        "These words were different a moment ago.\n\n2"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A40",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "chair",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 780,
+      "id": "A44",
+      "object": "chair",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A44",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "door",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 780,
+      "id": "A11",
+      "object": "door",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A11",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "bed",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 780,
+      "id": "A46",
+      "object": "bed",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A46",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "window",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 780,
+      "id": "A47",
+      "object": "window",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A47",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "television",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 780,
+      "id": "A48",
+      "object": "television",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A48",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "desk",
+      "action": "inspect_mug",
+      "first": [
+        "",
+        ""
+      ],
+      "after": [
+        "",
+        ""
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 390,
+      "id": "A41",
+      "object": "desk",
+      "action": "inspect_mug",
+      "first": [
+        "",
+        ""
+      ],
+      "after": [
+        "",
+        ""
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A41",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "A42",
+      "object": "desk",
+      "action": "inspect_mug",
+      "first": [
+        "",
+        ""
+      ],
+      "after": [
+        "",
+        ""
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A42",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "desk",
+      "action": "inspect_notebook",
+      "first": [
+        "Day 1. Everything looks ordinary.\n\n1",
+        "Shopping: tea, bread, soap.\n\n2"
+      ],
+      "after": [
+        "The rain stopped before lunch.\n\n5",
+        "Tomorrow: clean the window.\n\n6"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 390,
+      "id": "A39",
+      "object": "desk",
+      "action": "inspect_notebook",
+      "first": [
+        "Day 1. Everything looks ordinary.\n\n1",
+        "Shopping: tea, bread, soap.\n\n2"
+      ],
+      "after": [
+        "Day 1. Everything looks ordinary.\n\n5",
+        "Shopping: tea, bread, soap.\n\n6"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A39",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "A40",
+      "object": "desk",
+      "action": "inspect_notebook",
+      "first": [
+        "Day 1. Everything looks ordinary.\n\n1",
+        "Shopping: tea, bread, soap.\n\n2"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n1",
+        "These words were different a moment ago.\n\n2"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A40",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "chair",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 390,
+      "id": "A44",
+      "object": "chair",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A44",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "door",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 390,
+      "id": "A11",
+      "object": "door",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A11",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "bed",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 390,
+      "id": "A46",
+      "object": "bed",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A46",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "window",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 390,
+      "id": "A47",
+      "object": "window",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A47",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "television",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": []
+    },
+    {
+      "width": 390,
+      "id": "A48",
+      "object": "television",
+      "action": null,
+      "first": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "after": [
+        "The desk items are still where you left them.\n\n3",
+        "These words were different a moment ago.\n\n4"
+      ],
+      "motion": 0,
+      "reduced": 0,
+      "elapsed": 7.99999999999998,
+      "snapshots": [
+        {
+          "id": "A48",
+          "visible": true
+        }
+      ]
+    }
+  ]
+}

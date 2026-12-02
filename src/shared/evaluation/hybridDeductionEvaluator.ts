@@ -12,7 +12,10 @@ import type {
   LanguageEvaluationResult,
   RejectionReasonCategory,
 } from './naturalLanguageTypes.ts';
-import { evaluateReportSemantics } from './semanticEvaluator.ts';
+import {
+  evaluateReportSemantics,
+  type SemanticEvaluationOutput,
+} from './semanticEvaluator.ts';
 
 export type EvidenceSnapshotEntry = {
   readonly anomalyId: string;
@@ -362,6 +365,64 @@ function mapLanguageResultToEvidenceOutcome(
 /**
  * Fast synchronous deterministic evaluation pipeline + evidence verification.
  */
+function evaluateSupportedCandidates(
+  semantic: SemanticEvaluationOutput,
+  evidence: RealityEvidenceSnapshot,
+  objectId: string
+): Omit<HybridDeductionEvaluation, 'evaluationState' | 'failureReason'> {
+  const first = mapLanguageResultToEvidenceOutcome(
+    semantic.result,
+    evidence,
+    objectId
+  );
+  if (
+    first.outcome === 'full' ||
+    first.outcome === 'partial_compound' ||
+    !['matched', 'partially_matched', 'ambiguous'].includes(
+      semantic.result.status
+    ) ||
+    semantic.result.contradictions.length > 0
+  )
+    return first;
+
+  // Candidates are extracted WITHOUT the reality answer key. Evidence can only
+  // select among complete, non-contradicted readings already supported by words.
+  // It cannot fill a missing concept, rescue vague text or expand object scope.
+  const supported = semantic.rankedCandidates.filter(
+    (candidate) =>
+      candidate.objectScopeMatch &&
+      candidate.missingConcepts.length === 0 &&
+      candidate.disconfirmingHits.length === 0 &&
+      candidate.wrongBehaviorHits.length === 0 &&
+      candidate.negatedRequiredHits.length === 0 &&
+      candidate.score >= 0.65
+  );
+  const alternatives = supported
+    .map((candidate) => {
+      const language: LanguageEvaluationResult = {
+        ...semantic.result,
+        status:
+          candidate.matchType === 'partial' ? 'partially_matched' : 'matched',
+        canonicalDeductionId: candidate.canonicalDeductionId,
+        matchedAnomalyId: candidate.anomalyId,
+        matchedConcepts: candidate.matchedConcepts,
+        matchedSymptomTag: candidate.symptomTag ?? null,
+        partialCompoundOnly: candidate.matchType === 'partial',
+        confidence: candidate.score,
+      };
+      return mapLanguageResultToEvidenceOutcome(language, evidence, objectId);
+    })
+    .filter(
+      (result) =>
+        result.outcome === 'full' || result.outcome === 'partial_compound'
+    );
+  const distinct = new Map(
+    alternatives.map((result) => [result.matchedAnomalyId, result])
+  );
+  // Multiple independently credited anomalies are still an ambiguous report.
+  return distinct.size === 1 ? ([...distinct.values()][0] ?? first) : first;
+}
+
 export function evaluateHybridReportSync(input: {
   readonly objectId: string;
   readonly additionalObjectIds?: readonly string[];
@@ -376,8 +437,8 @@ export function evaluateHybridReportSync(input: {
     text: input.text,
   });
 
-  const mapped = mapLanguageResultToEvidenceOutcome(
-    semantic.result,
+  const mapped = evaluateSupportedCandidates(
+    semantic,
     input.evidence,
     input.objectId
   );
@@ -409,8 +470,8 @@ export async function evaluateHybridReportAsync(input: {
 
   const provider = input.aiProvider ?? new NullAiEvaluationProvider();
   if (!semantic.needsAiAssistance || !provider.isAvailable()) {
-    const mapped = mapLanguageResultToEvidenceOutcome(
-      semantic.result,
+    const mapped = evaluateSupportedCandidates(
+      semantic,
       input.evidence,
       input.objectId
     );

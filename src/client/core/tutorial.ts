@@ -5,7 +5,7 @@ export type TutorialStepId =
   | 'interact'
   | 'inspect'
   | 'camera'
-  | 'notebook'
+  | 'menu'
   | 'report'
   | 'submit'
   | 'done';
@@ -57,13 +57,12 @@ const STEPS: readonly TutorialStepInfo[] = [
     touchInstruction: 'Tap + (top-right) to zoom in, then tap FIT to reset.',
   },
   {
-    id: 'notebook',
+    id: 'menu',
     index: 5,
     totalSteps: 7,
-    title: 'Notebook',
-    desktopInstruction:
-      'Press N or click NOTEBOOK (top-right) to view your saved notes.',
-    touchInstruction: 'Tap NOTEBOOK (top-right) to view your saved notes.',
+    title: 'Menu',
+    desktopInstruction: 'Open Menu to pause and review your reports.',
+    touchInstruction: 'Tap Menu to pause and review your reports.',
   },
   {
     id: 'report',
@@ -81,9 +80,9 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Finish',
     desktopInstruction:
-      'Click SUBMIT (top-right) to finish the room and see how reports work.',
+      'Choose Menu, then Submit to finish the room and see how reports work.',
     touchInstruction:
-      'Tap SUBMIT (top-right) to finish the room and see how reports work.',
+      'Choose Menu, then Submit to finish the room and see how reports work.',
   },
 ];
 
@@ -146,8 +145,8 @@ export class TutorialController {
     }
   }
 
-  onNotebookOpened(): void {
-    if (this.currentId() === 'notebook') {
+  onMenuOpened(): void {
+    if (this.currentId() === 'menu') {
       this.advance();
     }
   }

@@ -19,6 +19,10 @@ const OBSERVATION_CUE_RE =
   /\b(?:saw|see|seen|look|looks|looking|notice|noticed|observ(?:e|ed|ing)|move|moves|moved|moving|chang(?:e|es|ed|ing)|turn(?:s|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|shut|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|act(?:s|ed|ing)?|happen(?:s|ed|ing)?|missing|gone|disappear(?:s|ed|ing)?|flicker(?:s|ed|ing)?|glow(?:s|ed|ing)?|pointing\s+(?:at|to|toward|towards|into)|fac(?:e|es|ing)|float(?:s|ed|ing)?|flood(?:s|ed|ing)?|water|writ(?:e|es|ing)|rewrit(?:e|es|ing)|word|words|text|note|message|hand|hands|time|clock|mirror|reflection|shadow|figure|person|someone|duplicate|duplicates|copy|copies|repeat(?:s|ed|ing)?|replac(?:e|es|ed|ing)|still|empty|void|dark|bright|light|lit|wall|floor|room|bedroom|atmosphere|ambience|luminescence|inside|outside|under|underneath|upside|backwards|reverse|tilted|spilled|rotated|spinning|same|frozen|stuck|stopped|moon|bricks?|rain(?:ing)?|sun(?:ny|shine)?|pool|ocean|stars?|power(?:ed)?|unplugged|blanket|sheet|mattress|bulge|stretched|longer|spilling|coffee|predict(?:s|ed|ion)?|date|dates|timestamp|page|pages|hover(?:s|ing)?)\b/;
 
 const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
+  'door_handle_switched',
+  'bed_pattern_changes',
+  'window_two_moons',
+  'tv_rotated_room',
   'not_copying',
   'independent_action',
   'time_backward',
@@ -35,7 +39,6 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'pillow_returned',
   'moved_position',
   'unobserved',
-  'unexplained_entry',
   'action_reverted',
   'autonomous_state_revert',
   'causal_link',
@@ -78,26 +81,38 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'chair_watches_player',
   'chair_floating',
   'chair_empty_seat',
-  'notebook_repeating_entry',
-  'notebook_changing_date',
-  'notebook_predicts_action',
+  'door_handle_switched',
+  'bed_pattern_changes',
+  'window_two_moons',
+  'tv_rotated_room',
 ]);
+
+const REFERENCE_TOKENS = new Map(
+  ANOMALY_KNOWLEDGE_BASE.map((entry) => [
+    entry.anomalyId,
+    [entry.canonicalBehavior, ...entry.positiveExamples].map(
+      (phrase) =>
+        new Set(
+          phrase
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter((token) => token.length > 2)
+        )
+    ),
+  ])
+);
 
 function computeTokenJaccard(
   reportTokens: readonly string[],
-  referencePhrases: readonly string[]
+  anomalyId: string
 ): number {
   const reportSet = new Set(reportTokens);
   if (reportSet.size === 0) return 0;
 
   let best = 0;
-  for (const phrase of referencePhrases) {
-    const refTokens = phrase
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter((t) => t.length > 2);
-    if (refTokens.length === 0) continue;
+  for (const refTokens of REFERENCE_TOKENS.get(anomalyId) ?? []) {
+    if (refTokens.size === 0) continue;
 
     let intersection = 0;
     for (const token of refTokens) {
@@ -105,7 +120,7 @@ function computeTokenJaccard(
         intersection += 1;
       }
     }
-    const union = new Set([...reportSet, ...refTokens]).size;
+    const union = reportSet.size + refTokens.size - intersection;
     const score = union > 0 ? intersection / union : 0;
     if (score > best) {
       best = score;
@@ -427,10 +442,7 @@ export function evaluateReportSemantics(input: {
     const kb = KNOWLEDGE_BY_ANOMALY_ID.get(candidate.anomalyId);
     const lexicalBonus =
       kb !== undefined
-        ? computeTokenJaccard(extraction.tokens, [
-            kb.canonicalBehavior,
-            ...kb.positiveExamples,
-          ]) * 0.14
+        ? computeTokenJaccard(extraction.tokens, candidate.anomalyId) * 0.14
         : 0;
     const adjustedScore = Math.min(
       1,

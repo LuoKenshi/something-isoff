@@ -313,13 +313,21 @@ export class InvestigationSessionManager {
     this.paused = paused;
   }
 
+  private menuPaused = false;
+  setMenuPaused(paused: boolean): void {
+    this.menuPaused = paused;
+  }
+
   setReportWriting(open: boolean): void {
     this.reportWriting = open;
   }
 
   isPaused(): boolean {
+    // Finalization is a deadline, independent of every UI pause reason.
+    if (this.state === 'finalizing_deductions') return false;
     return (
       this.paused ||
+      this.menuPaused ||
       (this.reportWriting &&
         (this.state === 'investigating' ||
           this.state === 'reviewing_deductions' ||
@@ -382,7 +390,10 @@ export class InvestigationSessionManager {
    */
   tick(rawDtSeconds: number, engine?: AnomalyEngine): void {
     if (this.isPaused()) return;
-    const dt = Math.max(0, Math.min(rawDtSeconds, 0.1));
+    const dt =
+      this.state === 'finalizing_deductions'
+        ? Math.max(0, rawDtSeconds)
+        : Math.max(0, Math.min(rawDtSeconds, 0.1));
     if (dt <= 0) return;
 
     switch (this.state) {
@@ -701,6 +712,7 @@ export class InvestigationSessionManager {
 
     this.paused = false;
     this.reportWriting = false;
+    this.menuPaused = false;
     this.pendingNextRealityIndex = null;
     this.finalSummary = aggregateSessionEvaluation({
       sessionId: this.manifest.id,
@@ -737,6 +749,7 @@ export class InvestigationSessionManager {
     this.transitionRemainingSeconds = 0;
     this.paused = false;
     this.reportWriting = false;
+    this.menuPaused = false;
     this.draftSequence = 0;
     this.draftsByReality.clear();
     this.stableByReality.clear();
@@ -759,6 +772,7 @@ export class InvestigationSessionManager {
       this.finalizingRemainingSeconds = 0;
       this.orientationRemainingSeconds = null;
       this.reportWriting = false;
+      this.menuPaused = false;
       this.transitionTo('orientation');
       this.callbacks.onLoadScenario?.(
         normalReality(config.scenario),
@@ -848,6 +862,7 @@ export class InvestigationSessionManager {
     if (this.state === 'completed') return;
     this.paused = false;
     this.reportWriting = false;
+    this.menuPaused = false;
     this.pendingNextRealityIndex = null;
     this.finalSummary = aggregateSessionEvaluation({
       sessionId: this.manifest.id,
@@ -865,6 +880,18 @@ export class InvestigationSessionManager {
   private transitionTo(nextState: SessionState): void {
     const prev = this.state;
     if (prev === nextState) return;
+    if (
+      [
+        'reality_transition',
+        'orientation',
+        'completed',
+        'abandoned',
+        'ready',
+      ].includes(nextState)
+    ) {
+      this.menuPaused = false;
+      this.reportWriting = false;
+    }
     this.state = nextState;
     this.callbacks.onStateChanged?.(prev, nextState);
   }

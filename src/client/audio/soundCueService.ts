@@ -57,9 +57,6 @@ export class SoundCueService {
       case 'desk-inspect':
         this.tone(ctx, now, 340, 390, 0.04, 0.03, 'sine');
         break;
-      case 'notebook-open':
-        this.tone(ctx, now, 390, 480, 0.045, 0.035, 'triangle');
-        break;
       case 'report-logged':
         this.tone(ctx, now, 440, 560, 0.07, 0.045, 'sine');
         break;

@@ -27,8 +27,6 @@ import {
 } from '../core/cameraLayout.ts';
 import {
   buildEvidenceSnapshot,
-  getDeductionChoiceLabel,
-  getReportableObjectLabel,
   validateDeduction,
   type DeductionSubmission,
   type DeductionValidationStatus,
@@ -41,7 +39,6 @@ import {
   evaluateNearbyInteractions,
   findClickableObjectInRange,
 } from '../core/interaction.ts';
-import { InvestigationLog } from '../core/investigationLog.ts';
 import {
   DEFAULT_MOVEMENT_CONFIG,
   stepMovementVelocity,
@@ -50,8 +47,6 @@ import {
 import {
   applyObjectAction,
   computeClockReading,
-  DEFAULT_CLOCK_START_SECONDS,
-  describeObjectState,
   getPrimaryPromptInfo,
   SessionObjectStateStore,
 } from '../core/objectState.ts';
@@ -98,12 +93,11 @@ import {
 import { MirrorReflectionRenderer } from '../render/mirrorReflectionRenderer.ts';
 import type { RenderedRoomObject } from '../render/roomObjectFactory.ts';
 import { renderRoomEnvironment } from '../render/roomRenderer.ts';
-import { ConfirmModal } from '../ui/confirmModal.ts';
 import { DebugOverlay } from '../ui/debugOverlay.ts';
 import { HudOverlay } from '../ui/hudOverlay.ts';
+import { PauseMenuOverlay } from '../ui/pauseMenuOverlay.ts';
 import { InspectionModal } from '../ui/inspectionModal.ts';
 import { InteractionPromptOverlay } from '../ui/interactionPrompt.ts';
-import { ObservationLogOverlay } from '../ui/observationLogOverlay.ts';
 import {
   ReportModal,
   type ReportModalSubmitOutcome,
@@ -137,11 +131,12 @@ function rectsOverlap(a: Rect, b: Rect): boolean {
  * progression across multiple realities, tutorial, and reporting UI.
  */
 export class BedroomScene extends Phaser.Scene {
+  private pauseMenu: PauseMenuOverlay | null = null;
+  private menuPaused = false;
   private readonly room: RoomDefinition = BEDROOM_ROOM;
 
   private eventBus = new TypedEventBus<GameplayEventMap>();
   private stateStore = new SessionObjectStateStore(BEDROOM_ROOM);
-  private investigationLog = new InvestigationLog(DEFAULT_CLOCK_START_SECONDS);
   private anomalyEngine = new AnomalyEngine(
     BEDROOM_ROOM,
     DEFAULT_ANOMALY_REGISTRY
@@ -163,6 +158,7 @@ export class BedroomScene extends Phaser.Scene {
   private characterVisual: CharacterVisualController | null = null;
   private mirrorReflection: MirrorReflectionRenderer | null = null;
   private previousMotionGround: Point2D | null = null;
+  private previousFrameWallTime: number | null = null;
   private renderedObjectsById = new Map<string, RenderedRoomObject>();
 
   private virtualControls: VirtualControlsOverlay | null = null;
@@ -172,7 +168,6 @@ export class BedroomScene extends Phaser.Scene {
   private zoomControls: ZoomControlsOverlay | null = null;
   private interactionPrompt: InteractionPromptOverlay | null = null;
   private inspectionModal: InspectionModal | null = null;
-  private observationLogOverlay: ObservationLogOverlay | null = null;
   private reportModal: ReportModal | null = null;
   private submitRealityModal: SubmitRealityModal | null = null;
   private transitionOverlay: TransitionOverlay | null = null;
@@ -206,7 +201,6 @@ export class BedroomScene extends Phaser.Scene {
       }
     }
   }
-  private confirmModal: ConfirmModal | null = null;
   private debugOverlay: DebugOverlay | null = null;
 
   private occludables: OccludableEntry[] = [];
@@ -216,7 +210,6 @@ export class BedroomScene extends Phaser.Scene {
   private latestOverrides: AnomalyVisualOverrides | undefined = undefined;
   private lastDeductionStatus: string | null = null;
   private tutorialDistanceMoved = 0;
-  private returnToResultsAfterLog = false;
 
   private inRangeSet = new Set<string>();
   private selectedTargetId: string | null = null;
@@ -263,6 +256,7 @@ export class BedroomScene extends Phaser.Scene {
     this.physicalRoom = this.room;
     this.physicalSignature = '';
     this.previousMotionGround = null;
+    this.previousFrameWallTime = performance.now();
     installSharpText(this);
     const validation = validateRoomDefinition(this.room);
     if (!validation.valid) {
@@ -271,7 +265,6 @@ export class BedroomScene extends Phaser.Scene {
 
     this.eventBus = new TypedEventBus<GameplayEventMap>();
     this.stateStore = new SessionObjectStateStore(this.room);
-    this.investigationLog = new InvestigationLog(DEFAULT_CLOCK_START_SECONDS);
     this.anomalyEngine = new AnomalyEngine(this.room, DEFAULT_ANOMALY_REGISTRY);
     this.anomalyEngine.loadScenario(SCENARIO_NORMAL);
     this.tutorialController = new TutorialController();
@@ -284,7 +277,6 @@ export class BedroomScene extends Phaser.Scene {
     this.simulationPaused = false;
     this.lastDeductionStatus = null;
     this.tutorialDistanceMoved = 0;
-    this.returnToResultsAfterLog = false;
 
     const { floorBounds } = this.room.dimensions;
     this.cameras.main.setBackgroundColor(PALETTE.background);
@@ -406,14 +398,30 @@ export class BedroomScene extends Phaser.Scene {
       this.virtualControls
     );
 
-    this.hudOverlay = new HudOverlay(this, {
-      onReport: () => {
-        if (this.canRecordDeductionNow()) {
-          this.openReportModal(this.selectedTargetId ?? undefined);
+    this.pauseMenu = new PauseMenuOverlay({
+      resume: () => this.resumeInvestigation(),
+      reports: () => this.openSubmitRealityModal(),
+      submit: () => {
+        this.pauseMenu?.close();
+        if (
+          this.sessionManager.getState() === 'finalizing_deductions' ||
+          this.sessionManager.getManifest().mode === 'tutorial'
+        ) {
+          this.confirmSubmitCurrentReality();
+        } else {
+          this.sessionManager.enterFinalizingPhase(this.anomalyEngine);
+          this.openSubmitRealityModal();
         }
       },
+      abandon: () => {
+        this.sessionManager.abandonSession();
+        this.returnToReadyMenu('home');
+      },
+    });
+
+    this.hudOverlay = new HudOverlay(this, {
       onSubmitAction: () => this.handleHudSubmitAction(),
-      onMenu: () => this.requestReturnToMenu(),
+      onMenu: () => this.openPauseMenu(),
     });
 
     this.zoomControls = new ZoomControlsOverlay(this, {
@@ -444,9 +452,6 @@ export class BedroomScene extends Phaser.Scene {
       onPerformAction: (objectId, actionId) => {
         this.performObjectActionById(objectId, actionId);
       },
-      onReportObservation: (objectId) => {
-        this.recordPlayerReport(objectId);
-      },
       onOpenDeductionReport: (objectId) => {
         if (this.canRecordDeductionNow()) {
           this.openReportModal(objectId);
@@ -455,22 +460,6 @@ export class BedroomScene extends Phaser.Scene {
       onClose: () => {
         this.closeActiveInspection();
       },
-    });
-
-    this.observationLogOverlay = new ObservationLogOverlay(this, {
-      onToggle: () => this.toggleNotebookOverlay(),
-      onRemoveRecord: (recordId) => {
-        this.investigationLog.removeRecord(recordId);
-        this.observationLogOverlay?.updateRecords(
-          this.investigationLog.getRecords()
-        );
-      },
-      onOpenReport: () => {
-        if (!this.canRecordDeductionNow()) return;
-        this.closeNotebookOverlay();
-        this.openReportModal('notebook');
-      },
-      onClose: () => this.closeNotebookOverlay(),
     });
 
     this.reportModal = new ReportModal(this, {
@@ -491,29 +480,16 @@ export class BedroomScene extends Phaser.Scene {
       onRemoveDraft: (draftId) => {
         const res = this.sessionManager.removeDraftDeduction(draftId);
         if (res.ok) {
-          this.investigationLog.removeByDraftId(draftId);
-          this.observationLogOverlay?.updateRecords(
-            this.investigationLog.getRecords()
-          );
           this.refreshSubmitModal();
           this.syncSessionHud();
         }
       },
       onToggleStable: (declared, clearDrafts) => {
-        const existingDrafts = this.sessionManager.getDraftsForCurrentReality();
         const res = this.sessionManager.setStableDeclaration(
           declared,
           clearDrafts
         );
         if (res.ok) {
-          if (declared && clearDrafts) {
-            for (const d of existingDrafts) {
-              this.investigationLog.removeByDraftId(d.id);
-            }
-            this.observationLogOverlay?.updateRecords(
-              this.investigationLog.getRecords()
-            );
-          }
           this.refreshSubmitModal();
           this.syncSessionHud();
         }
@@ -522,7 +498,14 @@ export class BedroomScene extends Phaser.Scene {
         this.closeSubmitRealityModal();
         this.openReportModal(this.selectedTargetId ?? undefined);
       },
-      onConfirmSubmit: () => this.confirmSubmitCurrentReality(),
+      onConfirmSubmit: () => {
+        if (this.sessionManager.getState() === 'finalizing_deductions')
+          this.confirmSubmitCurrentReality();
+        else {
+          this.openPauseMenu();
+          this.pauseMenu?.confirm('submit');
+        }
+      },
       onClose: () => this.closeSubmitRealityModal(),
     });
 
@@ -538,46 +521,19 @@ export class BedroomScene extends Phaser.Scene {
       onRetryEvaluation: () => {
         void this.checkCompletedReports();
       },
-      onReviewLog: () => {
-        this.returnToResultsAfterLog = true;
-        this.resultsModal?.close();
-        this.observationLogOverlay?.setOpen(
-          true,
-          this.investigationLog.getRecords()
-        );
-      },
-      onPlayPractice: () => {
-        this.resultsModal?.close();
-        this.returnToReadyMenu('practice');
-      },
       onMainMenu: () => {
         this.resultsModal?.close();
         this.returnToReadyMenu('home');
       },
     });
 
-    this.confirmModal = new ConfirmModal(this, {
-      onConfirm: () => {
-        this.confirmModal?.close();
-        this.sessionManager.abandonSession();
-        const summary = this.sessionManager.getFinalSummary();
-        if (summary !== null && summary.realitiesCompleted > 0) {
-          this.resultsModal?.open(summary);
-          this.syncSessionHud();
-        } else {
-          this.returnToReadyMenu('home');
-        }
-      },
-      onCancel: () => {
-        this.confirmModal?.close();
-      },
-    });
-
     this.startMenuOverlay = new StartMenuOverlay(this, {
       onStartSession: (manifest) => this.startSessionManifest(manifest),
       onStartTutorial: () => this.startSessionManifest(SESSION_TUTORIAL),
-      onToggleReducedMotion: (reduced) =>
-        this.transitionOverlay?.setReducedMotion(reduced),
+      onToggleReducedMotion: (reduced) => {
+        this.transitionOverlay?.setReducedMotion(reduced);
+        this.inspectionModal?.setReducedMotion(reduced);
+      },
     });
 
     this.debugOverlay = new DebugOverlay(this, this.room, builtRoom.objects, {
@@ -610,13 +566,6 @@ export class BedroomScene extends Phaser.Scene {
         onTransitionStarted: (fromIdx, toIdx) => {
           this.closeAllGameplayModals();
           this.inputController?.resetAll();
-          if (fromIdx < 0) {
-            // Clear any Look around preparation records/evidence before Reality 01 begins
-            this.investigationLog.clear();
-            this.observationLogOverlay?.updateRecords(
-              this.investigationLog.getRecords()
-            );
-          }
           const title =
             fromIdx < 0 ? 'Investigation beginning.' : 'Reality has shifted.';
           const subtitle = `Entering Reality 0${toIdx + 1}`;
@@ -682,11 +631,9 @@ export class BedroomScene extends Phaser.Scene {
       ...this.virtualControls.objects,
       ...this.tutorialOverlay.objects,
       ...this.inspectionModal.objects,
-      ...this.observationLogOverlay.objects,
       ...this.reportModal.objects,
       ...this.submitRealityModal.objects,
       ...this.resultsModal.objects,
-      ...this.confirmModal.objects,
       ...this.startMenuOverlay.objects,
       ...this.transitionOverlay.objects,
       ...this.debugOverlay.uiObjects,
@@ -826,6 +773,12 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     // Clamp delta to prevent large time jumps after focus return
+    const wallNow = performance.now();
+    const deadlineDt =
+      this.previousFrameWallTime === null
+        ? delta / 1000
+        : Math.max(0, (wallNow - this.previousFrameWallTime) / 1000);
+    this.previousFrameWallTime = wallNow;
     const dt = Math.min(delta / 1000, 0.05);
 
     const typingBlocked =
@@ -861,33 +814,28 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     const writingReport = this.reportModal?.isOpen() ?? false;
-    this.tweens.timeScale = writingReport ? 0 : 1;
+    this.sessionManager.setMenuPaused(this.menuPaused);
+    this.tweens.timeScale =
+      writingReport ||
+      this.menuPaused ||
+      this.sessionManager.isExplorationFrozen()
+        ? 0
+        : 1;
     this.sessionManager.setReportWriting(writingReport);
     const snapBefore = this.sessionManager.getSnapshot();
     const explorationFrozen = this.sessionManager.isExplorationFrozen();
 
     if (this.inputController !== null && snapBefore.state !== 'ready') {
       if (!typingBlocked && this.inputController.consumeEscapePressed()) {
-        if (this.confirmModal?.isOpen()) {
-          this.confirmModal.close();
-        } else if (this.reportModal?.isOpen()) {
+        if (this.reportModal?.isOpen()) {
           this.closeReportModal();
         } else if (this.submitRealityModal?.isOpen()) {
           this.closeSubmitRealityModal();
         } else if (this.inspectionModal?.isOpen()) {
           this.closeActiveInspection();
-        } else if (this.observationLogOverlay?.isOpen()) {
-          this.closeNotebookOverlay();
+        } else {
+          this.openPauseMenu();
         }
-      }
-
-      if (
-        !typingBlocked &&
-        !explorationFrozen &&
-        this.inputController.consumeNotebookPressed() &&
-        !this.isAnyModalExceptNotebookOpen()
-      ) {
-        this.toggleNotebookOverlay();
       }
     }
 
@@ -996,6 +944,8 @@ export class BedroomScene extends Phaser.Scene {
         tvIsOn: tvState.isOn,
         tvChannel: tvState.channel,
         windowCurtainsOpen: windowState.curtainsOpen,
+        deskNotebookOpen:
+          this.stateStore.getState('desk').deskFocus === 'notebook',
       });
       this.latestOverrides = overrides;
 
@@ -1038,68 +988,13 @@ export class BedroomScene extends Phaser.Scene {
       if (chairMove !== null) {
         this.relocateChair(chairMove);
       }
-
-      // Apply pending A11 fictional notebook entry associated with current reality
-      const fictionalNote = this.anomalyEngine.consumePendingFictionalNote();
-      if (fictionalNote !== null) {
-        const currentRealityNum = this.getCurrentRecordRealityNumber();
-        this.investigationLog.addRecord({
-          objectId: 'notebook',
-          objectLabel: 'Unknown',
-          actionPerformed: fictionalNote,
-          stateSummary: fictionalNote,
-          timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
-          clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
-          kind: 'fictional',
-          verified: false,
-          realityNumber: currentRealityNum,
-          phaseLabel: this.getCurrentRecordPhaseLabel(),
-        });
-        this.observationLogOverlay?.updateRecords(
-          this.investigationLog.getRecords()
-        );
-      }
-      // Apply pending A46–A48 fictional notebook entries / date mutations
-      const fictionalActions =
-        this.anomalyEngine.consumePendingFictionalLogActions();
-      if (fictionalActions.length > 0) {
-        const currentRealityNum = this.getCurrentRecordRealityNumber();
-        const currentPhaseLabel = this.getCurrentRecordPhaseLabel();
-        for (const fa of fictionalActions) {
-          if (fa.mode === 'add') {
-            this.investigationLog.addRecord({
-              objectId: 'notebook',
-              objectLabel: fa.objectLabel,
-              actionPerformed: fa.text,
-              stateSummary: fa.text,
-              timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
-              clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
-              ...(fa.clockFormattedOverride !== undefined
-                ? { clockFormattedOverride: fa.clockFormattedOverride }
-                : {}),
-              kind: 'fictional',
-              verified: false,
-              anomalyTag: fa.anomalyId,
-              realityNumber: currentRealityNum,
-              phaseLabel: currentPhaseLabel,
-            });
-          } else if (fa.clockFormattedOverride !== undefined) {
-            this.investigationLog.updateFictionalRecord(
-              fa.anomalyId,
-              fa.clockFormattedOverride,
-              fa.text
-            );
-          }
-        }
-        this.observationLogOverlay?.updateRecords(
-          this.investigationLog.getRecords()
-        );
-      }
     }
 
     // 3. Step InvestigationSessionManager timer & transitions AFTER AnomalyEngine snapshots update
-    const beforeSubmissionLockIdx = snapBefore.currentRealityIndex;
-    this.sessionManager.tick(dt, this.anomalyEngine);
+    this.sessionManager.tick(
+      snapBefore.state === 'finalizing_deductions' ? deadlineDt : dt,
+      this.anomalyEngine
+    );
     const snapAfter = this.sessionManager.getSnapshot();
 
     if (
@@ -1108,30 +1003,9 @@ export class BedroomScene extends Phaser.Scene {
     ) {
       this.inputController?.resetAll();
       this.inspectionModal?.close();
-      this.observationLogOverlay?.setOpen(
-        false,
-        this.investigationLog.getRecords()
-      );
       this.setSelectedTarget(null);
       if (!(this.reportModal?.isOpen() ?? false)) {
         this.openSubmitRealityModal();
-      }
-    }
-
-    if (
-      snapAfter.state === 'reality_transition' &&
-      snapBefore.state !== 'reality_transition'
-    ) {
-      // Reality timed out or finished orientation -> lock any records from that reality
-      if (
-        snapBefore.state === 'investigating' ||
-        snapBefore.state === 'reviewing_deductions' ||
-        snapBefore.state === 'finalizing_deductions'
-      ) {
-        this.investigationLog.lockRealityRecords(beforeSubmissionLockIdx + 1);
-        this.observationLogOverlay?.updateRecords(
-          this.investigationLog.getRecords()
-        );
       }
     }
 
@@ -1345,12 +1219,8 @@ export class BedroomScene extends Phaser.Scene {
     this.closeAllGameplayModals();
     this.startMenuOverlay?.setVisible(false);
     this.resultsModal?.close();
-    this.confirmModal?.close();
     this.transitionOverlay?.finish();
-    this.investigationLog.clear();
-    this.observationLogOverlay?.updateRecords([]);
     this.lastDeductionStatus = null;
-    this.returnToResultsAfterLog = false;
     this.tutorialDistanceMoved = 0;
 
     if (manifest.mode === 'tutorial') {
@@ -1365,13 +1235,12 @@ export class BedroomScene extends Phaser.Scene {
     this.syncSessionHud();
   }
 
-  private returnToReadyMenu(page: 'home' | 'how-to-play' | 'practice'): void {
+  private returnToReadyMenu(page: 'home' | 'how-to-play'): void {
     this.evaluationGeneration += 1;
     this.checkingEvaluation = false;
     this.resultsModal?.setCheckingEvaluation(false);
     this.closeAllGameplayModals();
     this.resultsModal?.close();
-    this.confirmModal?.close();
     this.transitionOverlay?.finish();
     this.tutorialController.stop();
     this.tutorialOverlay?.setStep(null, false);
@@ -1382,25 +1251,38 @@ export class BedroomScene extends Phaser.Scene {
     this.syncSessionHud();
   }
 
-  private requestReturnToMenu(): void {
-    const snap = this.sessionManager.getSnapshot();
-    const isActiveTimedRun =
-      snap.mode === 'standard' &&
-      (snap.state === 'orientation' ||
-        snap.state === 'investigating' ||
-        snap.state === 'reviewing_deductions' ||
-        snap.state === 'finalizing_deductions');
+  private openPauseMenu(): void {
+    const state = this.sessionManager.getState();
+    if (state === 'ready' || state === 'completed' || state === 'abandoned')
+      return;
+    this.menuPaused = true;
+    this.sessionManager.setMenuPaused(true);
+    this.playerBody?.setVelocity(0, 0);
+    this.inputController?.resetAll();
+    this.inspectionModal?.close();
+    this.reportModal?.close();
+    this.sessionManager.setReportWriting(false);
+    if (this.input.keyboard !== null) this.input.keyboard.enabled = true;
+    this.submitRealityModal?.close();
+    this.pauseMenu?.open(
+      state !== 'orientation',
+      state === 'finalizing_deductions'
+    );
+    this.tutorialController.onMenuOpened();
+  }
 
-    if (isActiveTimedRun) {
-      this.confirmModal?.open(
-        'Abandon Investigation?',
-        'Returning to the menu will end your current investigation.',
-        'Abandon'
-      );
+  private resumeInvestigation(): void {
+    this.pauseMenu?.close();
+    if (this.sessionManager.getState() === 'finalizing_deductions') {
+      this.openSubmitRealityModal();
       return;
     }
-
-    this.returnToReadyMenu('home');
+    this.menuPaused = false;
+    this.sessionManager.setMenuPaused(false);
+    if (this.sessionManager.getState() === 'reviewing_deductions')
+      this.sessionManager.closeReview();
+    this.inputController?.resetAll();
+    this.syncSessionHud();
   }
 
   private handleHudSubmitAction(): void {
@@ -1426,7 +1308,10 @@ export class BedroomScene extends Phaser.Scene {
     scenario: ScenarioManifest,
     phase: 'tutorial' | 'orientation' | 'investigating'
   ): void {
-    if (phase === 'orientation') this.closeAllGameplayModals();
+    if (phase === 'orientation') {
+      this.closeAllGameplayModals();
+      this.reportModal?.resetUnfinished();
+    }
     const preserveNormal =
       phase === 'investigating' && this.preparedScenarioSeed === scenario.seed;
     const normalClock = this.anomalyEngine.getEffectiveClockSeconds();
@@ -1434,10 +1319,6 @@ export class BedroomScene extends Phaser.Scene {
     if (preserveNormal) {
       this.anomalyEngine.preserveNormalClock(normalClock);
       this.stateStore.clearInteractionCounters();
-      this.investigationLog.clearPreparationRecords();
-      this.observationLogOverlay?.updateRecords(
-        this.investigationLog.getRecords()
-      );
     }
     this.preparedScenarioSeed = phase === 'orientation' ? scenario.seed : null;
     this.latestOverrides = undefined;
@@ -1614,8 +1495,6 @@ export class BedroomScene extends Phaser.Scene {
     });
 
     this.zoomControls?.setVisible(active);
-    this.observationLogOverlay?.setButtonVisible(active);
-    this.observationLogOverlay?.setReportEnabled(canReport);
     this.inspectionModal?.setReportEnabled(canReport);
     this.interactionPrompt?.setReportEnabled(canReport);
     this.virtualControls?.setReportEnabled(canReport);
@@ -1624,56 +1503,28 @@ export class BedroomScene extends Phaser.Scene {
     );
   }
 
-  private getCurrentRecordRealityNumber(): number {
-    const snap = this.sessionManager.getSnapshot();
-    if (snap.state === 'orientation' || snap.state === 'tutorial') {
-      return 0;
-    }
-    return snap.currentRealityIndex + 1;
-  }
-
-  private getCurrentRecordPhaseLabel(): string {
-    const snap = this.sessionManager.getSnapshot();
-    if (snap.state === 'orientation') return 'Look around';
-    if (snap.state === 'tutorial') return 'Tutorial';
-    return `Reality 0${snap.currentRealityIndex + 1}`;
-  }
-
-  private isAnyModalExceptNotebookOpen(): boolean {
-    return (
-      (this.startMenuOverlay?.isVisible() ?? false) ||
-      (this.inspectionModal?.isOpen() ?? false) ||
-      (this.reportModal?.isOpen() ?? false) ||
-      (this.submitRealityModal?.isOpen() ?? false) ||
-      (this.resultsModal?.isOpen() ?? false) ||
-      (this.confirmModal?.isOpen() ?? false)
-    );
-  }
-
   private isOverlayBlockingWorld(): boolean {
     return (
       (this.startMenuOverlay?.isVisible() ?? false) ||
       (this.inspectionModal?.isOpen() ?? false) ||
-      (this.observationLogOverlay?.isOpen() ?? false) ||
       (this.reportModal?.isOpen() ?? false) ||
       (this.submitRealityModal?.isOpen() ?? false) ||
       (this.resultsModal?.isOpen() ?? false) ||
-      (this.confirmModal?.isOpen() ?? false)
+      (this.pauseMenu?.isOpen() ?? false)
     );
   }
 
   private closeAllGameplayModals(): void {
+    this.pauseMenu?.close();
+    this.menuPaused = false;
+    this.sessionManager.setMenuPaused(false);
+    this.sessionManager.setReportWriting(false);
     this.inspectionModal?.close();
     this.reportModal?.close();
     if (this.input.keyboard !== null) {
       this.input.keyboard.enabled = true;
     }
     this.submitRealityModal?.close();
-    this.observationLogOverlay?.setOpen(
-      false,
-      this.investigationLog.getRecords()
-    );
-    this.confirmModal?.close();
   }
 
   private syncPhysicalRoom(overrides?: AnomalyVisualOverrides): boolean {
@@ -1864,25 +1715,6 @@ export class BedroomScene extends Phaser.Scene {
         nextState: outcome.nextState,
         origin: 'player',
       });
-
-      const def = this.room.objects.find((o) => o.id === objectId);
-      if (def !== undefined) {
-        const record = this.investigationLog.addRecord({
-          objectId,
-          objectLabel: def.label,
-          actionPerformed: outcome.actionLabel,
-          stateSummary: outcome.summary,
-          timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
-          clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
-          kind: 'interaction',
-          realityNumber: this.getCurrentRecordRealityNumber(),
-          phaseLabel: this.getCurrentRecordPhaseLabel(),
-        });
-        this.observationLogOverlay?.updateRecords(
-          this.investigationLog.getRecords()
-        );
-        this.eventBus.emit('observationRecorded', { record });
-      }
     }
 
     if (outcome.audioCue !== null) {
@@ -1936,10 +1768,6 @@ export class BedroomScene extends Phaser.Scene {
     this.inputController?.resetMovement();
     this.virtualControls?.setSuppressed(true);
     this.interactionPrompt?.setSuppressed(true);
-    this.observationLogOverlay?.setOpen(
-      false,
-      this.investigationLog.getRecords()
-    );
     this.reportModal?.close();
     this.submitRealityModal?.close();
 
@@ -1985,6 +1813,7 @@ export class BedroomScene extends Phaser.Scene {
     initialObjectId?: string,
     editingDraft?: DraftDeduction
   ): void {
+    this.pauseMenu?.close();
     if (this.reportModal === null || !this.canRecordDeductionNow()) return;
 
     const mode =
@@ -2000,10 +1829,6 @@ export class BedroomScene extends Phaser.Scene {
     this.interactionPrompt?.setSuppressed(true);
     this.inspectionModal?.close();
     this.submitRealityModal?.close();
-    this.observationLogOverlay?.setOpen(
-      false,
-      this.investigationLog.getRecords()
-    );
 
     this.sessionManager.setReportWriting(true);
     this.playerBody?.setVelocity(0, 0);
@@ -2023,7 +1848,10 @@ export class BedroomScene extends Phaser.Scene {
     }
     this.inputController?.resetAll();
 
-    if (this.sessionManager.getState() === 'finalizing_deductions') {
+    if (
+      this.menuPaused ||
+      this.sessionManager.getState() === 'finalizing_deductions'
+    ) {
       this.openSubmitRealityModal();
       return;
     }
@@ -2037,26 +1865,10 @@ export class BedroomScene extends Phaser.Scene {
     editingDraftId: string | null
   ): ReportModalSubmitOutcome {
     const manifest = this.sessionManager.getManifest();
-    const objLabel = getReportableObjectLabel(submission.objectId);
     const additionalList =
       submission.additionalObjectIds ??
-      (submission.linkedObjectId !== undefined
-        ? [submission.linkedObjectId]
-        : []);
-    const linkSuffix =
-      additionalList.length > 0
-        ? ` (+ ${additionalList.map(getReportableObjectLabel).join(', ')})`
-        : '';
+      (submission.linkedObjectId ? [submission.linkedObjectId] : []);
     const reportText = (submission.reportText ?? '').trim();
-    const displayText =
-      reportText.length > 0
-        ? reportText
-        : getDeductionChoiceLabel(
-            submission.objectId,
-            submission.deductionId ?? ''
-          );
-
-    // Practice mode: immediate validation feedback & resolution for experimentation
     if (manifest.mode === 'practice') {
       let validationStatus: DeductionValidationStatus;
       let matchedAnomalyId: string | null;
@@ -2123,30 +1935,6 @@ export class BedroomScene extends Phaser.Scene {
       if (isConfirmed && matchedAnomalyId !== null) {
         this.anomalyEngine.markResolved(matchedAnomalyId);
       }
-
-      this.investigationLog.addRecord({
-        objectId: submission.objectId,
-        objectLabel: `${objLabel}${linkSuffix}`,
-        actionPerformed: displayText,
-        stateSummary: feedbackMessage,
-        timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
-        clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
-        kind: isConfirmed ? 'discovery' : 'deduction',
-        verified: isConfirmed,
-        realityNumber: this.getCurrentRecordRealityNumber(),
-        phaseLabel: this.getCurrentRecordPhaseLabel(),
-        deductionId: resolvedDeductionId,
-        ...(reportText.length > 0 ? { reportText } : {}),
-        ...(additionalList.length > 0
-          ? { additionalObjectIds: additionalList }
-          : {}),
-        ...(submission.linkedObjectId !== undefined
-          ? { linkedObjectId: submission.linkedObjectId }
-          : {}),
-      });
-      this.observationLogOverlay?.updateRecords(
-        this.investigationLog.getRecords()
-      );
       this.eventBus.emit('deductionEvaluated', {
         targetObjectId: submission.objectId,
         deductionId: resolvedDeductionId,
@@ -2186,23 +1974,6 @@ export class BedroomScene extends Phaser.Scene {
           tone: 'error',
         };
       }
-      this.investigationLog.updateDraftRecord(editingDraftId, {
-        objectId: submission.objectId,
-        objectLabel: `${objLabel}${linkSuffix}`,
-        actionPerformed: displayText,
-        stateSummary: 'Saved draft',
-        deductionId: submission.deductionId ?? '',
-        ...(reportText.length > 0 ? { reportText } : {}),
-        ...(additionalList.length > 0
-          ? { additionalObjectIds: additionalList }
-          : {}),
-        ...(submission.linkedObjectId !== undefined
-          ? { linkedObjectId: submission.linkedObjectId }
-          : {}),
-      });
-      this.observationLogOverlay?.updateRecords(
-        this.investigationLog.getRecords()
-      );
       this.syncSessionHud();
       return {
         accepted: true,
@@ -2227,31 +1998,6 @@ export class BedroomScene extends Phaser.Scene {
         reportText
       );
     }
-
-    this.investigationLog.addRecord({
-      objectId: submission.objectId,
-      objectLabel: `${objLabel}${linkSuffix}`,
-      actionPerformed: displayText,
-      stateSummary: 'Saved draft',
-      timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
-      clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
-      kind: 'deduction',
-      verified: false,
-      realityNumber: this.getCurrentRecordRealityNumber(),
-      phaseLabel: this.getCurrentRecordPhaseLabel(),
-      draftId: add.draft.id,
-      deductionId: submission.deductionId ?? '',
-      ...(reportText.length > 0 ? { reportText } : {}),
-      ...(additionalList.length > 0
-        ? { additionalObjectIds: additionalList }
-        : {}),
-      ...(submission.linkedObjectId !== undefined
-        ? { linkedObjectId: submission.linkedObjectId }
-        : {}),
-    });
-    this.observationLogOverlay?.updateRecords(
-      this.investigationLog.getRecords()
-    );
     this.eventBus.emit('audioCue', {
       cue: 'report-logged',
       objectId: submission.objectId,
@@ -2266,6 +2012,9 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private openSubmitRealityModal(): void {
+    this.pauseMenu?.close();
+    this.menuPaused = true;
+    this.sessionManager.setMenuPaused(true);
     if (this.submitRealityModal === null) return;
     if (this.sessionManager.getState() === 'investigating') {
       this.sessionManager.openReview();
@@ -2278,10 +2027,6 @@ export class BedroomScene extends Phaser.Scene {
     this.interactionPrompt?.setSuppressed(true);
     this.inspectionModal?.close();
     this.reportModal?.close();
-    this.observationLogOverlay?.setOpen(
-      false,
-      this.investigationLog.getRecords()
-    );
 
     const snap = this.sessionManager.getSnapshot();
     const cur = String(snap.currentRealityIndex + 1).padStart(2, '0');
@@ -2336,22 +2081,11 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private closeSubmitRealityModal(): void {
-    if (this.submitRealityModal === null) return;
-    if (this.sessionManager.getState() === 'finalizing_deductions') {
-      return;
-    }
-    this.submitRealityModal.close();
-    if (this.sessionManager.getState() === 'reviewing_deductions') {
-      this.sessionManager.closeReview();
-    }
-    this.inputController?.resetMovement();
-    this.virtualControls?.setSuppressed(false);
-    this.interactionPrompt?.setSuppressed(false);
+    this.submitRealityModal?.close();
+    this.openPauseMenu();
   }
 
   private confirmSubmitCurrentReality(): void {
-    const snap = this.sessionManager.getSnapshot();
-    const lockRealityNumber = snap.currentRealityIndex + 1;
     const capturedSnapshots = this.anomalyEngine.getSnapshots();
 
     if (this.tutorialController.isActive()) {
@@ -2359,99 +2093,14 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     this.submitRealityModal?.close();
-    this.investigationLog.lockRealityRecords(lockRealityNumber);
-    this.observationLogOverlay?.updateRecords(
-      this.investigationLog.getRecords()
-    );
+    this.pauseMenu?.close();
+    this.menuPaused = false;
+    this.sessionManager.setMenuPaused(false);
 
     this.sessionManager.submitCurrentReality(
       this.anomalyEngine,
       capturedSnapshots
     );
-  }
-
-  private recordPlayerReport(objectId: string): void {
-    const def = this.room.objects.find((o) => o.id === objectId);
-    if (def === undefined) return;
-
-    const clock = computeClockReading(
-      this.anomalyEngine.getEffectiveClockSeconds(),
-      0
-    );
-    const state = this.stateStore.getState(objectId);
-    const summary = describeObjectState(
-      def.kind,
-      state,
-      clock,
-      this.latestOverrides
-    );
-
-    const record = this.investigationLog.addRecord({
-      objectId,
-      objectLabel: def.label,
-      actionPerformed: 'Observation reported',
-      stateSummary: summary,
-      timestampSeconds: this.anomalyEngine.getElapsedSeconds(),
-      clockTotalSeconds: this.anomalyEngine.getEffectiveClockSeconds(),
-      kind: 'report',
-      realityNumber: this.getCurrentRecordRealityNumber(),
-      phaseLabel: this.getCurrentRecordPhaseLabel(),
-    });
-
-    this.observationLogOverlay?.updateRecords(
-      this.investigationLog.getRecords()
-    );
-    this.eventBus.emit('observationRecorded', { record });
-    this.eventBus.emit('audioCue', {
-      cue: 'report-logged',
-      objectId,
-    });
-  }
-
-  private toggleNotebookOverlay(): void {
-    if (this.observationLogOverlay === null) return;
-    if (this.observationLogOverlay.isOpen()) {
-      this.closeNotebookOverlay();
-      return;
-    }
-
-    if (this.tutorialController.isActive()) {
-      this.tutorialController.onNotebookOpened();
-    }
-    this.anomalyEngine.notifyObjectInspected('notebook');
-
-    this.inputController?.resetMovement();
-    this.virtualControls?.setSuppressed(true);
-    this.interactionPrompt?.setSuppressed(true);
-    this.observationLogOverlay.setOpen(
-      true,
-      this.investigationLog.getRecords()
-    );
-    this.eventBus.emit('audioCue', {
-      cue: 'notebook-open',
-      objectId: 'notebook',
-    });
-  }
-
-  private closeNotebookOverlay(): void {
-    if (this.observationLogOverlay === null) return;
-    this.observationLogOverlay.setOpen(
-      false,
-      this.investigationLog.getRecords()
-    );
-
-    if (this.returnToResultsAfterLog) {
-      this.returnToResultsAfterLog = false;
-      const summary = this.sessionManager.getFinalSummary();
-      if (summary !== null) {
-        this.resultsModal?.open(summary);
-        return;
-      }
-    }
-
-    this.inputController?.resetMovement();
-    this.virtualControls?.setSuppressed(false);
-    this.interactionPrompt?.setSuppressed(false);
   }
 
   private stepZoom(direction: 'in' | 'out'): void {
@@ -2548,11 +2197,9 @@ export class BedroomScene extends Phaser.Scene {
     );
     this.tutorialOverlay?.layout(width, height, touchVisible);
     this.inspectionModal?.layout(width, height);
-    this.observationLogOverlay?.layout(width, height);
     this.reportModal?.layout(width, height);
     this.submitRealityModal?.layout(width, height);
     this.resultsModal?.layout(width, height);
-    this.confirmModal?.layout(width, height);
     this.startMenuOverlay?.layout(width, height);
     this.transitionOverlay?.layout(width, height);
     this.debugOverlay?.layout(width);
@@ -2683,6 +2330,8 @@ export class BedroomScene extends Phaser.Scene {
     this.virtualControls = null;
     this.startMenuOverlay?.destroy();
     this.startMenuOverlay = null;
+    this.pauseMenu?.destroy();
+    this.pauseMenu = null;
     this.hudOverlay?.destroy();
     this.hudOverlay = null;
     this.zoomControls?.destroy();
@@ -2691,8 +2340,6 @@ export class BedroomScene extends Phaser.Scene {
     this.interactionPrompt = null;
     this.inspectionModal?.destroy();
     this.inspectionModal = null;
-    this.observationLogOverlay?.destroy();
-    this.observationLogOverlay = null;
     this.reportModal?.destroy();
     this.reportModal = null;
     this.submitRealityModal?.destroy();
@@ -2703,8 +2350,6 @@ export class BedroomScene extends Phaser.Scene {
     this.tutorialOverlay = null;
     this.resultsModal?.destroy();
     this.resultsModal = null;
-    this.confirmModal?.destroy();
-    this.confirmModal = null;
     this.debugOverlay?.destroy();
     this.debugOverlay = null;
     this.mirrorReflection?.destroy();

@@ -2,6 +2,11 @@ import type * as Phaser from 'phaser';
 import { PALETTE } from '../core/palette.ts';
 
 export type ProceduralGraphics = {
+  save(): unknown;
+  restore(): unknown;
+  translateCanvas(x: number, y: number): unknown;
+  scaleCanvas(x: number, y: number): unknown;
+  rotateCanvas(radians: number): unknown;
   fillStyle(color: number, alpha?: number): unknown;
   lineStyle(lineWidth: number, color: number, alpha?: number): unknown;
   fillRect(x: number, y: number, width: number, height: number): unknown;

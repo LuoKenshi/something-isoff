@@ -21,6 +21,11 @@ function createRecordingGraphics(): {
 } {
   let drawCount = 0;
   const graphics: ProceduralGraphics = {
+    save() {},
+    restore() {},
+    translateCanvas() {},
+    scaleCanvas() {},
+    rotateCanvas() {},
     fillStyle() {
       drawCount += 1;
       return this;
@@ -93,7 +98,6 @@ function baseOverrides(
     pillowNote: null,
     deskArrangement: 0,
     chairPosition: null,
-    fictionalNotebookEntry: null,
     timeInfectionTargetId: null,
     ...patch,
   };

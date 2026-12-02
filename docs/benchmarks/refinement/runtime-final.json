@@ -1,0 +1,37 @@
+{
+  "gzipMethod": "gzip level 9; raw byte counts are authoritative.",
+  "method": "Node24 fresh-process import; fresh Chromium page Vite module import and 200 authored reports, no Phaser. Heap deltas are noisy, not retained-size or mobile guarantees. Production Vite bundle bytes measured separately.",
+  "nodeMeasurement": {
+    "importMs": 1402.4411,
+    "heapDeltaBytes": 35360824
+  },
+  "browserMeasurement": {
+    "importMs": 1021.9000000059605,
+    "medianMs": 0.7000000178813934,
+    "p95Ms": 2.5,
+    "maxMs": 33.89999997615814,
+    "heapDeltaBytes": 18395439
+  },
+  "bundles": [
+    {
+      "file": "dist/client/default.js",
+      "bytes": 9279,
+      "gzipBytes": 3311
+    },
+    {
+      "file": "dist/client/game.js",
+      "bytes": 2054739,
+      "gzipBytes": 585691
+    },
+    {
+      "file": "dist/client/modulepreload-polyfill.js",
+      "bytes": 670,
+      "gzipBytes": 389
+    },
+    {
+      "file": "dist/server/index.cjs",
+      "bytes": 1925788,
+      "gzipBytes": 388391
+    }
+  ]
+}

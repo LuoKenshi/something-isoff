@@ -586,10 +586,20 @@ void describe('AnomalyEngine', async () => {
     engine.loadScenario(createSingleAnomalyScenario('A40'));
     engine.notifyObjectAction('desk', 'inspect_notebook', false, false);
     for (let i = 0; i < 25; i += 1) {
-      engine.update(baseTick({ dt: 0.1, activeInspectionObjectId: 'desk' }));
+      engine.update(
+        baseTick({
+          dt: 0.1,
+          activeInspectionObjectId: 'desk',
+          deskNotebookOpen: true,
+        })
+      );
     }
     const a40Ov = engine.update(
-      baseTick({ dt: 0.1, activeInspectionObjectId: 'desk' })
+      baseTick({
+        dt: 0.1,
+        activeInspectionObjectId: 'desk',
+        deskNotebookOpen: true,
+      })
     );
     assert.ok(
       a40Ov.deskRewritingText !== undefined &&
@@ -625,9 +635,11 @@ void describe('AnomalyEngine', async () => {
 
     engine.loadScenario(createSingleAnomalyScenario('A44'));
     for (let i = 0; i < 15; i += 1) {
-      engine.update(baseTick({ dt: 0.1 }));
+      engine.update(baseTick({ dt: 0.1, activeInspectionObjectId: 'chair' }));
     }
-    const a44Ov = engine.update(baseTick({ dt: 0.1 }));
+    const a44Ov = engine.update(
+      baseTick({ dt: 0.1, activeInspectionObjectId: 'chair' })
+    );
     assert.ok((a44Ov.chairElevationOffset ?? 0) > 10);
     assert.equal(engine.getInstance('A44')?.symptomVisible, true);
 
@@ -642,45 +654,45 @@ void describe('AnomalyEngine', async () => {
     assert.equal(a45Near.chairEmptyHidden, true);
     assert.equal(engine.getInstance('A45')?.symptomVisible, true);
 
-    // A46, A47, A48: Investigation Notebook anomalies
-    engine.loadScenario(createSingleAnomalyScenario('A46'));
-    for (let i = 0; i < 50; i += 1) {
-      engine.update(baseTick({ dt: 0.1 }));
+    // The replacements are world clues, gated by visible observation.
+    for (const [id, objectId] of [
+      ['A11', 'door'],
+      ['A46', 'bed'],
+      ['A47', 'window'],
+      ['A48', 'television'],
+    ]) {
+      assert.ok(id && objectId);
+      engine.loadScenario(createSingleAnomalyScenario(id));
+      for (let i = 0; i < 90; i += 1)
+        engine.update(
+          baseTick({
+            playerGround: { x: 900, y: 600 },
+            windowCurtainsOpen: false,
+          })
+        );
+      assert.equal(
+        engine.getInstance(id)?.symptomVisible,
+        false,
+        `${id}: hidden/unobserved`
+      );
+      let visible = engine.update(baseTick());
+      for (let i = 0; i < 10; i += 1)
+        visible = engine.update(
+          baseTick({
+            activeInspectionObjectId: objectId,
+            tvIsOn: true,
+            tvChannel: 'room',
+            windowCurtainsOpen: true,
+          })
+        );
+      assert.equal(engine.getInstance(id)?.symptomVisible, true, id);
+      if (id === 'A11') assert.equal(visible.doorHandleLeft, true);
+      if (id === 'A46') assert.equal(visible.bedPattern, 'circles');
+      if (id === 'A47') assert.equal(visible.windowMode, 'two-moons');
+      if (id === 'A48') assert.equal(visible.tvFeedOverride, 'rotated-room');
     }
-    const a46Actions = engine.consumePendingFictionalLogActions();
-    assert.equal(
-      a46Actions.filter((a) => a.anomalyId === 'A46' && a.mode === 'add')
-        .length,
-      3
-    );
-    assert.equal(engine.getInstance('A46')?.symptomVisible, true);
 
-    engine.loadScenario(createSingleAnomalyScenario('A47'));
-    for (let i = 0; i < 65; i += 1) {
-      engine.update(baseTick({ dt: 0.1 }));
-    }
-    const a47Actions = engine.consumePendingFictionalLogActions();
-    assert.ok(
-      a47Actions.some((a) => a.anomalyId === 'A47' && a.mode === 'add')
-    );
-    assert.ok(
-      a47Actions.some((a) => a.anomalyId === 'A47' && a.mode === 'update')
-    );
-    assert.equal(engine.getInstance('A47')?.symptomVisible, true);
-
-    engine.loadScenario(createSingleAnomalyScenario('A48'));
-    engine.update(baseTick({ dt: 0.1 }));
-    const a48Actions = engine.consumePendingFictionalLogActions();
-    assert.ok(
-      a48Actions.some(
-        (a) =>
-          a.anomalyId === 'A48' && a.clockFormattedOverride === 'PRE 09:58:00'
-      )
-    );
-    engine.notifyObjectInspected('notebook');
-    assert.equal(engine.getInstance('A48')?.symptomVisible, true);
-
-    // Clean reset clears all Batch 5 overrides & log queues
+    // Clean reset clears all Batch 5 overrides
     engine.loadScenario(createSingleAnomalyScenario('A01'));
     const resetOv = engine.update(baseTick({ dt: 0.1 }));
     assert.equal(resetOv.bedUnderneathBumpActive, undefined);
@@ -693,6 +705,9 @@ void describe('AnomalyEngine', async () => {
     assert.equal(resetOv.chairFacingDir, undefined);
     assert.equal(resetOv.chairElevationOffset, undefined);
     assert.equal(resetOv.chairEmptyHidden, undefined);
-    assert.equal(engine.consumePendingFictionalLogActions().length, 0);
+    assert.equal(resetOv.doorHandleLeft, undefined);
+    assert.equal(resetOv.bedPattern, undefined);
+    assert.equal(resetOv.windowMode, undefined);
+    assert.equal(resetOv.tvFeedOverride, undefined);
   });
 });

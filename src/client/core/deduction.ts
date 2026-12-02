@@ -73,7 +73,6 @@ export const REPORTABLE_OBJECTS: readonly ReportableObjectOption[] = [
   { objectId: 'bed', label: 'Bed & Pillow' },
   { objectId: 'desk', label: 'Desk & Items' },
   { objectId: 'chair', label: 'Desk Chair' },
-  { objectId: 'notebook', label: 'Notebook' },
   { objectId: 'room', label: 'Multiple / Entire Room' },
 ];
 
@@ -228,21 +227,6 @@ export const PLAUSIBLE_DEDUCTIONS_BY_OBJECT: Readonly<
     {
       id: 'chair:blocks-walkway',
       label: 'The chair slides actively across the floor while watched.',
-    },
-  ],
-  notebook: [
-    {
-      id: 'notebook:unexplained-entry',
-      label:
-        'The investigation notebook contains an entry the player did not record.',
-    },
-    {
-      id: 'notebook:erases-history',
-      label: 'Recorded interactions vanish from the notebook.',
-    },
-    {
-      id: 'notebook:wrong-room-name',
-      label: 'The log references a different environment.',
     },
   ],
 };

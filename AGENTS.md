@@ -108,7 +108,7 @@ Project guidelines for AI coding assistants and developers working on **Somethin
 
 - Shared language interpretation and authored candidates live in `src/shared/evaluation/`; keep them independent of Phaser, DOM and server runtime imports. Client compatibility modules re-export these implementations.
 - Standard reality preparation has no anomaly instances. Preserve its ordinary object state on Begin, clear prep evidence/counters, and repeat preparation for all three realities.
-- Five report slots do not increase the separate three-anomaly generation budget. Report writing pauses investigation/world/evidence; 30-second finalization continues.
+- Seven report slots remain independent of the five-anomaly generation ceiling (21 reports over three realities). Menu, nested Reports and writing freeze investigation/world/evidence; ordinary inspection does not. Finalization expires after 30 wall-clock seconds, including menus, writing and background gaps.
 - Optional OpenAI interpretation is disabled by default, restricted to approved testers, and called only after session completion. Never enable billing or read secrets merely to run tests. Read `docs/AI_EVALUATION_SETUP.md` before changing this boundary.
 - AI interprets text; gameplay evidence and score-v2 remain independently enforced. Provider failure stays pending and non-penalizing. Never claim mocked tests prove live provider quality.
 - Browser harnesses under `tools/browser/` are development-only and must not be imported into production entrypoints. Phase 5 authoritative sessions, ranking and persistence remain out of scope.
@@ -119,3 +119,12 @@ Project guidelines for AI coding assistants and developers working on **Somethin
 - Normal mirror visibility follows optical projection and clipping, independently of the close-observation zone used for evidence. Do not restore a distance fade/cutoff that mimics the missing-reflection anomaly.
 - Changes to movement, reflection, room geometry or object interaction require an audit of affected anomaly overrides, evidence requirements, normal preparation, and reset behavior. Use actual resolved movement for animation and movement-based evidence.
 - Keep visible geometry, collision footprints, depth ordering and interaction reach consistent when an anomaly moves, removes or extends an object. Prevent trapping players when geometry changes.
+
+## Language and gameplay refinement invariants
+
+- Compromise POS, curated WordNet senses and unique one-edit SymSpell enrich shared language interpretation. Preserve original player text, actor-scoped negation, explicit object scope and independent evidence gates. Do not rescue incomplete language using active anomalies.
+- Frozen corpus `tools/evaluation/heldout-v3.mjs` is synthetic and was frozen before implementation. Never tune to its individual failures or claim human validation. Current accuracy misses the requested targets; see the refinement report.
+- Public Investigation Log and Practice routes are removed. Keep the physical desk notebook, saved reports, anomaly event hooks and development-only scenario harnesses.
+- A11 is the moving door handle, A46 the changing blanket, A47 two moons and A48 the rotated room broadcast. Their old log behaviors are retired.
+- Preserve fixed furniture, grounded collision and existing optical mirror projection. A40 evidence requires seeing words rewrite while the physical notebook is open; A44 needs visible separation above a grounded shadow.
+- Keep unfinished editor text across nested menu navigation, clear it on reality/session reset, and distinguish an explicit stable declaration from an empty assessment.

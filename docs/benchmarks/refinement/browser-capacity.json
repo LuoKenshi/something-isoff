@@ -1,0 +1,19 @@
+{
+  "method": "Pure production evaluator creates 21-report/three-reality summary fixture; actual DOM review scroll checked at DPR2.",
+  "results": [
+    {
+      "width": 390,
+      "height": 844,
+      "reports": 7,
+      "missed": 5,
+      "errors": []
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "reports": 7,
+      "missed": 5,
+      "errors": []
+    }
+  ]
+}

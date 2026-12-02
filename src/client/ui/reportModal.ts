@@ -55,6 +55,10 @@ export class ReportModal {
   private mode: ReportModalMode = 'draft';
   private editingDraftId: string | null = null;
   private selectedAdditional = new Set<string>();
+  private readonly unfinished = new Map<
+    string,
+    { objectId: string; text: string; additional: string[] }
+  >();
   private readonly onVisualViewportResize: () => void;
 
   constructor(_scene: Phaser.Scene, callbacks: ReportModalCallbacks) {
@@ -228,6 +232,22 @@ export class ReportModal {
 
     this.panelEl.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
+      if (ev.key === 'Tab') {
+        const controls = [
+          ...this.panelEl.querySelectorAll<HTMLElement>(
+            'button:not(:disabled):not([hidden]), select, textarea'
+          ),
+        ];
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault();
+          last?.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault();
+          first?.focus();
+        }
+      }
       if (ev.key === 'Escape') {
         ev.preventDefault();
         this.callbacks.onClose();
@@ -258,8 +278,10 @@ export class ReportModal {
     this.openFlag = true;
     this.mode = options?.mode ?? 'draft';
     this.editingDraftId = options?.editingDraft?.id ?? null;
+    const unfinished = this.unfinished.get(this.editingDraftId ?? 'new');
 
     const initialObj =
+      unfinished?.objectId ??
       options?.editingDraft?.objectId ??
       options?.initialObjectId ??
       REPORTABLE_OBJECTS[0]?.objectId ??
@@ -273,7 +295,9 @@ export class ReportModal {
     this.objectSelectEl.value = validPrimary;
 
     this.selectedAdditional.clear();
-    for (const id of options?.editingDraft?.additionalObjectIds ?? []) {
+    for (const id of unfinished?.additional ??
+      options?.editingDraft?.additionalObjectIds ??
+      []) {
       if (id !== validPrimary) {
         this.selectedAdditional.add(id);
       }
@@ -285,7 +309,8 @@ export class ReportModal {
       this.selectedAdditional.add(options.editingDraft.linkedObjectId);
     }
 
-    this.textareaEl.value = options?.editingDraft?.reportText ?? '';
+    this.textareaEl.value =
+      unfinished?.text ?? options?.editingDraft?.reportText ?? '';
     this.updateCharCounter();
     this.syncChipStates();
 
@@ -323,16 +348,26 @@ export class ReportModal {
     if (!this.openFlag && this.backdropEl.hidden) {
       return;
     }
+    if (this.textareaEl.value.length > 0)
+      this.unfinished.set(this.editingDraftId ?? 'new', {
+        objectId: this.objectSelectEl.value,
+        text: this.textareaEl.value,
+        additional: [...this.selectedAdditional],
+      });
     this.openFlag = false;
     this.setPhaseNotice(null);
     this.textareaEl.blur();
     this.backdropEl.hidden = true;
   }
 
+  resetUnfinished(): void {
+    this.unfinished.clear();
+  }
+
   setPhaseNotice(notice: string | null): void {
     if (notice !== null && notice.length > 0) {
       this.noteHintEl.textContent = notice;
-      this.noteHintEl.style.color = '#e6cfa0';
+      this.noteHintEl.style.color = '#ff8213';
     } else {
       this.noteHintEl.textContent = 'Keep notes factual and specific.';
       this.noteHintEl.style.color = '';
@@ -377,6 +412,8 @@ export class ReportModal {
     this.setFeedback(outcome.feedbackMessage, outcome.tone ?? 'neutral');
 
     if (this.mode === 'draft' && outcome.accepted) {
+      this.unfinished.delete(this.editingDraftId ?? 'new');
+      this.textareaEl.value = '';
       this.callbacks.onClose();
     }
   }

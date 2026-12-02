@@ -1,0 +1,1962 @@
+{
+  "stage": "final",
+  "errors": [],
+  "sessions": [
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbghb-1-18zlcra",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbghb-1-18zlcra",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbghb-1-18zlcra-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbghb-1-18zlcra|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A10",
+                  "activationOverride": {
+                    "type": "look_away",
+                    "objectId": "chair",
+                    "durationSeconds": 3.5
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 3.5,
+                    "chairRouteSeed": 2729
+                  }
+                },
+                {
+                  "anomalyId": "A36"
+                },
+                {
+                  "anomalyId": "A40"
+                },
+                {
+                  "anomalyId": "A01",
+                  "activationOverride": {
+                    "type": "observation_zone",
+                    "objectId": "mirror",
+                    "mode": "dwell",
+                    "dwellSeconds": 1.4
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 1.4
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbghb-1-18zlcra-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbghb-1-18zlcra|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A24"
+                },
+                {
+                  "anomalyId": "A48"
+                },
+                {
+                  "anomalyId": "A47"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbghb-1-18zlcra-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbghb-1-18zlcra|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A21",
+                  "seededParams": {
+                    "variant": "22800"
+                  }
+                },
+                {
+                  "anomalyId": "A06"
+                },
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "hat"
+                  }
+                },
+                {
+                  "anomalyId": "A32"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbghb-1-18zlcra",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbghb-1-18zlcra|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbghb-1-18zlcra|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbgw1-2-wzpnmm",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbgw1-2-wzpnmm",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbgw1-2-wzpnmm-r1-normal",
+              "label": "Reality 01",
+              "seed": "std-mx6bbgw1-2-wzpnmm|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": []
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbgw1-2-wzpnmm-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbgw1-2-wzpnmm|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A06"
+                },
+                {
+                  "anomalyId": "A04"
+                },
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "tall-crest"
+                  }
+                },
+                {
+                  "anomalyId": "A40"
+                },
+                {
+                  "anomalyId": "A36"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbgw1-2-wzpnmm-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbgw1-2-wzpnmm|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A08"
+                },
+                {
+                  "anomalyId": "A01",
+                  "activationOverride": {
+                    "type": "observation_zone",
+                    "objectId": "mirror",
+                    "mode": "dwell",
+                    "dwellSeconds": 1.4
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 1.4
+                  }
+                },
+                {
+                  "anomalyId": "A28"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbgw1-2-wzpnmm",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbgw1-2-wzpnmm|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbgw1-2-wzpnmm|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbh5l-3-bikah",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbh5l-3-bikah",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbh5l-3-bikah-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbh5l-3-bikah|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A42"
+                },
+                {
+                  "anomalyId": "A16"
+                },
+                {
+                  "anomalyId": "A48"
+                },
+                {
+                  "anomalyId": "A23"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbh5l-3-bikah-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbh5l-3-bikah|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "tall-crest"
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbh5l-3-bikah-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbh5l-3-bikah|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A07"
+                },
+                {
+                  "anomalyId": "A38"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbh5l-3-bikah",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbh5l-3-bikah|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbh5l-3-bikah|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbhgr-4-h80amd",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbhgr-4-h80amd",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbhgr-4-h80amd-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbhgr-4-h80amd|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A02",
+                  "activationOverride": {
+                    "type": "elapsed",
+                    "seconds": 2.5
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 2.5
+                  }
+                },
+                {
+                  "anomalyId": "A46"
+                },
+                {
+                  "anomalyId": "A30"
+                },
+                {
+                  "anomalyId": "A42"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbhgr-4-h80amd-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbhgr-4-h80amd|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A22"
+                },
+                {
+                  "anomalyId": "A14"
+                },
+                {
+                  "anomalyId": "A39"
+                },
+                {
+                  "anomalyId": "A45"
+                },
+                {
+                  "anomalyId": "A25"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbhgr-4-h80amd-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbhgr-4-h80amd|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A13",
+                  "seededParams": {
+                    "activationDelaySeconds": 3.2
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbhgr-4-h80amd",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbhgr-4-h80amd|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbhgr-4-h80amd|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbhqu-5-bsip8t",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbhqu-5-bsip8t",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbhqu-5-bsip8t-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbhqu-5-bsip8t|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A01",
+                  "activationOverride": {
+                    "type": "observation_zone",
+                    "objectId": "mirror",
+                    "mode": "dwell",
+                    "dwellSeconds": 1.4
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 1.4
+                  }
+                },
+                {
+                  "anomalyId": "A39"
+                },
+                {
+                  "anomalyId": "A48"
+                },
+                {
+                  "anomalyId": "A31"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbhqu-5-bsip8t-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbhqu-5-bsip8t|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A32"
+                },
+                {
+                  "anomalyId": "A16"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbhqu-5-bsip8t-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbhqu-5-bsip8t|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A27"
+                },
+                {
+                  "anomalyId": "A18",
+                  "seededParams": {
+                    "missingFurnitureId": "wardrobe"
+                  }
+                },
+                {
+                  "anomalyId": "A21",
+                  "seededParams": {
+                    "variant": "15900"
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbhqu-5-bsip8t",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbhqu-5-bsip8t|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbhqu-5-bsip8t|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbi0q-6-1u84dvn",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbi0q-6-1u84dvn",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbi0q-6-1u84dvn-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbi0q-6-1u84dvn|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A22"
+                },
+                {
+                  "anomalyId": "A06"
+                },
+                {
+                  "anomalyId": "A08"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbi0q-6-1u84dvn-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbi0q-6-1u84dvn|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A30"
+                },
+                {
+                  "anomalyId": "A02",
+                  "activationOverride": {
+                    "type": "elapsed",
+                    "seconds": 1.5
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 1.5
+                  }
+                },
+                {
+                  "anomalyId": "A40"
+                },
+                {
+                  "anomalyId": "A05"
+                },
+                {
+                  "anomalyId": "A19"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbi0q-6-1u84dvn-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbi0q-6-1u84dvn|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A24"
+                },
+                {
+                  "anomalyId": "A28"
+                },
+                {
+                  "anomalyId": "A47"
+                },
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "tall-crest"
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbi0q-6-1u84dvn",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbi0q-6-1u84dvn|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbi0q-6-1u84dvn|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbiak-7-kegq2e",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbiak-7-kegq2e",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbiak-7-kegq2e-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbiak-7-kegq2e|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A46"
+                },
+                {
+                  "anomalyId": "A21",
+                  "seededParams": {
+                    "variant": "22800"
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbiak-7-kegq2e-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbiak-7-kegq2e|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A38"
+                },
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "crimson-coat"
+                  }
+                },
+                {
+                  "anomalyId": "A41"
+                },
+                {
+                  "anomalyId": "A12",
+                  "activationOverride": {
+                    "type": "elapsed",
+                    "seconds": 3
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 3
+                  }
+                },
+                {
+                  "anomalyId": "A37"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbiak-7-kegq2e-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbiak-7-kegq2e|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A40"
+                },
+                {
+                  "anomalyId": "A03"
+                },
+                {
+                  "anomalyId": "A06"
+                },
+                {
+                  "anomalyId": "A24"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbiak-7-kegq2e",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbiak-7-kegq2e|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbiak-7-kegq2e|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbipw-8-z8hqxa",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbipw-8-z8hqxa",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbipw-8-z8hqxa-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbipw-8-z8hqxa|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A47"
+                },
+                {
+                  "anomalyId": "A08"
+                },
+                {
+                  "anomalyId": "A11"
+                },
+                {
+                  "anomalyId": "A20",
+                  "seededParams": {
+                    "clockJumpMinutes": 15
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbipw-8-z8hqxa-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbipw-8-z8hqxa|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A42"
+                },
+                {
+                  "anomalyId": "A30"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbipw-8-z8hqxa-r3-normal",
+              "label": "Reality 03",
+              "seed": "std-mx6bbipw-8-z8hqxa|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": []
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbipw-8-z8hqxa",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbipw-8-z8hqxa|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbipw-8-z8hqxa|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbm0i-1-baxb9m",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbm0i-1-baxb9m",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbm0i-1-baxb9m-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbm0i-1-baxb9m|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A42"
+                },
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "hat"
+                  }
+                },
+                {
+                  "anomalyId": "A31"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbm0i-1-baxb9m-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbm0i-1-baxb9m|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A47"
+                },
+                {
+                  "anomalyId": "A29",
+                  "seededParams": {
+                    "variant": "ocean"
+                  }
+                },
+                {
+                  "anomalyId": "A16"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbm0i-1-baxb9m-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbm0i-1-baxb9m|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A41"
+                },
+                {
+                  "anomalyId": "A17"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbm0i-1-baxb9m",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbm0i-1-baxb9m|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbm0i-1-baxb9m|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbmna-2-i5agsy",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbmna-2-i5agsy",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbmna-2-i5agsy-r1-normal",
+              "label": "Reality 01",
+              "seed": "std-mx6bbmna-2-i5agsy|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": []
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbmna-2-i5agsy-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbmna-2-i5agsy|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A42"
+                },
+                {
+                  "anomalyId": "A45"
+                },
+                {
+                  "anomalyId": "A08"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbmna-2-i5agsy-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbmna-2-i5agsy|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A28"
+                },
+                {
+                  "anomalyId": "A48"
+                },
+                {
+                  "anomalyId": "A06"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbmna-2-i5agsy",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbmna-2-i5agsy|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbmna-2-i5agsy|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbn2h-3-1u3l4ju",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbn2h-3-1u3l4ju",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbn2h-3-1u3l4ju-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbn2h-3-1u3l4ju|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A01",
+                  "activationOverride": {
+                    "type": "observation_zone",
+                    "objectId": "mirror",
+                    "mode": "dwell",
+                    "dwellSeconds": 1.4
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 1.4
+                  }
+                },
+                {
+                  "anomalyId": "A35"
+                },
+                {
+                  "anomalyId": "A29",
+                  "seededParams": {
+                    "variant": "void"
+                  }
+                },
+                {
+                  "anomalyId": "A44"
+                },
+                {
+                  "anomalyId": "A33"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbn2h-3-1u3l4ju-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbn2h-3-1u3l4ju|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A26"
+                },
+                {
+                  "anomalyId": "A39"
+                },
+                {
+                  "anomalyId": "A43"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbn2h-3-1u3l4ju-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbn2h-3-1u3l4ju|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A05"
+                },
+                {
+                  "anomalyId": "A04"
+                },
+                {
+                  "anomalyId": "A07"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbn2h-3-1u3l4ju",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbn2h-3-1u3l4ju|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbn2h-3-1u3l4ju|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbngu-4-87u03j",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbngu-4-87u03j",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbngu-4-87u03j-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbngu-4-87u03j|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A42"
+                },
+                {
+                  "anomalyId": "A10",
+                  "activationOverride": {
+                    "type": "look_away",
+                    "objectId": "chair",
+                    "durationSeconds": 3.5
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 3.5,
+                    "chairRouteSeed": 2309
+                  }
+                },
+                {
+                  "anomalyId": "A27"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbngu-4-87u03j-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbngu-4-87u03j|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A23"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbngu-4-87u03j-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbngu-4-87u03j|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A40"
+                },
+                {
+                  "anomalyId": "A35"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbngu-4-87u03j",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbngu-4-87u03j|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbngu-4-87u03j|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbnue-5-o9eqt3",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbnue-5-o9eqt3",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbnue-5-o9eqt3-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbnue-5-o9eqt3|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A35"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbnue-5-o9eqt3-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbnue-5-o9eqt3|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A12",
+                  "activationOverride": {
+                    "type": "elapsed",
+                    "seconds": 1.5
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 1.5
+                  }
+                },
+                {
+                  "anomalyId": "A08"
+                },
+                {
+                  "anomalyId": "A39"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbnue-5-o9eqt3-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbnue-5-o9eqt3|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A28"
+                },
+                {
+                  "anomalyId": "A42"
+                },
+                {
+                  "anomalyId": "A07"
+                },
+                {
+                  "anomalyId": "A01",
+                  "activationOverride": {
+                    "type": "observation_zone",
+                    "objectId": "mirror",
+                    "mode": "dwell",
+                    "dwellSeconds": 2.4
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 2.4
+                  }
+                },
+                {
+                  "anomalyId": "A19"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbnue-5-o9eqt3",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbnue-5-o9eqt3|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbnue-5-o9eqt3|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbo7k-6-1ppih6g",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbo7k-6-1ppih6g",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbo7k-6-1ppih6g-r1-normal",
+              "label": "Reality 01",
+              "seed": "std-mx6bbo7k-6-1ppih6g|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": []
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbo7k-6-1ppih6g-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbo7k-6-1ppih6g|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A42"
+                },
+                {
+                  "anomalyId": "A26"
+                },
+                {
+                  "anomalyId": "A32"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbo7k-6-1ppih6g-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbo7k-6-1ppih6g|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A20",
+                  "seededParams": {
+                    "clockJumpMinutes": 7
+                  }
+                },
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "hat"
+                  }
+                },
+                {
+                  "anomalyId": "A11"
+                },
+                {
+                  "anomalyId": "A44"
+                },
+                {
+                  "anomalyId": "A23"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbo7k-6-1ppih6g",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbo7k-6-1ppih6g|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbo7k-6-1ppih6g|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbop8-7-o4bzyg",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbop8-7-o4bzyg",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbop8-7-o4bzyg-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbop8-7-o4bzyg|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A31"
+                },
+                {
+                  "anomalyId": "A26"
+                },
+                {
+                  "anomalyId": "A19"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbop8-7-o4bzyg-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbop8-7-o4bzyg|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A06"
+                },
+                {
+                  "anomalyId": "A14"
+                },
+                {
+                  "anomalyId": "A17"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbop8-7-o4bzyg-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbop8-7-o4bzyg|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A13",
+                  "seededParams": {
+                    "activationDelaySeconds": 2.2
+                  }
+                },
+                {
+                  "anomalyId": "A39"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbop8-7-o4bzyg",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbop8-7-o4bzyg|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbop8-7-o4bzyg|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    },
+    {
+      "manifest": {
+        "id": "standard-std-mx6bbp9p-8-1rkz4un",
+        "label": "Investigation (3 Realities)",
+        "description": "Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.",
+        "mode": "standard",
+        "environmentId": "bedroom-01",
+        "seed": "std-mx6bbp9p-8-1rkz4un",
+        "rulesVersion": "0.4.3.0",
+        "preparationUntimed": true,
+        "orientationDurationSeconds": 0,
+        "finalizingDurationSeconds": 30,
+        "transitionDurationSeconds": 1.1,
+        "maxDeductionsPerReality": 7,
+        "timingEnabled": true,
+        "allowDeveloperControls": false,
+        "realities": [
+          {
+            "index": 0,
+            "label": "Reality 01",
+            "scenario": {
+              "id": "std-mx6bbp9p-8-1rkz4un-r1",
+              "label": "Reality 01",
+              "seed": "std-mx6bbp9p-8-1rkz4un|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A03"
+                },
+                {
+                  "anomalyId": "A15",
+                  "seededParams": {
+                    "variant": "crimson-coat"
+                  }
+                },
+                {
+                  "anomalyId": "A42"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 1,
+            "label": "Reality 02",
+            "scenario": {
+              "id": "std-mx6bbp9p-8-1rkz4un-r2",
+              "label": "Reality 02",
+              "seed": "std-mx6bbp9p-8-1rkz4un|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r2",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A27"
+                },
+                {
+                  "anomalyId": "A34"
+                },
+                {
+                  "anomalyId": "A48"
+                },
+                {
+                  "anomalyId": "A38"
+                },
+                {
+                  "anomalyId": "A21",
+                  "seededParams": {
+                    "variant": "22800"
+                  }
+                }
+              ]
+            },
+            "durationSeconds": 150
+          },
+          {
+            "index": 2,
+            "label": "Reality 03",
+            "scenario": {
+              "id": "std-mx6bbp9p-8-1rkz4un-r3",
+              "label": "Reality 03",
+              "seed": "std-mx6bbp9p-8-1rkz4un|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r3",
+              "environmentId": "bedroom-01",
+              "anomalies": [
+                {
+                  "anomalyId": "A02",
+                  "activationOverride": {
+                    "type": "elapsed",
+                    "seconds": 2.5
+                  },
+                  "seededParams": {
+                    "activationDelaySeconds": 2.5
+                  }
+                },
+                {
+                  "anomalyId": "A46"
+                },
+                {
+                  "anomalyId": "A37"
+                },
+                {
+                  "anomalyId": "A45"
+                },
+                {
+                  "anomalyId": "A32"
+                }
+              ]
+            },
+            "durationSeconds": 150
+          }
+        ]
+      },
+      "state": {
+        "state": "orientation",
+        "manifestId": "standard-std-mx6bbp9p-8-1rkz4un",
+        "sessionLabel": "Investigation (3 Realities)",
+        "mode": "standard",
+        "currentRealityIndex": 0,
+        "totalRealities": 3,
+        "currentScenario": {
+          "id": "normal-std-mx6bbp9p-8-1rkz4un|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "label": "Look around",
+          "seed": "std-mx6bbp9p-8-1rkz4un|bedroom-01|0.4.3.0|gen-v2.0|reg-v3.0:r1",
+          "environmentId": "bedroom-01",
+          "anomalies": []
+        },
+        "orientationRemainingSeconds": null,
+        "realityRemainingSeconds": null,
+        "finalizingRemainingSeconds": 0,
+        "realityElapsedSeconds": 0,
+        "totalInvestigationSeconds": 0,
+        "transitionRemainingSeconds": 0,
+        "paused": false,
+        "draftCount": 0,
+        "maxDeductionsPerReality": 7,
+        "declaredStable": false,
+        "completedRealitiesCount": 0
+      },
+      "preparationAnomalies": 0
+    }
+  ]
+}

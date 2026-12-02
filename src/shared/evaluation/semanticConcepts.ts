@@ -1,5 +1,13 @@
 import type { SemanticExtractionResult } from './naturalLanguageTypes.ts';
 import {
+  analyzeObservation,
+  lexicalClauseVariants,
+} from './structuredObservation.ts';
+import {
+  deriveObservationConcepts,
+  deniesConcept,
+} from './observationConcepts.ts';
+import {
   normalizeReportText,
   resolveContextualPronouns,
 } from './textNormalization.ts';
@@ -735,26 +743,6 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     ],
   },
   {
-    concept: 'notebook_repeating_entry',
-    patterns: [
-      /\b(?:same|identical)\s+(?:entry|entries|log|note|line)\b.{0,34}\b(?:repeat(?:s|ed|ing)?|three\s+times|multiple\s+times|several\s+times|duplicated?|over\s+and\s+over)\b/,
-      /\b(?:entry|entries|log|line)\b.{0,32}\b(?:repeated|repeating|duplicated|three\s+times|multiple\s+times|copied\s+over)\b/,
-    ],
-  },
-  {
-    concept: 'notebook_changing_date',
-    patterns: [
-      /\b(?:date|dates|timestamp|timestamps|year)\b.{0,34}\b(?:chang(?:e|es|ed|ing)|wrong|impossible|1994|2087|fake|shift(?:s|ed|ing)?|mutat(?:e|es|ing)|different)\b/,
-      /\bchanging\s+date\b|\bimpossible\s+(?:date|dates|timestamp)\b/,
-    ],
-  },
-  {
-    concept: 'notebook_predicts_action',
-    patterns: [
-      /\b(?:predict(?:s|ed|ing)?|prediction|wrote\s+before|logged\s+before|already\s+(?:logged|predicted|knew|written)|before\s+i\s+(?:did|even|touched|switched|acted|moved))\b/,
-    ],
-  },
-  {
     concept: 'moved_position',
     patterns: [
       /\bmove(?:s|d|ing)?\b/,
@@ -786,26 +774,6 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bbehind\s+my\s+back\b/,
       /\bwhen\s+i\s+(?:left|stopped\s+watching)\b/,
       /\bindependently\b/,
-    ],
-  },
-  {
-    concept: 'unexplained_entry',
-    patterns: [
-      /\bdid\s+not\s+(?:write|add|log|make|type|record)\b/,
-      /\bnever\s+(?:wrote|added|logged|made|recorded)\b/,
-      /\bwithout\s+me\s+(?:writing|adding|logging|recording)\b/,
-      /\bnot\s+(?:my|mine|written\s+by\s+me|authored\s+by\s+me|made\s+by\s+me)\b/,
-      /\bsomeone\s+(?:else|other\s+than\s+me|added|wrote|typed|left)\b/,
-      /\bunauthorized\b/,
-      /\bmysterious\s+(?:entry|note|message|log)\b/,
-      /\bunknown\b/,
-      /\bunexplained\b/,
-      /\bstrange\s+(?:entry|note|message|log)\b|\bstrange\s+\?\?\?\s+(?:entry|note)\b/,
-      /\bweird\s+(?:entry|note|message)\b/,
-      /\bfake\s+(?:entry|note)\b/,
-      /\bappeared\s+(?:by\s+itself|independently|in\s+my\s+log)\b/,
-      /\balready\s+checked\s+behind\b/,
-      /\bstop\s+turning\s+around\b/,
     ],
   },
   {
@@ -916,12 +884,11 @@ export function extractSemanticConcepts(
     options?.selectedObjectId
   );
 
-  const clauses = contextual.text
-    .split(
-      /[.!?;]+|\b(?:but|yet|however|although)\b|\band\s+(?=(?:also\s+)?(?:it|the|my|did|does|is|are|was|were|not|never|stopped)\b)/
-    )
-    .map((c) => c.trim())
-    .filter((c) => c.length > 0);
+  const observation = analyzeObservation(
+    contextual.text,
+    options?.selectedObjectId
+  );
+  const clauses = observation.clauses.flatMap(lexicalClauseVariants);
 
   const concepts = new Set<string>();
   const negatedConcepts = new Set<string>();
@@ -932,8 +899,20 @@ export function extractSemanticConcepts(
       for (const pattern of rule.patterns) {
         const match = pattern.exec(clause);
         if (match === null) continue;
+        // Denying a person's intervention does not deny the object's motion.
+        // Keep the other asserted movement predicate in this clause intact.
+        if (
+          rule.concept === 'moved_position' &&
+          /\bwithout\s+(?:anyone|anybody|someone|me|you)\s+(?:\w+\s+){0,2}$/.test(
+            clause.slice(0, match.index)
+          )
+        )
+          continue;
 
-        if (rule.negatable && isClauseNegatedForPattern(clause, match.index)) {
+        if (
+          deniesConcept(clause, rule.concept) ||
+          (rule.negatable && isClauseNegatedForPattern(clause, match.index))
+        ) {
           negatedConcepts.add(rule.concept);
         } else {
           concepts.add(rule.concept);
@@ -941,6 +920,25 @@ export function extractSemanticConcepts(
         break;
       }
     }
+  }
+
+  const structured = deriveObservationConcepts(observation);
+  structured.concepts.forEach((concept) => concepts.add(concept));
+  structured.negatedConcepts.forEach((concept) => negatedConcepts.add(concept));
+
+  // A player's ordinary action is not autonomous object movement. Retain a
+  // later independent clause ("I moved it; it returned by itself").
+  const movementClauses = observation.clauses.filter((clause) =>
+    clause.actions.some((action) =>
+      ['move', 'exchange', 'return'].includes(action.kind)
+    )
+  );
+  if (
+    movementClauses.length > 0 &&
+    movementClauses.every((clause) => clause.playerInvolvement === 'explicit')
+  ) {
+    concepts.delete('moved_position');
+    concepts.delete('pillow_returned');
   }
 
   for (const concept of concepts) {
@@ -974,6 +972,7 @@ export function extractSemanticConcepts(
     (mentionedObjectIds.length === 0 || mentionedObjectIds.includes(selObj))
   ) {
     if (selObj === 'desk') concepts.add('desk_subject');
+    if (selObj === 'bed') concepts.add('bed_subject');
     const subjConcept = OBJECT_ID_TO_SUBJECT_CONCEPT[selObj];
     if (subjConcept !== undefined && !concepts.has(subjConcept)) {
       concepts.add(subjConcept);
@@ -1028,13 +1027,15 @@ export function extractSemanticConcepts(
     concepts.has('chair_watches_player'),
     concepts.has('chair_floating'),
     concepts.has('chair_empty_seat'),
-    concepts.has('notebook_repeating_entry'),
-    concepts.has('notebook_changing_date'),
-    concepts.has('notebook_predicts_action'),
+    concepts.has('door_handle_switched'),
+    concepts.has('bed_pattern_changes'),
+    concepts.has('window_two_moons'),
+    concepts.has('tv_rotated_room'),
   ];
   const unrelatedAnomalyClaimCount = signatureBuckets.filter(Boolean).length;
 
   return {
+    observation,
     sanitizedText,
     normalizedText: contextual.text,
     tokens,

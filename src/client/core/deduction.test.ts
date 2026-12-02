@@ -3,7 +3,6 @@ import { describe, it } from 'node:test';
 import { AnomalyEngine } from './anomalyEngine.ts';
 import { BEDROOM_ROOM } from './bedroomRoom.ts';
 import { validateDeduction } from './deduction.ts';
-import { InvestigationLog } from './investigationLog.ts';
 import {
   createSingleAnomalyScenario,
   SCENARIO_NORMAL,
@@ -116,39 +115,5 @@ void describe('deduction & extended notebook', async () => {
     );
     assert.equal(confirmed.status, 'confirmed-compound');
     assert.equal(confirmed.matchedAnomalyId, 'A12');
-  });
-
-  await it('paginates all 50 notebook records and keeps fictional entries out of authentic evidence', () => {
-    const log = new InvestigationLog();
-    for (let i = 0; i < 12; i += 1) {
-      log.addRecord({
-        objectId: 'lamp',
-        objectLabel: 'Table Lamp',
-        actionPerformed: `Toggle ${i}`,
-        stateSummary: 'Lamp toggled',
-        timestampSeconds: i,
-        kind: 'interaction',
-      });
-    }
-
-    log.addRecord({
-      objectId: 'notebook',
-      objectLabel: 'Unknown',
-      actionPerformed: 'I already checked behind the wardrobe.',
-      stateSummary: 'Fictional',
-      timestampSeconds: 15,
-      kind: 'fictional',
-      verified: false,
-    });
-
-    const page1 = log.getPage(0, 4, 'all');
-    const page4 = log.getPage(3, 4, 'all');
-    assert.equal(page1.totalPages, 4);
-    assert.equal(page1.items.length, 4);
-    assert.equal(page4.items.length, 1);
-
-    // Authentic records must exclude fictional A11 note
-    assert.equal(log.getAuthenticRecords().length, 12);
-    assert.equal(log.getRecords('notes').length, 1);
   });
 });
