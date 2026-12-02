@@ -17,6 +17,37 @@ type BehaviorRule = {
 // enrich the existing knowledge-base concepts; they never access the reality.
 const BEHAVIORS: readonly BehaviorRule[] = [
   {
+    concept: 'door_handle_switched',
+    scope: ['door'],
+    predicate:
+      /\b(?:switched|swapped|changed|moved|opposite|other|left|wrong)\b/,
+    requires: [/\b(?:handle|knob|latch)\b/, /\b(?:sides?|left|right)\b/],
+  },
+  {
+    concept: 'bed_pattern_changes',
+    scope: ['bed'],
+    predicate:
+      /\b(?:changed|changing|switched|circles?|dots?|replaced|morphed)\b/,
+    requires: [
+      /\b(?:pattern|blanket|quilt|duvet|diamonds?|triangles?|shapes|design)\b/,
+    ],
+  },
+  {
+    concept: 'window_two_moons',
+    scope: ['window'],
+    predicate: /\b(?:two|2|second|extra|another|double)\b/,
+    requires: [/\bmoons?\b/],
+  },
+  {
+    concept: 'tv_rotated_room',
+    scope: ['television'],
+    predicate:
+      /\b(?:upside_down|upside down|rotated|inverted|sideways|ceiling.{0,15}floor|floor.{0,15}ceiling)\b/,
+    requires: [
+      /\b(?:room|bedroom|broadcast|picture|image|feed|scene|screen)\b/,
+    ],
+  },
+  {
     concept: 'independent_action',
     scope: ['mirror'],
     predicate:

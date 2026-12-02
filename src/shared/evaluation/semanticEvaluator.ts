@@ -19,6 +19,10 @@ const OBSERVATION_CUE_RE =
   /\b(?:saw|see|seen|look|looks|looking|notice|noticed|observ(?:e|ed|ing)|move|moves|moved|moving|chang(?:e|es|ed|ing)|turn(?:s|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|shut|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|act(?:s|ed|ing)?|happen(?:s|ed|ing)?|missing|gone|disappear(?:s|ed|ing)?|flicker(?:s|ed|ing)?|glow(?:s|ed|ing)?|pointing\s+(?:at|to|toward|towards|into)|fac(?:e|es|ing)|float(?:s|ed|ing)?|flood(?:s|ed|ing)?|water|writ(?:e|es|ing)|rewrit(?:e|es|ing)|word|words|text|note|message|hand|hands|time|clock|mirror|reflection|shadow|figure|person|someone|duplicate|duplicates|copy|copies|repeat(?:s|ed|ing)?|replac(?:e|es|ed|ing)|still|empty|void|dark|bright|light|lit|wall|floor|room|bedroom|atmosphere|ambience|luminescence|inside|outside|under|underneath|upside|backwards|reverse|tilted|spilled|rotated|spinning|same|frozen|stuck|stopped|moon|bricks?|rain(?:ing)?|sun(?:ny|shine)?|pool|ocean|stars?|power(?:ed)?|unplugged|blanket|sheet|mattress|bulge|stretched|longer|spilling|coffee|predict(?:s|ed|ion)?|date|dates|timestamp|page|pages|hover(?:s|ing)?)\b/;
 
 const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
+  'door_handle_switched',
+  'bed_pattern_changes',
+  'window_two_moons',
+  'tv_rotated_room',
   'not_copying',
   'independent_action',
   'time_backward',
@@ -35,7 +39,6 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'pillow_returned',
   'moved_position',
   'unobserved',
-  'unexplained_entry',
   'action_reverted',
   'autonomous_state_revert',
   'causal_link',
@@ -78,9 +81,10 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'chair_watches_player',
   'chair_floating',
   'chair_empty_seat',
-  'notebook_repeating_entry',
-  'notebook_changing_date',
-  'notebook_predicts_action',
+  'door_handle_switched',
+  'bed_pattern_changes',
+  'window_two_moons',
+  'tv_rotated_room',
 ]);
 
 const REFERENCE_TOKENS = new Map(

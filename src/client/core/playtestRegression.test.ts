@@ -537,10 +537,10 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
       },
       {
         category: 'informal',
-        objectId: 'notebook',
-        text: 'someone wrote in my log',
+        objectId: 'door',
+        text: 'the door handle switched sides',
         anomalyId: 'A11',
-        deductionId: 'notebook:unexplained-entry',
+        deductionId: 'door:handle-changes-sides',
         positive: true,
       },
       {
@@ -1084,7 +1084,6 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
         pillowNote: null,
         deskArrangement: 0,
         chairPosition: null,
-        fictionalNotebookEntry: null,
         timeInfectionTargetId: null,
       }
     );

@@ -126,7 +126,7 @@ void describe('Input isolation, unlimited Look around / 150s / 30s finalisation 
     tutorial.onObjectInspected();
     tutorial.onCameraZoomed(true);
     tutorial.onCameraZoomed(false);
-    tutorial.onNotebookOpened();
+    tutorial.onMenuOpened();
     assert.equal(tutorial.getCurrentStep()?.id, 'report');
 
     tutorial.onDraftRecorded(

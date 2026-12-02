@@ -1,3 +1,4 @@
+import { drawMug, drawDeskNotebook } from './deskProps.ts';
 import { drawWardrobeClothing } from './wardrobeClothing.ts';
 import { BED_EXTENSION_LENGTH } from '../core/roomPhysics.ts';
 import type * as Phaser from 'phaser';
@@ -549,7 +550,7 @@ function computeRelevantOverrideSignature(
 ): string {
   switch (kind) {
     case 'door':
-      return `door:${String(overrides.doorImpossibleView)}:${overrides.doorInteriorMode ?? 'none'}:${overrides.doorOtherWorldVariant ?? 'ocean'}`;
+      return `door:${String(overrides.doorImpossibleView)}:${overrides.doorInteriorMode ?? 'none'}:${overrides.doorOtherWorldVariant ?? 'ocean'}:${Boolean(overrides.doorHandleLeft)}`;
     case 'window': {
       const moonBucket =
         overrides.windowMode === 'following-moon'
@@ -565,7 +566,7 @@ function computeRelevantOverrideSignature(
       const bumpFrame = overrides.bedUnderneathBumpActive
         ? Math.floor((overrides.bedBumpPhase ?? 0) * 2) % 4
         : -1;
-      return `bed:${String(overrides.pillowNote?.visible ?? false)}:${overrides.pillowNote?.cycleIndex ?? -1}:${bumpFrame}:${String(Boolean(overrides.bedPillowFloating))}`;
+      return `bed:${String(overrides.pillowNote?.visible ?? false)}:${overrides.pillowNote?.cycleIndex ?? -1}:${bumpFrame}:${String(Boolean(overrides.bedPillowFloating))}:${overrides.bedPattern ?? 'diamonds'}`;
     }
     case 'desk':
       return `desk:${overrides.deskArrangement}:${String(Boolean(overrides.deskEndlessPageActive))}:${overrides.deskRewritingText ? 1 : 0}:${String(Boolean(overrides.deskMugTilted))}:${overrides.deskMugCount ?? 1}`;
@@ -608,6 +609,7 @@ function buildObjectTexture(
     state.pillowLifted ? 'lifted' : 'placed',
     state.curtainsOpen ? 'curtain-open' : 'curtain-closed',
     state.deskFocus,
+    (state.deskNotebookPage ?? 1) % 3,
     overrideTag,
   ].join(':');
   const key = `obj:${roomId}:${definition.id}:${stateTag}`;
@@ -643,7 +645,8 @@ export function drawRoomObjectGraphics(
         state.isOpen,
         overrides?.doorInteriorMode ??
           (overrides?.doorImpossibleView ? 'bedroom-loop' : undefined),
-        overrides?.doorOtherWorldVariant ?? 'ocean'
+        overrides?.doorOtherWorldVariant ?? 'ocean',
+        Boolean(overrides?.doorHandleLeft)
       );
       break;
     case 'window':
@@ -697,6 +700,7 @@ export function drawRoomObjectGraphics(
         w,
         h,
         state.deskFocus,
+        state.deskNotebookPage ?? 1,
         overrides?.deskArrangement ?? 0,
         overrides
       );
@@ -744,7 +748,8 @@ function drawDoor(
   h: number,
   isOpen: boolean,
   interiorMode: DoorInteriorMode | undefined,
-  otherWorldVariant: 'ocean' | 'void'
+  otherWorldVariant: 'ocean' | 'void',
+  handleLeft: boolean
 ): void {
   g.fillStyle(PALETTE.woodDark, 1);
   g.fillRect(2, 2, w - 4, h - 2);
@@ -877,7 +882,7 @@ function drawDoor(
     );
 
     g.fillStyle(PALETTE.playerAccent, 1);
-    g.fillRect(w - 19, Math.round(h * 0.54), 6, 4);
+    g.fillRect(handleLeft ? 13 : w - 19, Math.round(h * 0.54), 6, 4);
   }
 
   g.fillStyle(PALETTE.darkDetail, 0.7);
@@ -976,6 +981,14 @@ function drawWindow(
     } else {
       g.fillStyle(PALETTE.windowGlassBright, 1);
       g.fillRect(px, 7, paneW, paneH);
+      if (idx === 0 || windowMode === 'two-moons') {
+        g.fillStyle(0xf5f2d8, 1);
+        g.fillCircle(
+          px + paneW * 0.65,
+          windowMode === 'inverted' ? 7 + paneH * 0.8 : 18,
+          6
+        );
+      }
 
       if (windowMode === 'inverted') {
         // A07: Hills and rooftops hanging upside down from the top edge
@@ -1275,6 +1288,23 @@ function drawBed(
     bevelRatio: 0.07,
   });
 
+  // Ordinary diamonds establish a visible baseline for A46's circle pattern.
+  g.fillStyle(0x9aafd6, 0.8);
+  for (let row = 0; row < 3; row += 1)
+    for (let col = 0; col < 4; col += 1) {
+      const px = 16 + (col * (frameW - 26)) / 4;
+      const py = h - 90 + row * 18;
+      if (overrides?.bedPattern === 'circles') g.fillCircle(px, py, 4);
+      else {
+        g.beginPath();
+        g.moveTo(px, py - 5);
+        g.lineTo(px + 4, py);
+        g.lineTo(px, py + 5);
+        g.lineTo(px - 4, py);
+        g.closePath();
+        g.fillPath();
+      }
+    }
   g.fillStyle(PALETTE.pillow, 0.9);
   g.fillRect(8, h - 119, frameW - 14, 9);
 
@@ -1470,6 +1500,7 @@ function drawDesk(
   w: number,
   h: number,
   deskFocus: RuntimeObjectState['deskFocus'],
+  notebookPage: number,
   arrangement: 0 | 1 | 2,
   overrides?: AnomalyVisualOverrides
 ): void {
@@ -1545,49 +1576,31 @@ function drawDesk(
     mugY = h - legH - 22;
   }
 
-  g.fillStyle(PALETTE.fabricTop, 1);
-  g.fillRect(nbX, nbY, 24, 16);
-  g.fillStyle(PALETTE.pillow, 0.85);
-  g.fillRect(nbX + 2, nbY + 2, 20, 2);
-  if (
-    overrides?.deskEndlessPageActive ||
-    overrides?.deskRewritingText !== undefined
-  ) {
-    g.fillStyle(PALETTE.clockFace, 1);
-    g.fillRect(nbX + 2, nbY + 4, 20, 10);
-    g.fillStyle(
-      overrides?.deskRewritingText !== undefined
-        ? 0xb85450
-        : PALETTE.darkDetail,
-      0.85
+  drawDeskNotebook(
+    g,
+    nbX - 2,
+    nbY,
+    28,
+    18,
+    deskFocus === 'notebook',
+    overrides?.deskEndlessPageActive ? 1 : notebookPage
+  );
+  const mugCount = Math.max(1, Math.min(4, overrides?.deskMugCount ?? 1));
+  const offsets = [
+    [0, 0],
+    [14, -5],
+    [-14, -5],
+    [0, -12],
+  ];
+  for (let i = mugCount - 1; i >= 0; i--) {
+    const offset = offsets[i];
+    drawMug(
+      g,
+      mugX + (offset?.[0] ?? 0),
+      mugY + (offset?.[1] ?? 0) + 4,
+      0.7,
+      Boolean(overrides?.deskMugTilted)
     );
-    g.fillRect(nbX + 4, nbY + 6, 14, 1.5);
-    g.fillRect(nbX + 4, nbY + 9, 10, 1.5);
-  }
-
-  if (overrides?.deskMugTilted) {
-    // A41: Mug lies tipped on its side yet liquid sits sideways perpendicular to gravity
-    g.fillStyle(PALETTE.pillow, 1);
-    g.fillRect(mugX - 6, mugY - 3, 11, 7);
-    g.fillStyle(0x4b3123, 1);
-    g.fillRect(mugX - 6, mugY - 2, 4, 5);
-  } else {
-    const mugCount = Math.max(1, Math.min(4, overrides?.deskMugCount ?? 1));
-    const offsets: readonly (readonly [number, number])[] = [
-      [0, 0],
-      [11, -3],
-      [-10, -4],
-      [4, -8],
-    ];
-    for (let i = 0; i < mugCount; i += 1) {
-      const pair = offsets[i];
-      const ox = pair?.[0] ?? 0;
-      const oy = pair?.[1] ?? 0;
-      g.fillStyle(PALETTE.pillow, 1);
-      g.fillCircle(mugX + ox, mugY + oy, 4.5);
-      g.fillStyle(PALETTE.darkDetailDeep, 0.45);
-      g.fillCircle(mugX + ox, mugY + oy, 2);
-    }
   }
 }
 
@@ -1803,6 +1816,17 @@ export function drawTvChannelContent(
   channel: TelevisionChannel,
   overrides?: AnomalyVisualOverrides
 ): void {
+  if (overrides?.tvFeedOverride === 'rotated-room' && channel === 'room') {
+    g.save();
+    g.translateCanvas(x + w / 2, y + h / 2);
+    g.rotateCanvas(Math.PI);
+    drawTvChannelContent(g, -w / 2, -h / 2, w, h, channel, {
+      ...overrides,
+      tvFeedOverride: 'still-broadcasting',
+    });
+    g.restore();
+    return;
+  }
   if (
     channel === 'room' ||
     overrides?.tvFeedOverride === 'frozen-room' ||

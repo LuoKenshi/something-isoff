@@ -9,8 +9,6 @@ import type {
 } from '../core/sessionTypes.ts';
 
 export type ResultsModalCallbacks = {
-  readonly onReviewLog: () => void;
-  readonly onPlayPractice: () => void;
   readonly onMainMenu: () => void;
   readonly onRetryEvaluation?: () => void;
 };
@@ -313,21 +311,13 @@ export class ResultsModal {
       this.render();
     });
 
-    const practiceBtn = document.createElement('button');
-    practiceBtn.type = 'button';
-    practiceBtn.className = 'nl-btn';
-    practiceBtn.textContent = 'Practice Mode';
-    practiceBtn.addEventListener('click', () =>
-      this.callbacks.onPlayPractice()
-    );
-
     const menuBtn = document.createElement('button');
     menuBtn.type = 'button';
     menuBtn.className = 'nl-btn';
     menuBtn.textContent = 'Main Menu';
     menuBtn.addEventListener('click', () => this.callbacks.onMainMenu());
 
-    this.footerEl.append(practiceBtn, menuBtn, reviewBtn);
+    this.footerEl.append(menuBtn, reviewBtn);
   }
 
   private renderReviewView(s: SessionEvaluationSummary): void {
@@ -358,19 +348,13 @@ export class ResultsModal {
       this.render();
     });
 
-    const logBtn = document.createElement('button');
-    logBtn.type = 'button';
-    logBtn.className = 'nl-btn';
-    logBtn.textContent = 'Review Log';
-    logBtn.addEventListener('click', () => this.callbacks.onReviewLog());
-
     const menuBtn = document.createElement('button');
     menuBtn.type = 'button';
     menuBtn.className = 'nl-btn';
     menuBtn.textContent = 'Main Menu';
     menuBtn.addEventListener('click', () => this.callbacks.onMainMenu());
 
-    this.footerEl.append(logBtn, menuBtn, overviewBtn);
+    this.footerEl.append(menuBtn, overviewBtn);
   }
 
   private renderRealityContent(r: RealityEvaluationResult): void {

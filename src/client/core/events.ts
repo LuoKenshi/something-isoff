@@ -1,5 +1,4 @@
 import type { AnomalyLifecycleState } from './anomalyTypes.ts';
-import type { ObservationRecord } from './investigationLog.ts';
 import type { RuntimeObjectState } from './objectState.ts';
 import type { RoomObjectKind } from './roomTypes.ts';
 import type { SessionState } from './sessionTypes.ts';
@@ -14,7 +13,6 @@ export type AudioCueType =
   | 'wardrobe-move'
   | 'pillow-move'
   | 'desk-inspect'
-  | 'notebook-open'
   | 'report-logged';
 
 export type GameplayEventMap = {
@@ -55,9 +53,6 @@ export type GameplayEventMap = {
   playerObservationEnded: {
     readonly objectId: string;
     readonly kind: RoomObjectKind;
-  };
-  observationRecorded: {
-    readonly record: ObservationRecord;
   };
   anomalyLifecycleChanged: {
     readonly anomalyId: string;
@@ -111,7 +106,6 @@ function createEmptyChannels(): ChannelSetMap<GameplayEventMap> {
     objectStateChanged: new Set(),
     playerObservationStarted: new Set(),
     playerObservationEnded: new Set(),
-    observationRecorded: new Set(),
     anomalyLifecycleChanged: new Set(),
     deductionEvaluated: new Set(),
     sessionStateChanged: new Set(),

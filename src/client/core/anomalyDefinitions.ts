@@ -14,26 +14,11 @@ export const CHAIR_WANDER_SPOTS: readonly Point2D[] = [
   { x: 298, y: 366 },
 ];
 
-export const FICTIONAL_NOTEBOOK_TEXT =
-  'I already checked behind the wardrobe twice. Stop turning around.';
-
 export const DESK_REWRITING_PHRASES: readonly string[] = [
   'The desk items are still where you left them.',
   'Wait — did those words just rearrange themselves?',
   'Stop reading this desk notebook.',
 ];
-
-export const FICTIONAL_REPEATING_ENTRY =
-  'Desk lamp checked near 10:12 — nothing moved.';
-
-export const IMPOSSIBLE_LOG_DATES: readonly string[] = [
-  '1994-11-31',
-  '2087-02-30',
-  '??/??/0000',
-];
-
-export const FICTIONAL_PREDICTION_TEXT =
-  'Pre-recorded prediction: You are about to test the lamp or inspect the mirror.';
 
 export const ANOMALY_LIBRARY: readonly AnomalyDefinition[] = [
   {
@@ -269,31 +254,23 @@ export const ANOMALY_LIBRARY: readonly AnomalyDefinition[] = [
   },
   {
     id: 'A11',
-    internalName: "Someone Else's Notes",
-    targetObjectIds: ['notebook'],
-    primaryObjectId: 'notebook',
-    categories: ['meta', 'reactive'],
-    difficulty: 'subtle',
+    internalName: 'The Other Handle',
+    targetObjectIds: ['door'],
+    primaryObjectId: 'door',
+    categories: ['physical'],
+    difficulty: 'intro',
     compatibleEnvironments: ['bedroom-01'],
-    activation: { type: 'elapsed', seconds: 8.0 },
+    activation: { type: 'elapsed', seconds: 6 },
     requiredInteractions: 0,
-    acceptableDeductionId: 'notebook:unexplained-entry',
+    acceptableDeductionId: 'door:handle-changes-sides',
     conflictsWith: [],
-    exclusiveGroups: ['notebook-log'],
-    requiredInteractionTypes: ['notebook_open'],
-    requiredRenderingFeatures: ['notebook-log'],
-    expectedDiscoverySeconds: 38,
+    exclusiveGroups: ['door-handle'],
+    requiredInteractionTypes: [],
+    requiredRenderingFeatures: ['door-handle'],
+    expectedDiscoverySeconds: 18,
     reportBudgetCost: 1,
-    allowedVariations: {
-      activationDelays: [6.0, 8.0, 12.0],
-      variants: [
-        'I already checked behind the wardrobe twice. Stop turning around.',
-        'The chair was never facing the desk when I came in.',
-        'Someone else left the door ajar before 10:10.',
-      ],
-    },
     symptomSummary:
-      'Investigation notebook contains an unexplained fictional entry.',
+      'The door handle moves from the right side to the left side.',
   },
   {
     id: 'A12',
@@ -1052,63 +1029,61 @@ export const ANOMALY_LIBRARY: readonly AnomalyDefinition[] = [
   // --- Phase 4.2 Investigation Notebook Expansion (A46–A48) ---
   {
     id: 'A46',
-    internalName: 'Repeating Entry',
-    targetObjectIds: ['notebook'],
-    primaryObjectId: 'notebook',
-    categories: ['meta'],
-    difficulty: 'subtle',
+    internalName: 'Unwoven',
+    targetObjectIds: ['bed'],
+    primaryObjectId: 'bed',
+    categories: ['reactive'],
+    difficulty: 'intro',
     compatibleEnvironments: ['bedroom-01'],
-    activation: { type: 'elapsed', seconds: 4.5 },
+    activation: { type: 'elapsed', seconds: 5 },
     requiredInteractions: 0,
-    acceptableDeductionId: 'notebook:repeating-entry',
-    conflictsWith: ['A11', 'A47', 'A48'],
-    exclusiveGroups: ['notebook-log'],
-    requiredInteractionTypes: ['notebook_open'],
-    requiredRenderingFeatures: ['notebook-log'],
-    expectedDiscoverySeconds: 30,
+    acceptableDeductionId: 'bed:changing-pattern',
+    conflictsWith: [],
+    exclusiveGroups: ['bed-cover'],
+    requiredInteractionTypes: [],
+    requiredRenderingFeatures: ['bed-cover'],
+    expectedDiscoverySeconds: 22,
     reportBudgetCost: 1,
-    symptomSummary:
-      'The Investigation Notebook contains a fictional log entry repeated verbatim multiple times.',
+    symptomSummary: 'The blanket pattern changes from diamonds to circles.',
   },
   {
     id: 'A47',
-    internalName: 'Changing Date',
-    targetObjectIds: ['notebook'],
-    primaryObjectId: 'notebook',
-    categories: ['meta', 'temporal'],
-    difficulty: 'subtle',
-    compatibleEnvironments: ['bedroom-01'],
-    activation: { type: 'elapsed', seconds: 3.0 },
-    requiredInteractions: 0,
-    acceptableDeductionId: 'notebook:changing-date',
-    conflictsWith: ['A11', 'A46', 'A48'],
-    exclusiveGroups: ['notebook-log'],
-    requiredInteractionTypes: ['notebook_open'],
-    requiredRenderingFeatures: ['notebook-log'],
-    expectedDiscoverySeconds: 32,
-    reportBudgetCost: 1,
-    symptomSummary:
-      'A fictional Investigation Notebook log entry displays impossible changing dates.',
-  },
-  {
-    id: 'A48',
-    internalName: 'Before You Did It',
-    targetObjectIds: ['notebook'],
-    primaryObjectId: 'notebook',
-    categories: ['meta', 'temporal'],
-    difficulty: 'standard',
+    internalName: 'A Second Moon',
+    targetObjectIds: ['window'],
+    primaryObjectId: 'window',
+    categories: ['spatial'],
+    difficulty: 'intro',
     compatibleEnvironments: ['bedroom-01'],
     activation: { type: 'immediate' },
     requiredInteractions: 0,
-    acceptableDeductionId: 'notebook:predicts-action',
-    conflictsWith: ['A11', 'A46', 'A47'],
-    exclusiveGroups: ['notebook-log'],
-    requiredInteractionTypes: ['notebook_open'],
-    requiredRenderingFeatures: ['notebook-log'],
-    expectedDiscoverySeconds: 26,
+    acceptableDeductionId: 'window:two-moons',
+    conflictsWith: [],
+    exclusiveGroups: ['window-view'],
+    requiredInteractionTypes: [],
+    requiredRenderingFeatures: ['window-view'],
+    expectedDiscoverySeconds: 14,
+    reportBudgetCost: 1,
+    symptomSummary: 'Two separate moons appear outside the window.',
+  },
+  {
+    id: 'A48',
+    internalName: 'Turned Transmission',
+    targetObjectIds: ['television'],
+    primaryObjectId: 'television',
+    categories: ['spatial'],
+    difficulty: 'intro',
+    compatibleEnvironments: ['bedroom-01'],
+    activation: { type: 'immediate' },
+    requiredInteractions: 0,
+    acceptableDeductionId: 'television:rotated-room',
+    conflictsWith: [],
+    exclusiveGroups: ['tv-feed'],
+    requiredInteractionTypes: [],
+    requiredRenderingFeatures: ['tv-feed'],
+    expectedDiscoverySeconds: 22,
     reportBudgetCost: 1,
     symptomSummary:
-      'A pre-timestamped entry inside the Investigation Notebook predicts an ordinary action before it happens.',
+      'The television broadcasts the room upside down while the television stays upright.',
   },
 ];
 

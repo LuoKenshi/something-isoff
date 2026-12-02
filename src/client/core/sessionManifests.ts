@@ -19,7 +19,7 @@ import {
 } from './scenarios.ts';
 import type { RealityConfig, SessionManifest } from './sessionTypes.ts';
 
-export const RULES_VERSION_PHASE_4 = '0.4.2.0';
+export const RULES_VERSION_PHASE_4 = '0.4.3.0';
 
 /**
  * Validates a complete SessionManifest including timings, deduction caps,
@@ -378,7 +378,7 @@ export const SESSION_TUTORIAL: SessionManifest = {
   id: 'interactive-tutorial',
   label: 'Guided Tutorial',
   description:
-    'Learn movement, inspection, notebook logging, and anomaly reporting.',
+    'Learn movement, inspection, pause menus, and anomaly reporting.',
   mode: 'tutorial',
   environmentId: 'bedroom-01',
   seed: 'tutorial-seed-01',

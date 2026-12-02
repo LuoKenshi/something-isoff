@@ -15,7 +15,6 @@ type ActionKeySet = {
   readonly report: Phaser.Input.Keyboard.Key;
   readonly readNote: Phaser.Input.Keyboard.Key;
   readonly escape: Phaser.Input.Keyboard.Key;
-  readonly notebook: Phaser.Input.Keyboard.Key;
 };
 
 /**
@@ -66,7 +65,6 @@ export class PlayerInputController {
         report: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F),
         readNote: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.V),
         escape: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC),
-        notebook: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.N),
       };
     } else {
       this.keys = null;
@@ -140,11 +138,6 @@ export class PlayerInputController {
     return Phaser.Input.Keyboard.JustDown(this.actionKeys.escape);
   }
 
-  consumeNotebookPressed(): boolean {
-    if (this.actionKeys === null || isTextInputFocused()) return false;
-    return Phaser.Input.Keyboard.JustDown(this.actionKeys.notebook);
-  }
-
   resetMovement(): void {
     if (this.keys !== null) {
       for (const group of [
@@ -170,7 +163,6 @@ export class PlayerInputController {
       this.actionKeys.report.reset();
       this.actionKeys.readNote.reset();
       this.actionKeys.escape.reset();
-      this.actionKeys.notebook.reset();
     }
   }
 

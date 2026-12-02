@@ -4,8 +4,8 @@
  * scenario generation deterministically using these exact identities.
  */
 
-export const GENERATOR_VERSION = 'gen-v1.0';
-export const ANOMALY_REGISTRY_VERSION = 'reg-v2.0';
+export const GENERATOR_VERSION = 'gen-v2.0';
+export const ANOMALY_REGISTRY_VERSION = 'reg-v3.0';
 export const DAILY_REALITY_COUNT = 3;
 export const DAILY_REALITY_DURATION_SECONDS = 150;
 export const DAILY_FINALIZING_DURATION_SECONDS = 30;
@@ -40,8 +40,8 @@ export function formatDailyChallengeBanner(
 }
 
 /** Player report capacity is independent of the hidden anomaly generation budget. */
-export const MAX_REPORTS_PER_REALITY = 5;
-export const MAX_ANOMALIES_PER_REALITY = 3;
+export const MAX_REPORTS_PER_REALITY = 7;
+export const MAX_ANOMALIES_PER_REALITY = 5;
 export const REPORT_WRITING_POLICY = {
   pauseInvestigation: true,
   maximumSeconds: null,

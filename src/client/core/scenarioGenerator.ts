@@ -1,4 +1,7 @@
-import { MAX_REPORTS_PER_REALITY } from '../../shared/challenge.ts';
+import {
+  MAX_REPORTS_PER_REALITY,
+  MAX_ANOMALIES_PER_REALITY,
+} from '../../shared/challenge.ts';
 import {
   ANOMALY_REGISTRY_VERSION,
   DAILY_FINALIZING_DURATION_SECONDS,
@@ -184,7 +187,10 @@ export function canAddAnomalyToReality(
     }
   }
 
-  const maxBudget = options?.maxReportBudget ?? 3;
+  const maxBudget = Math.min(
+    options?.maxReportBudget ?? MAX_ANOMALIES_PER_REALITY,
+    MAX_ANOMALIES_PER_REALITY
+  );
   const currentCost = selected.reduce(
     (sum, item) => sum + (item.reportBudgetCost ?? 1),
     0
@@ -274,7 +280,14 @@ export function generateCompatibleScenario(params: {
   const room = params.room ?? BEDROOM_ROOM;
   const excluded = params.excludedIds ?? new Set<string>();
   const downweighted = params.previousDayIds ?? new Set<string>();
-  const maxReportBudget = params.maxReportBudget ?? 3;
+  const maxReportBudget = Math.min(
+    params.maxReportBudget ?? MAX_ANOMALIES_PER_REALITY,
+    MAX_ANOMALIES_PER_REALITY
+  );
+  const targetCount = Math.min(
+    MAX_ANOMALIES_PER_REALITY,
+    Math.max(0, Math.floor(params.targetCount))
+  );
 
   if (params.targetCount <= 0) {
     return {
@@ -294,7 +307,7 @@ export function generateCompatibleScenario(params: {
     const attemptRng = createSeededRng(`${params.seed}:try-${attempt}`);
     const chosen: AnomalyDefinition[] = [];
 
-    for (let slot = 0; slot < params.targetCount; slot += 1) {
+    for (let slot = 0; slot < targetCount; slot += 1) {
       const nextDef = pickWeightedDefinition(
         allDefs,
         attemptRng,
@@ -314,7 +327,7 @@ export function generateCompatibleScenario(params: {
     if (chosen.length > bestSelection.length) {
       bestSelection = chosen;
     }
-    if (chosen.length === params.targetCount) {
+    if (chosen.length === targetCount) {
       bestSelection = chosen;
       break;
     }
@@ -326,7 +339,7 @@ export function generateCompatibleScenario(params: {
     const fallback = pickWeightedDefinition(
       allDefs,
       fallbackRng,
-      new Set<string>(),
+      excluded,
       downweighted,
       [],
       {
@@ -363,11 +376,13 @@ export function generateCompatibleScenario(params: {
   return candidateManifest;
 }
 
-function chooseRealityAnomalyCount(rng: () => number): 1 | 2 | 3 {
+function chooseRealityAnomalyCount(rng: () => number): 1 | 2 | 3 | 4 | 5 {
   const roll = rng();
-  if (roll < 0.18) return 1;
-  if (roll < 0.72) return 2;
-  return 3;
+  if (roll < 0.1) return 1;
+  if (roll < 0.32) return 2;
+  if (roll < 0.62) return 3;
+  if (roll < 0.86) return 4;
+  return 5;
 }
 
 function generateThreeRealityConfigs(
@@ -375,7 +390,7 @@ function generateThreeRealityConfigs(
 ): readonly RealityConfig[] {
   const registry = options.registry ?? DEFAULT_ANOMALY_REGISTRY;
   const room = options.room ?? BEDROOM_ROOM;
-  const rulesVer = options.rulesVersion ?? '0.4.2.0';
+  const rulesVer = options.rulesVersion ?? '0.4.3.0';
   const genVer = options.generatorVersion ?? GENERATOR_VERSION;
   const regVer = options.registryVersion ?? ANOMALY_REGISTRY_VERSION;
 
@@ -430,7 +445,7 @@ function generateThreeRealityConfigs(
       previousDayIds: prevDaySet,
       registry,
       room,
-      maxReportBudget: options.maxReportBudget ?? 3,
+      maxReportBudget: options.maxReportBudget ?? MAX_ANOMALIES_PER_REALITY,
     });
     for (const a of sc.anomalies) {
       usedInSession.add(a.anomalyId);
@@ -465,7 +480,7 @@ function generateThreeRealityConfigs(
 export function generateDailySessionManifest(
   input: DailyGenerationInput
 ): SessionManifest {
-  const rulesVersion = input.rulesVersion ?? '0.4.2.0';
+  const rulesVersion = input.rulesVersion ?? '0.4.3.0';
   const generatorVersion = input.generatorVersion ?? GENERATOR_VERSION;
   const anomalyRegistryVersion =
     input.anomalyRegistryVersion ?? ANOMALY_REGISTRY_VERSION;
@@ -538,7 +553,7 @@ export function generateStandardInvestigationManifest(
     mode: 'standard',
     environmentId: BEDROOM_ROOM.id,
     seed,
-    rulesVersion: '0.4.2.0',
+    rulesVersion: '0.4.3.0',
     preparationUntimed: true,
     orientationDurationSeconds: 0,
     finalizingDurationSeconds: DAILY_FINALIZING_DURATION_SECONDS,
@@ -571,7 +586,7 @@ export function generateRandomPracticeManifest(
     mode: 'practice',
     environmentId: BEDROOM_ROOM.id,
     seed,
-    rulesVersion: '0.4.2.0',
+    rulesVersion: '0.4.3.0',
     orientationDurationSeconds: 0,
     transitionDurationSeconds: 0.9,
     maxDeductionsPerReality: MAX_REPORTS_PER_REALITY,

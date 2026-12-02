@@ -1,6 +1,6 @@
 import type { AnomalyKnowledgeEntry } from './naturalLanguageTypes.ts';
 
-export const ANOMALY_KNOWLEDGE_VERSION = 'kb-v1.0';
+export const ANOMALY_KNOWLEDGE_VERSION = 'kb-v2.0';
 
 /**
  * Authored, versioned semantic knowledge base for all 12 Phase 3/4.1 anomalies.
@@ -382,42 +382,27 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
   {
     anomalyId: 'A11',
     knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
-    primaryObjectIds: ['notebook'],
+    primaryObjectIds: ['door'],
     canonicalBehavior:
-      'An unexplained entry tagged ??? appears inside the Investigation Log claiming to have checked behind the wardrobe.',
+      'The door handle moves from the right side to the left side.',
     playerExplanation:
-      'An unexplained entry written by someone else appeared inside your Investigation Log.',
+      'The door handle moves from the right side to the left side.',
     observableEvidenceSummary:
-      'Fictional entry emitted into the notebook during the reality.',
+      'Player observed the visible door change in the room or inspection preview.',
     matchRules: [
       {
-        canonicalDeductionId: 'notebook:unexplained-entry',
+        canonicalDeductionId: 'door:handle-changes-sides',
         matchType: 'full',
-        anyOfGroups: [['notebook_subject'], ['unexplained_entry']],
-      },
-      {
-        canonicalDeductionId: 'notebook:unexplained-entry',
-        matchType: 'full',
-        anyOfGroups: [['unexplained_entry']],
+        anyOfGroups: [['door_subject'], ['door_handle_switched']],
       },
     ],
-    supportingConcepts: ['notebook_subject'],
+    supportingConcepts: ['door_subject'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: [
-      'moved_position',
-      'notebook_repeating_entry',
-      'notebook_changing_date',
-      'notebook_predicts_action',
-    ],
+    wrongBehaviorConcepts: [],
     positiveExamples: [
-      'There is an entry in the notebook I did not write.',
-      'My investigation log has a ??? note added by someone else.',
-      'A strange entry appeared in my log about checking behind the wardrobe.',
+      'The door handle switched sides without anyone moving it.',
     ],
-    negativeExamples: [
-      'The notebook erased all my previous notes.',
-      'The notebook is on the desk.',
-    ],
+    negativeExamples: ['The door opens normally.'],
   },
   {
     anomalyId: 'A12',
@@ -1479,116 +1464,71 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
   {
     anomalyId: 'A46',
     knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
-    primaryObjectIds: ['notebook'],
-    canonicalBehavior:
-      'A fictional log entry repeats verbatim three times inside the Investigation Notebook.',
-    playerExplanation:
-      'The same unexplained entry repeated three times verbatim inside your Investigation Notebook.',
+    primaryObjectIds: ['bed'],
+    canonicalBehavior: 'The blanket pattern changes from diamonds to circles.',
+    playerExplanation: 'The blanket pattern changes from diamonds to circles.',
     observableEvidenceSummary:
-      'Repeated fictional entries recorded in InvestigationLog and viewed in notebook.',
+      'Player observed the visible bed change in the room or inspection preview.',
     matchRules: [
       {
-        canonicalDeductionId: 'notebook:repeating-entry',
+        canonicalDeductionId: 'bed:changing-pattern',
         matchType: 'full',
-        anyOfGroups: [['notebook_subject'], ['notebook_repeating_entry']],
-      },
-      {
-        canonicalDeductionId: 'notebook:repeating-entry',
-        matchType: 'full',
-        anyOfGroups: [['notebook_repeating_entry']],
+        anyOfGroups: [['bed_subject'], ['bed_pattern_changes']],
       },
     ],
-    supportingConcepts: ['notebook_subject'],
+    supportingConcepts: ['bed_subject'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: [
-      'notebook_changing_date',
-      'notebook_predicts_action',
-    ],
+    wrongBehaviorConcepts: [],
     positiveExamples: [
-      'The same entry repeats three times inside my notebook.',
-      'A log line is duplicated multiple times in the notebook.',
-      'My investigation log has identical repeated entries.',
+      'The geometric pattern on the blanket changed while the bed stayed still.',
     ],
-    negativeExamples: [
-      'The entry predicts what I will do next.',
-      'The timestamp date changes to 2087.',
-    ],
+    negativeExamples: ['The blanket has a pattern.'],
   },
   {
     anomalyId: 'A47',
     knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
-    primaryObjectIds: ['notebook'],
-    canonicalBehavior:
-      'A fictional entry inside the Investigation Notebook changes its date to impossible values.',
-    playerExplanation:
-      'A log entry in your Investigation Notebook kept changing its timestamp into impossible dates.',
+    primaryObjectIds: ['window'],
+    canonicalBehavior: 'Two separate moons appear outside the window.',
+    playerExplanation: 'Two separate moons appear outside the window.',
     observableEvidenceSummary:
-      'Mutable fictional entry timestamp cycled across impossible dates in InvestigationLog.',
+      'Player observed the visible window change in the room or inspection preview.',
     matchRules: [
       {
-        canonicalDeductionId: 'notebook:changing-date',
+        canonicalDeductionId: 'window:two-moons',
         matchType: 'full',
-        anyOfGroups: [['notebook_subject'], ['notebook_changing_date']],
-      },
-      {
-        canonicalDeductionId: 'notebook:changing-date',
-        matchType: 'full',
-        anyOfGroups: [['notebook_changing_date']],
+        anyOfGroups: [['window_subject'], ['window_two_moons']],
       },
     ],
-    supportingConcepts: ['notebook_subject'],
+    supportingConcepts: ['window_subject'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: [
-      'notebook_repeating_entry',
-      'notebook_predicts_action',
-    ],
-    positiveExamples: [
-      'A log entry in the notebook keeps changing its timestamp to impossible dates.',
-      'The date on an investigation log entry shifts to 1994 and 2087.',
-      'Notebook timestamps are changing to wrong dates.',
-    ],
-    negativeExamples: [
-      'The same note repeats three times.',
-      'The notebook predicted my actions.',
-    ],
+    wrongBehaviorConcepts: [],
+    positiveExamples: ['There are two moons in the sky instead of one.'],
+    negativeExamples: ['There is one moon in the sky.'],
   },
   {
     anomalyId: 'A48',
     knowledgeVersion: ANOMALY_KNOWLEDGE_VERSION,
-    primaryObjectIds: ['notebook'],
+    primaryObjectIds: ['television'],
     canonicalBehavior:
-      'A pre-timestamped entry inside the Investigation Notebook predicts an ordinary action before the player performs it.',
+      'The television broadcasts the room upside down while the television stays upright.',
     playerExplanation:
-      'An entry written before you acted predicted your next investigation move inside the notebook.',
+      'The television broadcasts the room upside down while the television stays upright.',
     observableEvidenceSummary:
-      'Pre-logged fictional prediction entry observed or matched by player action.',
+      'Player observed the visible television change in the room or inspection preview.',
     matchRules: [
       {
-        canonicalDeductionId: 'notebook:predicts-action',
+        canonicalDeductionId: 'television:rotated-room',
         matchType: 'full',
-        anyOfGroups: [['notebook_subject'], ['notebook_predicts_action']],
-      },
-      {
-        canonicalDeductionId: 'notebook:predicts-action',
-        matchType: 'full',
-        anyOfGroups: [['notebook_predicts_action']],
+        anyOfGroups: [['tv_subject'], ['tv_rotated_room']],
       },
     ],
-    supportingConcepts: ['notebook_subject'],
+    supportingConcepts: ['tv_subject'],
     disconfirmingConcepts: [],
-    wrongBehaviorConcepts: [
-      'notebook_repeating_entry',
-      'notebook_changing_date',
-    ],
+    wrongBehaviorConcepts: [],
     positiveExamples: [
-      'The notebook has a prediction entry written before I acted.',
-      'My investigation log already logged what I would do before I touched the lamp.',
-      'A pre-timestamped note predicted my next action ahead of time.',
+      'The room broadcast is rotated upside down inside the upright television.',
     ],
-    negativeExamples: [
-      'The date changed to 1994.',
-      'The same line repeated three times.',
-    ],
+    negativeExamples: ['The TV shows the room upright.'],
   },
 ];
 

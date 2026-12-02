@@ -5,7 +5,6 @@ import { AnomalyEngine, type AnomalyTickContext } from './anomalyEngine.ts';
 import { BEDROOM_ROOM } from './bedroomRoom.ts';
 import { evaluateRealitySubmission } from './deduction.ts';
 import { TypedEventBus, type GameplayEventMap } from './events.ts';
-import { InvestigationLog } from './investigationLog.ts';
 import { DEFAULT_CLOCK_START_SECONDS } from './objectState.ts';
 import {
   ALL_LOCAL_SESSION_MANIFESTS,
@@ -198,7 +197,7 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
       assert.equal(manager.getDraftsForCurrentReality()[0]?.objectId, 'window');
     }
 
-    // Five reports, independent of anomaly count.
+    // Seven reports, independent of anomaly count.
     assert.equal(
       manager.addDraftDeduction({
         objectId: 'lamp',
@@ -231,6 +230,20 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
       manager.addDraftDeduction({
         objectId: 'bed',
         deductionId: 'bed:changing-pillow-note',
+      }).ok,
+      true
+    );
+    assert.equal(
+      manager.addDraftDeduction({
+        objectId: 'television',
+        reportText: 'The television shows the room upside down.',
+      }).ok,
+      true
+    );
+    assert.equal(
+      manager.addDraftDeduction({
+        objectId: 'room',
+        reportText: 'An eighth observation.',
       }).ok,
       false
     );
@@ -344,7 +357,7 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
     );
   });
 
-  await it('handles correct/incorrect stable declarations, abandonment, practice separation, tutorial, locked logs, and event cleanup', () => {
+  await it('handles correct/incorrect stable declarations, abandonment, practice separation, tutorial and event cleanup', () => {
     // 1. Correct vs Incorrect stable declarations
     const stableCorrect = evaluateRealitySubmission({
       realityIndex: 0,
@@ -393,30 +406,15 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
     assert.equal(tutorial.getCurrentStep()?.id, 'camera');
     tutorial.onCameraZoomed(true);
     tutorial.onCameraZoomed(false);
-    assert.equal(tutorial.getCurrentStep()?.id, 'notebook');
-    tutorial.onNotebookOpened();
+    assert.equal(tutorial.getCurrentStep()?.id, 'menu');
+    tutorial.onMenuOpened();
     assert.equal(tutorial.getCurrentStep()?.id, 'report');
     tutorial.onDraftRecorded('window', 'window:upside-down');
     assert.equal(tutorial.getCurrentStep()?.id, 'submit');
     tutorial.onRealitySubmitted();
     assert.equal(tutorial.isActive(), false);
 
-    // 5. Locked records & event bus cleanup
-    const log = new InvestigationLog();
-    const rec = log.addRecord({
-      objectId: 'lamp',
-      objectLabel: 'Table Lamp',
-      actionPerformed: 'Draft',
-      stateSummary: 'Saved draft',
-      timestampSeconds: 5,
-      kind: 'deduction',
-      realityNumber: 1,
-      draftId: 'draft-0-1',
-    });
-    log.lockRealityRecords(1);
-    assert.equal(log.removeRecord(rec.id), false);
-    assert.equal(log.removeByDraftId('draft-0-1'), false);
-
+    // 5. Event bus cleanup
     const bus = new TypedEventBus<GameplayEventMap>();
     let count = 0;
     bus.on('sessionCompleted', () => {

@@ -3,10 +3,6 @@ import {
   CHAIR_WANDER_SPOTS,
   DEFAULT_ANOMALY_REGISTRY,
   DESK_REWRITING_PHRASES,
-  FICTIONAL_NOTEBOOK_TEXT,
-  FICTIONAL_PREDICTION_TEXT,
-  FICTIONAL_REPEATING_ENTRY,
-  IMPOSSIBLE_LOG_DATES,
   PILLOW_NOTE_SEQUENCE,
 } from './anomalyDefinitions.ts';
 import type {
@@ -42,14 +38,6 @@ export type PendingStateRevert = {
   readonly targetPillowLifted?: boolean;
 };
 
-export type PendingFictionalLogAction = {
-  readonly mode: 'add' | 'update';
-  readonly anomalyId: string;
-  readonly objectLabel: string;
-  readonly text: string;
-  readonly clockFormattedOverride?: string;
-};
-
 type ReflectionHistorySample = {
   time: number;
   worldX: number;
@@ -81,7 +69,6 @@ type InstanceRuntime = {
   tvHasBeenTurnedOn: boolean;
   tvToggledOffAfterOn: boolean;
   tvMovedAfterFreeze: boolean;
-  fictionalNoteEmitted: boolean;
   clockJumpCount: number;
   watchedFreezeSeconds: number;
   watchedWasPaused: boolean;
@@ -96,8 +83,6 @@ type InstanceRuntime = {
   deskPageTurnCount: number;
   deskRewriteIndex: number;
   deskMugCount: number;
-  fictionalDateIndex: number;
-  fictionalRepeatCount: number;
   chairApproachToggled: boolean;
   pendingRevert: {
     readonly objectId: string;
@@ -124,6 +109,7 @@ export type AnomalyTickContext = {
   readonly tvIsOn: boolean;
   readonly tvChannel: string;
   readonly windowCurtainsOpen?: boolean;
+  readonly deskNotebookOpen?: boolean;
 };
 
 /**
@@ -141,8 +127,6 @@ export class AnomalyEngine {
   private mirrorObservationAvailable = false;
   private effectiveClockSeconds = DEFAULT_CLOCK_START_SECONDS;
   private readyReverts: PendingStateRevert[] = [];
-  private pendingFictionalNote: string | null = null;
-  private pendingFictionalLogActions: PendingFictionalLogAction[] = [];
   private pendingChairRelocation: Point2D | null = null;
 
   // Pre-allocated ring buffer for A13 delayed mirror reflection (zero per-frame allocations)
@@ -187,8 +171,6 @@ export class AnomalyEngine {
     this.elapsedSeconds = 0;
     this.effectiveClockSeconds = DEFAULT_CLOCK_START_SECONDS;
     this.readyReverts = [];
-    this.pendingFictionalNote = null;
-    this.pendingFictionalLogActions = [];
     this.pendingChairRelocation = null;
     this.mirrorObservationAvailable = false;
     this.reflectionHistoryHead = 0;
@@ -226,7 +208,6 @@ export class AnomalyEngine {
         tvHasBeenTurnedOn: false,
         tvToggledOffAfterOn: false,
         tvMovedAfterFreeze: false,
-        fictionalNoteEmitted: false,
         clockJumpCount: 0,
         watchedFreezeSeconds: 0,
         watchedWasPaused: false,
@@ -241,8 +222,6 @@ export class AnomalyEngine {
         deskPageTurnCount: 0,
         deskRewriteIndex: 0,
         deskMugCount: 1,
-        fictionalDateIndex: 0,
-        fictionalRepeatCount: 0,
         chairApproachToggled: false,
         pendingRevert: null,
         timeInfectionLastTarget: null,
@@ -308,19 +287,6 @@ export class AnomalyEngine {
     if (this.readyReverts.length === 0) return [];
     const copy = [...this.readyReverts];
     this.readyReverts = [];
-    return copy;
-  }
-
-  consumePendingFictionalNote(): string | null {
-    const note = this.pendingFictionalNote;
-    this.pendingFictionalNote = null;
-    return note;
-  }
-
-  consumePendingFictionalLogActions(): readonly PendingFictionalLogAction[] {
-    if (this.pendingFictionalLogActions.length === 0) return [];
-    const copy = [...this.pendingFictionalLogActions];
-    this.pendingFictionalLogActions = [];
     return copy;
   }
 
@@ -399,17 +365,11 @@ export class AnomalyEngine {
       }
 
       if (
-        (inst.def.id === 'A40' ||
-          inst.def.id === 'A41' ||
-          inst.def.id === 'A42') &&
+        (inst.def.id === 'A41' || inst.def.id === 'A42') &&
         objectId === 'desk'
       ) {
         inst.interactionCount += 1;
-        if (
-          inst.def.id === 'A40' ||
-          inst.def.id === 'A41' ||
-          inst.deskMugCount > 1
-        ) {
+        if (inst.def.id === 'A41' || inst.deskMugCount > 1) {
           inst.lifecycle = this.promoteToObservable(inst.lifecycle);
         }
       }
@@ -419,17 +379,6 @@ export class AnomalyEngine {
           inst.def.id === 'A44' ||
           inst.def.id === 'A45') &&
         objectId === 'chair'
-      ) {
-        inst.interactionCount += 1;
-        inst.lifecycle = this.promoteToObservable(inst.lifecycle);
-      }
-
-      if (
-        (inst.def.id === 'A46' ||
-          inst.def.id === 'A47' ||
-          inst.def.id === 'A48') &&
-        objectId === 'notebook' &&
-        inst.fictionalNoteEmitted
       ) {
         inst.interactionCount += 1;
         inst.lifecycle = this.promoteToObservable(inst.lifecycle);
@@ -659,7 +608,6 @@ export class AnomalyEngine {
               actionId === 'primary')
           ) {
             inst.interactionCount += 1;
-            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
           }
           break;
         }
@@ -683,17 +631,6 @@ export class AnomalyEngine {
               inst.lifecycle = this.promoteToObservable(inst.lifecycle);
             }
             inst.debugDetail = `desk mugs: ${inst.deskMugCount}`;
-          }
-          break;
-        }
-        case 'A48': {
-          if (
-            (objectId === 'lamp' || objectId === 'mirror') &&
-            inst.fictionalNoteEmitted
-          ) {
-            inst.interactionCount += 1;
-            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
-            inst.debugDetail = 'prediction matched player action';
           }
           break;
         }
@@ -760,8 +697,7 @@ export class AnomalyEngine {
         inst.cooldownSeconds > 0 &&
         inst.def.id !== 'A20' &&
         inst.def.id !== 'A40' &&
-        inst.def.id !== 'A42' &&
-        inst.def.id !== 'A47'
+        inst.def.id !== 'A42'
       ) {
         inst.cooldownSeconds = Math.max(0, inst.cooldownSeconds - dt);
       }
@@ -1041,18 +977,33 @@ export class AnomalyEngine {
           this.updateA10Chair(inst, ctx, dt);
           break;
         case 'A11':
-          if (
-            (inst.lifecycle === 'active' ||
-              inst.lifecycle === 'observable' ||
-              inst.lifecycle === 'resolved') &&
-            !inst.fictionalNoteEmitted
-          ) {
-            inst.fictionalNoteEmitted = true;
-            this.pendingFictionalNote = FICTIONAL_NOTEBOOK_TEXT;
-            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
-            inst.debugDetail = 'fictional note inserted';
+        case 'A46':
+        case 'A47':
+        case 'A48': {
+          if (inst.lifecycle === 'configured') break;
+          const target = this.room.objects.find(
+            (object) => object.id === inst.def.primaryObjectId
+          );
+          const inView =
+            ctx.activeInspectionObjectId === inst.def.primaryObjectId ||
+            (target !== undefined &&
+              Math.hypot(
+                ctx.playerGround.x - target.groundPosition.x,
+                ctx.playerGround.y - target.groundPosition.y
+              ) < 140);
+          const exposed =
+            (inst.def.id !== 'A47' || ctx.windowCurtainsOpen !== false) &&
+            (inst.def.id !== 'A48' ||
+              (ctx.tvIsOn && ctx.tvChannel === 'room')) &&
+            (inst.def.id !== 'A11' || !ctx.doorIsOpen);
+          if (inView && exposed) {
+            inst.dwellSeconds += dt;
+            if (inst.dwellSeconds >= 0.5)
+              inst.lifecycle = this.promoteToObservable(inst.lifecycle);
           }
+          inst.debugDetail = `${inst.def.primaryObjectId}: visible change, observed ${inst.dwellSeconds.toFixed(1)}s`;
           break;
+        }
         case 'A12':
           if (
             inst.lifecycle === 'active' ||
@@ -1121,9 +1072,8 @@ export class AnomalyEngine {
             inst.deskRewriteIndex =
               (inst.deskRewriteIndex + 1) % DESK_REWRITING_PHRASES.length;
             if (
-              ctx.activeInspectionObjectId === 'desk' ||
-              Math.hypot(ctx.playerGround.x - 368, ctx.playerGround.y - 238) <
-                115
+              ctx.activeInspectionObjectId === 'desk' &&
+              ctx.deskNotebookOpen === true
             ) {
               inst.lifecycle = this.promoteToObservable(inst.lifecycle);
             }
@@ -1173,7 +1123,12 @@ export class AnomalyEngine {
           break;
         }
         case 'A44': {
-          if (inst.elapsedActiveSeconds >= 1.2) {
+          if (
+            inst.elapsedActiveSeconds >= 1.2 &&
+            (ctx.activeInspectionObjectId === 'chair' ||
+              Math.hypot(ctx.playerGround.x - 368, ctx.playerGround.y - 278) <
+                150)
+          ) {
             inst.lifecycle = this.promoteToObservable(inst.lifecycle);
           }
           inst.debugDetail = 'chair hovering above floor';
@@ -1192,85 +1147,6 @@ export class AnomalyEngine {
             distChair <= 130
               ? 'chair vanished at close range'
               : 'chair visible from afar';
-          break;
-        }
-        case 'A46': {
-          if (
-            (inst.lifecycle === 'active' ||
-              inst.lifecycle === 'observable' ||
-              inst.lifecycle === 'resolved') &&
-            !inst.fictionalNoteEmitted
-          ) {
-            inst.fictionalNoteEmitted = true;
-            inst.fictionalRepeatCount = 3;
-            for (let i = 0; i < 3; i += 1) {
-              this.pendingFictionalLogActions.push({
-                mode: 'add',
-                anomalyId: 'A46',
-                objectLabel: 'Desk Light',
-                text: FICTIONAL_REPEATING_ENTRY,
-              });
-            }
-            inst.lifecycle = this.promoteToObservable(inst.lifecycle);
-            inst.debugDetail = 'repeating fictional entries emitted (x3)';
-          }
-          break;
-        }
-        case 'A47': {
-          if (
-            inst.lifecycle === 'active' ||
-            inst.lifecycle === 'observable' ||
-            inst.lifecycle === 'resolved'
-          ) {
-            if (!inst.fictionalNoteEmitted) {
-              inst.fictionalNoteEmitted = true;
-              inst.fictionalDateIndex = 0;
-              this.pendingFictionalLogActions.push({
-                mode: 'add',
-                anomalyId: 'A47',
-                objectLabel: 'Wall Log',
-                text: 'Evening log verification entry.',
-                clockFormattedOverride: IMPOSSIBLE_LOG_DATES[0] ?? '1994-11-31',
-              });
-            } else {
-              inst.cooldownSeconds += dt;
-              if (inst.cooldownSeconds >= 2.5) {
-                inst.cooldownSeconds -= 2.5;
-                inst.fictionalDateIndex =
-                  (inst.fictionalDateIndex + 1) % IMPOSSIBLE_LOG_DATES.length;
-                this.pendingFictionalLogActions.push({
-                  mode: 'update',
-                  anomalyId: 'A47',
-                  objectLabel: 'Wall Log',
-                  text: 'Evening log verification entry.',
-                  clockFormattedOverride:
-                    IMPOSSIBLE_LOG_DATES[inst.fictionalDateIndex] ??
-                    '2087-02-30',
-                });
-                inst.lifecycle = this.promoteToObservable(inst.lifecycle);
-              }
-            }
-            inst.debugDetail = `impossible log date: ${IMPOSSIBLE_LOG_DATES[inst.fictionalDateIndex] ?? ''}`;
-          }
-          break;
-        }
-        case 'A48': {
-          if (
-            (inst.lifecycle === 'active' ||
-              inst.lifecycle === 'observable' ||
-              inst.lifecycle === 'resolved') &&
-            !inst.fictionalNoteEmitted
-          ) {
-            inst.fictionalNoteEmitted = true;
-            this.pendingFictionalLogActions.push({
-              mode: 'add',
-              anomalyId: 'A48',
-              objectLabel: 'Pre-Log',
-              text: FICTIONAL_PREDICTION_TEXT,
-              clockFormattedOverride: 'PRE 09:58:00',
-            });
-            inst.debugDetail = 'predictive entry seeded before player action';
-          }
           break;
         }
         default:
@@ -1772,11 +1648,19 @@ export class AnomalyEngine {
         ? (CHAIR_WANDER_SPOTS[a10.chairSpotIndex] ?? null)
         : null;
 
-    const a11 = this.instances.get('A11');
-    const fictionalNotebookEntry =
-      a11 !== undefined && a11.fictionalNoteEmitted
-        ? FICTIONAL_NOTEBOOK_TEXT
-        : null;
+    const visibleChange = (id: string): boolean => {
+      const instance = this.instances.get(id);
+      return (
+        instance !== undefined &&
+        instance.lifecycle !== 'configured' &&
+        instance.lifecycle !== 'deactivated'
+      );
+    };
+    const doorHandleLeft = visibleChange('A11');
+    const blanketChanged = visibleChange('A46');
+    if (visibleChange('A47')) windowMode = 'two-moons';
+    if (visibleChange('A48') && ctx.tvChannel === 'room')
+      tvFeedOverride = 'rotated-room';
 
     const a12 = this.instances.get('A12');
     const timeInfectionTargetId =
@@ -1831,7 +1715,7 @@ export class AnomalyEngine {
 
     const a44 = this.instances.get('A44');
     const chairElevationOffset =
-      a44 !== undefined && a44.lifecycle !== 'deactivated' ? 18 : undefined;
+      a44 !== undefined && a44.lifecycle !== 'deactivated' ? 34 : undefined;
 
     const a45 = this.instances.get('A45');
     const chairEmptyHidden =
@@ -1911,7 +1795,8 @@ export class AnomalyEngine {
       ...(chairFacingDir !== undefined ? { chairFacingDir } : {}),
       ...(chairElevationOffset !== undefined ? { chairElevationOffset } : {}),
       ...(chairEmptyHidden ? { chairEmptyHidden: true } : {}),
-      fictionalNotebookEntry,
+      ...(doorHandleLeft ? { doorHandleLeft: true } : {}),
+      ...(blanketChanged ? { bedPattern: 'circles' } : {}),
       timeInfectionTargetId,
     };
   }

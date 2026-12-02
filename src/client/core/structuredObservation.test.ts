@@ -4,7 +4,7 @@ import { analyzeObservation } from '../../shared/evaluation/structuredObservatio
 import { evaluateHybridReportSync } from '../../shared/evaluation/hybridDeductionEvaluator.ts';
 import { KNOWLEDGE_BY_ANOMALY_ID } from '../../shared/evaluation/anomalyKnowledgeBase.ts';
 
-test('structured grammar preserves subjects, exchange, absent player involvement and quantities', () => {
+await test('structured grammar preserves subjects, exchange, absent player involvement and quantities', () => {
   const observation = analyzeObservation(
     'the notebook and cup traded spots without me touching them',
     'desk'
@@ -21,7 +21,7 @@ test('structured grammar preserves subjects, exchange, absent player involvement
   );
 });
 
-test('linguistic readings stay independently gated by reality and observation', () => {
+await test('linguistic readings stay independently gated by reality and observation', () => {
   const cases = [
     [
       'A09',

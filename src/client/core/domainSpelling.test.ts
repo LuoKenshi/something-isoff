@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createDomainSpellingCorrector } from '../../shared/evaluation/domainSpelling.ts';
 import { normalizeReportText } from '../../shared/evaluation/textNormalization.ts';
 
-test('SymSpell preserves meaning, refuses ties and corrects transpositions', () => {
+await test('SymSpell preserves meaning, refuses ties and corrects transpositions', () => {
   const correct = createDomainSpellingCorrector([
     'reflection',
     'wardrobe',

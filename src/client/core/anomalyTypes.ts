@@ -124,7 +124,7 @@ export type ScenarioManifest = {
 };
 
 export type TvOverrideFeedMode =
-  'frozen-room' | 'missing-furniture' | 'still-broadcasting';
+  'frozen-room' | 'missing-furniture' | 'still-broadcasting' | 'rotated-room';
 
 export type WardrobeInteriorMode =
   'nested' | 'flooded' | 'changing' | 'floating-clothes';
@@ -133,7 +133,11 @@ export type DoorInteriorMode =
   'bedroom-loop' | 'other-world' | 'bedroom-altered' | 'brick-wall';
 
 export type WindowVisualMode =
-  'inverted' | 'impossible-weather' | 'inside-outside' | 'following-moon';
+  | 'inverted'
+  | 'impossible-weather'
+  | 'inside-outside'
+  | 'following-moon'
+  | 'two-moons';
 
 export type TvFrozenRoomSnapshot = {
   readonly playerX: number;
@@ -165,6 +169,7 @@ export type AnomalyVisualOverrides = {
   readonly wardrobeInteriorMode?: WardrobeInteriorMode;
   readonly wardrobeContentVariant?: 0 | 1 | 2;
   readonly doorImpossibleView: boolean;
+  readonly doorHandleLeft?: boolean;
   readonly doorInteriorMode?: DoorInteriorMode;
   readonly doorOtherWorldVariant?: 'ocean' | 'void';
   readonly windowInverted: boolean;
@@ -176,6 +181,7 @@ export type AnomalyVisualOverrides = {
     readonly cycleIndex: number;
   } | null;
   readonly bedUnderneathBumpActive?: boolean;
+  readonly bedPattern?: 'diamonds' | 'circles';
   readonly bedBumpPhase?: number;
   readonly bedPillowFloating?: boolean;
   readonly bedImpossibleExtended?: boolean;
@@ -188,7 +194,6 @@ export type AnomalyVisualOverrides = {
   readonly chairFacingDir?: 'n' | 's' | 'e' | 'w';
   readonly chairElevationOffset?: number;
   readonly chairEmptyHidden?: boolean;
-  readonly fictionalNotebookEntry: string | null;
   readonly timeInfectionTargetId: string | null;
 };
 

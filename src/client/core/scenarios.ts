@@ -8,13 +8,14 @@ import type {
   ScenarioManifest,
 } from './anomalyTypes.ts';
 import type { RoomDefinition } from './roomTypes.ts';
+import { MAX_ANOMALIES_PER_REALITY } from '../../shared/challenge.ts';
 
 export type ManifestValidationResult = {
   readonly valid: boolean;
   readonly errors: readonly string[];
 };
 
-const VIRTUAL_TARGET_IDS = new Set(['notebook']);
+const VIRTUAL_TARGET_IDS = new Set<string>();
 
 /**
  * Checks bidirectional compatibility between two anomaly definitions using explicit
@@ -161,9 +162,12 @@ export function validateScenarioManifest(
     validateActivationTiming(activation, def.id, includedIds, errors);
   }
 
-  if (totalReportCost > 3) {
+  if (
+    manifest.anomalies.length > MAX_ANOMALIES_PER_REALITY ||
+    totalReportCost > MAX_ANOMALIES_PER_REALITY
+  ) {
     errors.push(
-      `Scenario ${manifest.id} exceeds 3-report budget (cost ${totalReportCost}).`
+      `Scenario ${manifest.id} exceeds ${MAX_ANOMALIES_PER_REALITY}-anomaly budget (cost ${totalReportCost}).`
     );
   }
 

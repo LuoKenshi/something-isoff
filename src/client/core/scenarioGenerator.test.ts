@@ -214,6 +214,10 @@ void describe('Scenario generator, compatibility & 1,000-seed statistical valida
       targetCount: 2,
       excludedIds: allIds,
     });
-    assert.ok(fallback.anomalies.length >= 1);
+    assert.equal(
+      fallback.anomalies.length,
+      0,
+      'fallback must respect session exclusions'
+    );
   });
 });

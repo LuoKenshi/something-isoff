@@ -1,6 +1,7 @@
 import type { AnomalyVisualOverrides } from './anomalyTypes.ts';
 import type { AudioCueType } from './events.ts';
 import type { RoomDefinition, RoomObjectKind } from './roomTypes.ts';
+import { getDeskNotebookSpread } from './deskNotebook.ts';
 
 export type TelevisionChannel =
   'weather' | 'abstract' | 'test-pattern' | 'room' | 'channel-zero';
@@ -297,9 +298,9 @@ export function getInspectionActions(
               enabled: true,
             },
             {
-              id: 'inspect_mug',
-              label: 'Inspect ceramic mug',
-              shortLabel: 'Mug',
+              id: 'close_notebook',
+              label: 'Close notebook',
+              shortLabel: 'Close Book',
               enabled: true,
             },
           ]
@@ -401,18 +402,8 @@ export function describeObjectState(
     case 'desk': {
       const page = state.deskNotebookPage ?? 1;
       if (state.deskFocus === 'notebook') {
-        if (overrides?.deskRewritingText !== undefined) {
-          return `Desk notebook (Page ${page}): "${overrides.deskRewritingText}"`;
-        }
-        if (overrides?.deskEndlessPageActive) {
-          return `Desk notebook (Page ${page}): "Day 1 — Everything looks ordinary."`;
-        }
-        const pages = [
-          'Day 1 ? Everything looks ordinary.',
-          'Shopping: tea, bread, soap.',
-          'Remember to water the plant.',
-        ];
-        return `Desk notebook (Page ${page}): "${pages[(page - 1) % pages.length]}"`;
+        const spread = getDeskNotebookSpread(page, overrides);
+        return `Open notebook, pages ${spread.leftNumber} and ${spread.rightNumber}. Turn a page or close the book.`;
       }
       if (state.deskFocus === 'mug') {
         return 'A ceramic mug sits on the desk.';
@@ -587,6 +578,14 @@ export function applyObjectAction(
           interactionCount: prev.interactionCount + 1,
         };
         actionLabel = 'Checked notebook';
+        audioCue = 'desk-inspect';
+      } else if (actionId === 'close_notebook') {
+        next = {
+          ...prev,
+          deskFocus: 'overview',
+          interactionCount: prev.interactionCount + 1,
+        };
+        actionLabel = 'Closed notebook';
         audioCue = 'desk-inspect';
       } else if (actionId === 'turn_page') {
         const nextPage = (prev.deskNotebookPage ?? 1) + 1;

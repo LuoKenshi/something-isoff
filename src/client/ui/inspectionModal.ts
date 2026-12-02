@@ -1,3 +1,5 @@
+import { drawMug, drawDeskNotebook } from '../render/deskProps.ts';
+import { getDeskNotebookSpread } from '../core/deskNotebook.ts';
 import { drawWardrobeClothing } from '../render/wardrobeClothing.ts';
 import * as Phaser from 'phaser';
 import type { AnomalyVisualOverrides } from '../core/anomalyTypes.ts';
@@ -15,11 +17,13 @@ import type { MirrorReflectionState } from '../core/reflection.ts';
 import type { MirrorSurface } from '../core/mirrorRoom.ts';
 import { drawMirrorPreview } from '../render/mirrorRoomDrawing.ts';
 import type { RoomObjectDefinition } from '../core/roomTypes.ts';
-import { drawTvChannelContent } from '../render/roomObjectFactory.ts';
+import {
+  drawTvChannelContent,
+  drawRoomObjectGraphics,
+} from '../render/roomObjectFactory.ts';
 
 export type InspectionModalCallbacks = {
   readonly onPerformAction: (objectId: string, actionId: string) => void;
-  readonly onReportObservation: (objectId: string) => void;
   readonly onOpenDeductionReport: (objectId: string) => void;
   readonly onClose: () => void;
 };
@@ -37,6 +41,14 @@ type ButtonItem = {
  * observations, quick note logging, and structured anomaly reporting.
  */
 export class InspectionModal {
+  private readonly notebookTexts: readonly Phaser.GameObjects.Text[];
+  private pageTurnRemaining = 0;
+  private reducedMotion = false;
+  setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
+    if (reduced) this.pageTurnRemaining = 0;
+  }
+
   readonly objects: Phaser.GameObjects.GameObject[] = [];
 
   private readonly backdrop: Phaser.GameObjects.Rectangle;
@@ -50,8 +62,6 @@ export class InspectionModal {
   private readonly pillowNoteText: Phaser.GameObjects.Text;
   private readonly summaryText: Phaser.GameObjects.Text;
   private readonly actionButtons: ButtonItem[] = [];
-  private readonly logNoteBg: Phaser.GameObjects.Rectangle;
-  private readonly logNoteText: Phaser.GameObjects.Text;
   private readonly reportBg: Phaser.GameObjects.Rectangle;
   private readonly reportText: Phaser.GameObjects.Text;
   private readonly closeBottomBg: Phaser.GameObjects.Rectangle;
@@ -60,7 +70,6 @@ export class InspectionModal {
   private activeDef: RoomObjectDefinition | null = null;
   private activeState: RuntimeObjectState | null = null;
   private activeOverrides: AnomalyVisualOverrides | undefined = undefined;
-  private reportFeedbackTimer = 0;
   private reportEnabled = true;
   private mirrorSurfaces: readonly MirrorSurface[] = [];
 
@@ -119,6 +128,18 @@ export class InspectionModal {
       .setStrokeStyle(1, PALETTE.hudBorder, 0.5);
 
     this.previewGraphics = scene.add.graphics();
+    this.notebookTexts = [0, 1].map((side) =>
+      scene.add
+        .text(-99 + side * 110, -112, '', {
+          fontFamily: 'Georgia, serif',
+          fontSize: '10px',
+          color: '#302c28',
+          wordWrap: { width: 88 },
+          lineSpacing: 2,
+        })
+        .setVisible(false)
+    );
+    this.panel.add([...this.notebookTexts]);
 
     this.pillowNoteText = scene.add
       .text(0, -72, '', {
@@ -168,30 +189,8 @@ export class InspectionModal {
       this.panel.add([bg, label]);
     }
 
-    this.logNoteBg = scene.add
-      .rectangle(-98, 128, 92, 34, PALETTE.darkDetail, 0.9)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.75)
-      .setInteractive({ useHandCursor: true });
-
-    this.logNoteText = scene.add
-      .text(-98, 128, 'Log Note', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '11px',
-        color: PALETTE.hudText,
-      })
-      .setOrigin(0.5, 0.5);
-
-    this.logNoteBg.on('pointerdown', () => {
-      if (this.activeDef !== null) {
-        this.reportFeedbackTimer = 1.4;
-        this.logNoteText.setText('Logged');
-        callbacks.onReportObservation(this.activeDef.id);
-      }
-    });
-
     this.reportBg = scene.add
-      .rectangle(8, 128, 108, 34, 0x2c323a, 0.95)
+      .rectangle(8, 128, 108, 34, 0x151719, 0.98)
       .setOrigin(0.5, 0.5)
       .setStrokeStyle(1, PALETTE.playerAccent, 0.9)
       .setInteractive({ useHandCursor: true });
@@ -201,7 +200,7 @@ export class InspectionModal {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '11px',
         fontStyle: 'bold',
-        color: '#e6cfa0',
+        color: '#ff8213',
       })
       .setOrigin(0.5, 0.5);
 
@@ -238,8 +237,6 @@ export class InspectionModal {
       this.previewGraphics,
       this.pillowNoteText,
       this.summaryText,
-      this.logNoteBg,
-      this.logNoteText,
       this.reportBg,
       this.reportText,
       this.closeBottomBg,
@@ -280,8 +277,6 @@ export class InspectionModal {
     this.activeDef = def;
     this.activeState = state;
     this.activeOverrides = overrides;
-    this.reportFeedbackTimer = 0;
-    this.logNoteText.setText('Log Note');
     this.setVisible(true);
     this.refresh(def, state, clock, reflection, overrides);
   }
@@ -293,6 +288,12 @@ export class InspectionModal {
     reflection: MirrorReflectionState,
     overrides?: AnomalyVisualOverrides
   ): void {
+    if (
+      def.kind === 'desk' &&
+      this.activeState?.deskNotebookPage !== state.deskNotebookPage &&
+      !this.reducedMotion
+    )
+      this.pageTurnRemaining = 0.24;
     this.activeDef = def;
     this.activeState = state;
     this.activeOverrides = overrides;
@@ -313,15 +314,9 @@ export class InspectionModal {
     overrides?: AnomalyVisualOverrides
   ): void {
     if (this.activeDef === null || this.activeState === null) return;
+    this.pageTurnRemaining = Math.max(0, this.pageTurnRemaining - deltaSeconds);
     if (overrides !== undefined) {
       this.activeOverrides = overrides;
-    }
-
-    if (this.reportFeedbackTimer > 0) {
-      this.reportFeedbackTimer -= deltaSeconds;
-      if (this.reportFeedbackTimer <= 0) {
-        this.logNoteText.setText('Log Note');
-      }
     }
 
     if (
@@ -424,6 +419,7 @@ export class InspectionModal {
   ): void {
     const g = this.previewGraphics;
     g.clear();
+    for (const text of this.notebookTexts) text.setVisible(false);
     this.pillowNoteText.setVisible(false);
 
     const cx = 0;
@@ -530,98 +526,18 @@ export class InspectionModal {
         break;
       }
       case 'window': {
-        const windowMode =
-          overrides?.windowMode ??
-          (overrides?.windowInverted ? 'inverted' : undefined);
-        const moonNormX = overrides?.windowMoonNormX ?? 0.5;
-        g.fillStyle(PALETTE.windowFrame, 1);
-        g.fillRect(cx - 104, cy - 42, 208, 84);
-        const panePositions = [cx - 96, cx + 4] as const;
-        for (let idx = 0; idx < panePositions.length; idx += 1) {
-          const px = panePositions[idx] ?? cx - 96;
-          if (windowMode === 'impossible-weather') {
-            if (idx === 0) {
-              g.fillStyle(0x2c3747, 1);
-              g.fillRect(px, cy - 35, 92, 68);
-              g.fillStyle(0x525e70, 1);
-              g.fillEllipse(px + 46, cy - 22, 74, 16);
-              g.fillStyle(0xa8c6e8, 0.9);
-              for (let r = 0; r < 8; r += 1) {
-                g.fillRect(
-                  px + 10 + ((r * 11) % 72),
-                  cy - 8 + (r % 3) * 12,
-                  2,
-                  10
-                );
-              }
-            } else {
-              g.fillStyle(0x88ccf1, 1);
-              g.fillRect(px, cy - 35, 92, 68);
-              g.fillStyle(0xf6cf65, 1);
-              g.fillCircle(px + 68, cy - 18, 10);
-              g.fillStyle(0x6c8c69, 1);
-              g.fillRect(px, cy + 12, 92, 21);
-            }
-          } else if (windowMode === 'inside-outside') {
-            g.fillStyle(PALETTE.wallMain, 1);
-            g.fillRect(px, cy - 35, 92, 30);
-            g.fillStyle(PALETTE.floorBase, 1);
-            g.fillRect(px, cy - 5, 92, 38);
-            g.fillStyle(PALETTE.rugOuter, 1);
-            g.fillRect(px + 22, cy + 8, 48, 16);
-            g.fillStyle(PALETTE.fabricFront, 1);
-            g.fillRect(px + 64, cy - 2, 20, 24);
-            g.fillStyle(PALETTE.woodFront, 1);
-            g.fillRect(px + 8, cy - 2, 16, 22);
-          } else if (windowMode === 'following-moon') {
-            g.fillStyle(0x131d33, 1);
-            g.fillRect(px, cy - 35, 92, 68);
-            g.fillStyle(0x283650, 1);
-            g.fillRect(px, cy + 12, 92, 21);
-            const leftBound = cx - 84;
-            const rightBound = cx + 84;
-            const moonWorldX = leftBound + (rightBound - leftBound) * moonNormX;
-            if (moonWorldX >= px - 8 && moonWorldX <= px + 100) {
-              const mx = Math.max(px + 10, Math.min(px + 82, moonWorldX));
-              g.fillStyle(0xf5f2d8, 1);
-              g.fillCircle(mx, cy - 16, 9);
-            }
-          } else {
-            g.fillStyle(PALETTE.windowGlassBright, 1);
-            g.fillRect(px, cy - 35, 92, 68);
-            if (windowMode === 'inverted') {
-              g.fillStyle(0x7d8f98, 1);
-              g.beginPath();
-              g.moveTo(px, cy - 35);
-              g.lineTo(px, cy - 8);
-              g.lineTo(px + 42, cy + 4);
-              g.lineTo(px + 92, cy - 12);
-              g.lineTo(px + 92, cy - 35);
-              g.closePath();
-              g.fillPath();
-              g.fillStyle(0x5e6d75, 1);
-              g.fillRect(px + 12, cy - 35, 22, 23);
-              g.fillRect(px + 58, cy - 35, 18, 27);
-            } else {
-              g.fillStyle(0x7d8f98, 1);
-              g.beginPath();
-              g.moveTo(px, cy + 33);
-              g.lineTo(px, cy + 8);
-              g.lineTo(px + 42, cy - 4);
-              g.lineTo(px + 92, cy + 12);
-              g.lineTo(px + 92, cy + 33);
-              g.closePath();
-              g.fillPath();
-              g.fillStyle(0x5e6d75, 1);
-              g.fillRect(px + 12, cy + 10, 22, 23);
-              g.fillRect(px + 58, cy + 6, 18, 27);
-            }
-          }
-        }
-        if (!state.curtainsOpen) {
-          g.fillStyle(PALETTE.fabricFront, 0.92);
-          g.fillRect(cx - 96, cy - 35, 192, 68);
-        }
+        const scale = Math.min(
+          220 / def.visualSize.width,
+          108 / def.visualSize.height
+        );
+        g.save();
+        g.translateCanvas(
+          cx - (def.visualSize.width * scale) / 2,
+          cy - (def.visualSize.height * scale) / 2
+        );
+        g.scaleCanvas(scale, scale);
+        drawRoomObjectGraphics(g, def, state, overrides);
+        g.restore();
         break;
       }
       case 'mirror': {
@@ -634,84 +550,57 @@ export class InspectionModal {
         break;
       }
       case 'desk': {
-        const arr = overrides?.deskArrangement ?? 0;
         g.fillStyle(PALETTE.woodTop, 1);
-        g.fillRoundedRect(cx - 110, cy - 38, 220, 76, 4);
-
-        let nbX = cx - 74;
-        let nbY = cy - 20;
-        let mugX = cx + 52;
-        let mugY = cy + 2;
-        if (arr === 1) {
-          nbX = cx + 26;
-          nbY = cy - 18;
-          mugX = cx - 56;
-          mugY = cy + 4;
-        } else if (arr === 2) {
-          nbX = cx - 28;
-          nbY = cy - 6;
-          mugX = cx + 66;
-          mugY = cy - 16;
-        }
-
+        g.fillRoundedRect(cx - 120, cy - 52, 240, 104, 4);
         if (state.deskFocus === 'notebook') {
-          g.lineStyle(2, PALETTE.playerAccent, 0.9);
-          g.strokeRect(nbX - 4, nbY - 4, 62, 46);
-        }
-        g.fillStyle(PALETTE.fabricFront, 1);
-        g.fillRect(nbX, nbY, 54, 38);
-        if (
-          overrides?.deskEndlessPageActive ||
-          overrides?.deskRewritingText !== undefined
-        ) {
-          g.fillStyle(PALETTE.clockFace, 1);
-          g.fillRect(nbX + 4, nbY + 4, 46, 30);
-          g.fillStyle(
-            overrides?.deskRewritingText !== undefined
-              ? 0xb85450
-              : PALETTE.darkDetail,
-            0.85
+          const spread = getDeskNotebookSpread(
+            state.deskNotebookPage ?? 1,
+            overrides
           );
-          g.fillRect(nbX + 8, nbY + 9, 36, 3);
-          g.fillRect(nbX + 8, nbY + 16, 28, 3);
-          g.fillRect(nbX + 8, nbY + 23, 32, 3);
-        } else {
-          g.fillStyle(PALETTE.pillow, 0.85);
-          g.fillRect(nbX + 4, nbY + 4, 46, 5);
-        }
-
-        if (state.deskFocus === 'mug') {
-          g.lineStyle(2, PALETTE.playerAccent, 0.9);
-          g.strokeCircle(mugX, mugY, 22);
-        }
-        if (overrides?.deskMugTilted) {
-          g.fillStyle(PALETTE.pillow, 1);
-          g.fillRoundedRect(mugX - 18, mugY - 12, 36, 22, 4);
-          g.fillStyle(0x4b3123, 1);
-          g.fillRect(mugX - 16, mugY - 9, 12, 16);
-          g.lineStyle(3, PALETTE.pillow, 1);
-          g.strokeCircle(mugX + 20, mugY - 2, 5);
-        } else {
-          const mugCount = Math.max(
-            1,
-            Math.min(4, overrides?.deskMugCount ?? 1)
+          drawDeskNotebook(
+            g,
+            -110,
+            cy - 48,
+            220,
+            96,
+            true,
+            state.deskNotebookPage ?? 1,
+            1 - this.pageTurnRemaining / 0.24
           );
-          const offsets: readonly (readonly [number, number])[] = [
-            [0, 0],
-            [24, -10],
-            [-24, 10],
-            [22, 14],
-          ];
-          for (let i = 0; i < mugCount; i += 1) {
-            const pair = offsets[i];
-            const mx = mugX + (pair?.[0] ?? 0);
-            const my = mugY + (pair?.[1] ?? 0);
-            g.fillStyle(PALETTE.pillow, 1);
-            g.fillCircle(mx, my, 12);
-            g.fillStyle(PALETTE.darkDetailDeep, 0.45);
-            g.fillCircle(mx, my, 7);
-            g.lineStyle(2.5, PALETTE.pillow, 1);
-            g.strokeCircle(mx + 12, my, 4);
+          this.notebookTexts[0]
+            ?.setText(`${spread.left}\n\n${spread.leftNumber}`)
+            .setVisible(true);
+          this.notebookTexts[1]
+            ?.setText(`${spread.right}\n\n${spread.rightNumber}`)
+            .setVisible(true);
+          for (const text of this.notebookTexts) this.panel.bringToTop(text);
+        } else {
+          const count = Math.max(1, Math.min(4, overrides?.deskMugCount ?? 1));
+          const focused = state.deskFocus === 'mug';
+          if (!focused)
+            drawDeskNotebook(
+              g,
+              (overrides?.deskArrangement ?? 0) === 1 ? 25 : -100,
+              cy - 22,
+              64,
+              44,
+              false
+            );
+          const mugX = focused
+            ? 0
+            : (overrides?.deskArrangement ?? 0) === 1
+              ? -62
+              : 60;
+          for (let i = count - 1; i >= 0; i--) {
+            const mx = mugX + (count > 1 ? (i % 2 === 0 ? -22 : 22) : 0);
+            const my = cy + 24 - Math.floor(i / 2) * 35;
+            drawMug(
+              g,
+              mx,
+              my,
+              focused && count === 1 ? 3 : 1.6,
+              Boolean(overrides?.deskMugTilted)
+            );
           }
         }
         break;
@@ -736,6 +625,21 @@ export class InspectionModal {
         } else {
           g.fillStyle(PALETTE.fabricFront, 0.8);
           g.fillRect(leftX, cy + 16, frameW, 26);
+          g.fillStyle(0x9aafd6, 0.9);
+          for (let i = 0; i < 9; i += 1) {
+            const px = leftX + 14 + (i * (frameW - 28)) / 8;
+            if (overrides?.bedPattern === 'circles')
+              g.fillCircle(px, cy + 29, 4);
+            else {
+              g.beginPath();
+              g.moveTo(px, cy + 23);
+              g.lineTo(px + 4, cy + 29);
+              g.lineTo(px, cy + 35);
+              g.lineTo(px - 4, cy + 29);
+              g.closePath();
+              g.fillPath();
+            }
+          }
           if (overrides?.bedUnderneathBumpActive) {
             const phase = overrides.bedBumpPhase ?? 0;
             const bx = cx + Math.sin(phase * 1.8) * 14;
@@ -754,13 +658,20 @@ export class InspectionModal {
         break;
       }
       case 'chair': {
-        const lift = overrides?.chairElevationOffset ?? 0;
-        g.fillStyle(PALETTE.contactShadow, 0.35);
-        g.fillEllipse(cx, cy + 32, 54, 16);
-        g.fillStyle(PALETTE.fabricFront, 1);
-        g.fillRect(cx - 24, cy - lift, 48, 20);
-        g.fillStyle(PALETTE.darkDetail, 1);
-        g.fillRect(cx - 22, cy - 26 - lift, 44, 26);
+        g.fillStyle(PALETTE.contactShadow, 0.45);
+        g.fillEllipse(cx, cy + 42, 60, 12);
+        if (!overrides?.chairEmptyHidden) {
+          const lift = (overrides?.chairElevationOffset ?? 0) * 0.65;
+          const scale = Math.min(1.25, 75 / def.visualSize.height);
+          g.save();
+          g.translateCanvas(
+            cx - (def.visualSize.width * scale) / 2,
+            cy + 38 - lift - def.visualSize.height * scale
+          );
+          g.scaleCanvas(scale, scale);
+          drawRoomObjectGraphics(g, def, state, overrides);
+          g.restore();
+        }
         break;
       }
       case 'lamp': {
@@ -827,58 +738,18 @@ export class InspectionModal {
         break;
       }
       case 'door': {
-        g.fillStyle(PALETTE.woodDark, 1);
-        g.fillRect(cx - 46, cy - 46, 92, 92);
-        if (state.isOpen) {
-          const mode =
-            overrides?.doorInteriorMode ??
-            (overrides?.doorImpossibleView ? 'bedroom-loop' : undefined);
-          if (mode === 'other-world') {
-            g.fillStyle(
-              overrides?.doorOtherWorldVariant === 'void' ? 0x0b0a18 : 0x0d1b33,
-              1
-            );
-            g.fillRect(cx - 38, cy - 38, 76, 80);
-            g.fillStyle(0xe8eefc, 0.9);
-            g.fillCircle(cx + 18, cy - 18, 7);
-            if (overrides?.doorOtherWorldVariant !== 'void') {
-              g.fillStyle(0x163859, 1);
-              g.fillRect(cx - 38, cy + 8, 76, 34);
-            }
-          } else if (mode === 'bedroom-altered') {
-            g.fillStyle(0x7c868d, 1);
-            g.fillRect(cx - 38, cy - 38, 76, 34);
-            g.fillStyle(0x9b7e62, 1);
-            g.fillRect(cx - 38, cy - 4, 76, 46);
-            g.fillStyle(0x8f4345, 1);
-            g.fillRect(cx - 16, cy + 12, 32, 18);
-          } else if (mode === 'brick-wall') {
-            g.fillStyle(0x6d635d, 1);
-            g.fillRect(cx - 38, cy - 38, 76, 80);
-            g.fillStyle(0x884c44, 1);
-            for (let row = 0; row < 6; row += 1) {
-              const offset = row % 2 === 0 ? 0 : 12;
-              for (let bx = cx - 36 + offset; bx < cx + 32; bx += 24) {
-                g.fillRect(bx, cy - 36 + row * 13, 20, 10);
-              }
-            }
-          } else if (mode === 'bedroom-loop') {
-            g.fillStyle(PALETTE.wallMain, 1);
-            g.fillRect(cx - 38, cy - 38, 76, 34);
-            g.fillStyle(PALETTE.floorBase, 1);
-            g.fillRect(cx - 38, cy - 4, 76, 46);
-            g.fillStyle(PALETTE.rugOuter, 1);
-            g.fillRect(cx - 16, cy + 12, 32, 18);
-          } else {
-            g.fillStyle(0x282d35, 1);
-            g.fillRect(cx - 38, cy - 38, 76, 80);
-          }
-        } else {
-          g.fillStyle(PALETTE.woodFront, 1);
-          g.fillRect(cx - 38, cy - 38, 76, 80);
-          g.fillStyle(PALETTE.playerAccent, 1);
-          g.fillRect(cx + 24, cy, 8, 5);
-        }
+        const scale = Math.min(
+          220 / def.visualSize.width,
+          108 / def.visualSize.height
+        );
+        g.save();
+        g.translateCanvas(
+          cx - (def.visualSize.width * scale) / 2,
+          cy - (def.visualSize.height * scale) / 2
+        );
+        g.scaleCanvas(scale, scale);
+        drawRoomObjectGraphics(g, def, state, overrides);
+        g.restore();
         break;
       }
       default:
