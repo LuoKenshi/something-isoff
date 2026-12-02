@@ -1,23 +1,42 @@
 # Scenario generation and timing
 
-The pure seeded generator selects compatible anomalies from the existing 48-entry registry. Daily-manifest construction remains deterministic for its supplied seed/identity; authoritative UTC daily storage and ranking remain Phase 5 work.
+The pure 48-entry generator uses `gen-v2.0`, `reg-v3.0` and rules `0.4.3.0`. Standard Play creates a fresh entropy-backed seed per click. Daily construction remains deterministic from the supplied UTC identity, seed, versions and previous-day IDs; persistence and authority remain Phase 5 work.
 
-Each standard investigation has three realities. Each reality first loads `normalReality(scenario)`, preserving its seed and initial ordinary object overrides while removing anomaly instances. It waits indefinitely for **Begin**. The scene preserves ordinary object state, player position and clock continuity at Begin, while clearing preparation interaction/evidence counters and preparation log records. Reality shifts use a fresh normal counterpart for the next scenario. The bedroom geometry remains the authored layout; this milestone does not add random room layouts.
+Every reality prepares `normalReality(scenario)` with zero anomaly instances and unlimited time. Begin retains normal object state, player position and clock continuity, clears evidence/action counters and activates the authored scenario. Layout remains the authored bedroom.
 
-| Phase                            | Timer and world                                                                                                                                           |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Look around                      | Unlimited; ordinary interactions and normal clock work; no anomaly instances or reports                                                                   |
-| Investigation                    | 150 seconds of active investigation time                                                                                                                  |
-| Writing/editing report           | Investigation countdown, movement, camera stepping, anomaly simulation/evidence, dynamic visuals, mirror and tweens freeze; opaque editor hides the world |
-| Ordinary inspection, log, review | Countdown continues; these are not writing pauses                                                                                                         |
-| Finalization                     | World locked; 30-second countdown continues even in the editor                                                                                            |
-| Hidden document                  | Existing visibility pause retained; overlaps writing safely                                                                                               |
+| Phase                          | Timing                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Preparation                    | Unlimited; no reports, stable declaration or Submit                                                     |
+| Investigation                  | 150 seconds of active simulation time                                                                   |
+| Ordinary inspection            | World and countdown continue                                                                            |
+| Menu, Reports, writing/editing | World, movement, camera, evidence, tweens and investigation countdown frozen; world obscured            |
+| Finalization                   | World permanently locked; 30 wall-clock seconds continue through all menus, writing and background gaps |
+| Hidden document                | Investigation pauses; finalization catches up from monotonic elapsed time on return                     |
 
-Writing pauses affect wall-clock session length. Future ranked timing must explicitly adopt or revise this policy and verify time on the server, rather than ranking local wall-clock duration as if every session were equal.
+Seven report slots are independent of the five-anomaly/report-cost generation budget. A12 remains one compound anomaly, capped at 100 points. Non-stable desired counts 1-5 have weights 10%, 22%, 30%, 24%, 14%; compatibility and discovery constraints may reduce selection. Total estimated discovery time is capped at 115 seconds within 150 active seconds, with at most two subtle/slow anomalies. Stable probability remains 18% per session with at most one stable reality. IDs never repeat within a three-reality session. An exhausted pool produces an empty valid selection rather than ignoring exclusions.
 
-Five is the **report limit**, not the anomaly target. Generation retains its separate maximum anomaly/report-cost budget of three, compatibility rules, discovery-time budget and no-repeat rules. Target non-stable counts are weighted 18% one, 54% two, 28% three; exclusions, compound cost and compatibility can reduce the final selection. A12 is one compound anomaly even when its multiple symptom reports contribute to its capped credit.
+Previous-day IDs receive lower candidate weights, not a global ban. This is deterministic and needs no player-specific history. Existing allowed timing/visual variants remain seed-derived; optional choices must preserve clue meaning, reachability and evidence. There is no random layout or arbitrary physics jitter.
 
-The stable-reality chance is 18% **per session**, with at most one stable slot. It is not an 18% probability independently for each reality.
+## Before/after production-pipeline audit
+
+10,000 seeds and 3,650 consecutive UTC dates (starting 2027-01-01) were passed through actual generator code. Temporary instrumentation counts candidate exclusions, compatibility/discovery rejection and fallbacks; it does not replace selection logic. All 48 IDs are reachable, within-session repeats and observed fallbacks are zero. Raw per-ID, object/category, reality-slot, pair, recurrence and rejection data: [baseline](benchmarks/refinement/generation-baseline.json), [current](benchmarks/refinement/generation-final.json).
+
+| Anomalies | Before, 30,000 realities | After, 30,000 realities |
+| --------- | -----------------------: | ----------------------: |
+| 0         |                    1,763 |                   1,792 |
+| 1         |                    5,126 |                   2,788 |
+| 2         |                   15,261 |                   6,264 |
+| 3         |                    7,850 |                   8,412 |
+| 4         |                        0 |                   6,841 |
+| 5         |                        0 |                   3,903 |
+
+Unique non-stable combinations increase from 7,013 to 17,859. Adjacent identical scenarios fall from 86 to 18 in the synthetic run and 13 to 4 in the daily sequence. More anomalies necessarily increase shared IDs across neighboring sessions: mean overlap rises 0.724 to 1.629 (fresh seeds), 0.298 to 0.671 (previous-day weighted daily sequence). This does **not** support claiming every form of repetition decreased. Estimated discovery p95 rises 75 to 106 seconds, maximum 106 to 115; these authored estimates need human mobile validation.
+
+Sixteen actual Play starts, with a reload halfway, had unique manifest IDs and clean preparation before and after changes. No seed-reuse root cause was found. The earlier small count range and compatibility constraints limited combinations; the old fallback could also ignore exclusions for an exhausted custom pool, although neither 10k baseline run reached it.
+
+Future ranked timing must explicitly decide how unlimited prep/writing/menu pauses affect fairness and enforce its chosen policy on the server. Local time cannot establish a competitive wall-clock result.
+
+## Historical Phase 4.2.1 measurement (superseded limits)
 
 Measured over seeds `phase421-audit-0` through `phase421-audit-999`:
 

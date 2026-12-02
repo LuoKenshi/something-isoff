@@ -1,6 +1,6 @@
 # Anomaly Catalogue (`A01`–`A48`)
 
-Central developer reference for all **48 anomalies** registered in `src/client/core/anomalyDefinitions.ts` (`ANOMALY_REGISTRY_VERSION = 'reg-v2.0'`, `ANOMALY_KNOWLEDGE_VERSION = 'kb-v1.0'`).
+Central developer reference for all **48 anomalies** registered in `src/client/core/anomalyDefinitions.ts` (`ANOMALY_REGISTRY_VERSION = 'reg-v3.0'`, `ANOMALY_KNOWLEDGE_VERSION = 'kb-v2.0'`).
 
 Every anomaly uses a data-driven `AnomalyDefinition` with explicit compatibility metadata (`conflictsWith`, `exclusiveGroups`), pure runtime simulation inside `AnomalyEngine`, clean teardown on `reset()`, procedural world + `InspectionModal` rendering, and spoiler-free semantic evaluation rules in `src/client/core/anomalyKnowledgeBase.ts`.
 
@@ -93,19 +93,19 @@ Every anomaly uses a data-driven `AnomalyDefinition` with explicit compatibility
 | `A35` | Returning Pillow     | `reactive`, `temporal` | Lift pillow              | Pillow automatically replaces itself back down ~`1.6s` after lifting via non-recursive state revert | `bed:returning-pillow`     |
 | `A36` | Something Underneath | `physical`, `reactive` | Immediate (near/inspect) | Shifting mound silhouette presses upward under the blanket across world and modal views             | `bed:something-underneath` |
 | `A37` | Floating Pillow      | `physical`             | Immediate (near/inspect) | Pillow hovers suspended above the mattress over a detached elliptical shadow                        | `bed:floating-pillow`      |
-| `A38` | Impossible Bed       | `spatial`, `physical`  | Immediate (near/inspect) | Bed frame and sheet extend anomalously ~44px further south via safe floor graphic                   | `bed:impossible-length`    |
+| `A38` | Impossible Bed       | `spatial`, `physical`  | Immediate (near/inspect) | Bed frame and sheet extend anomalously 34px further south via safe floor graphic                    | `bed:impossible-length`    |
 
 ---
 
 ## Desk, Notebook & Mug (`A09`, `A39`–`A42`) — Exclusive groups: `desk-surface`, `desk-notebook`, `desk-mug`
 
-| ID    | Name            | Categories             | Trigger / Activation              | Observable Behaviour & Visuals                                                           | Deduction ID                 |
-| ----- | --------------- | ---------------------- | --------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------- |
-| `A09` | Don't Look Away | `reactive`, `physical` | Look away `2.0s`                  | Notebook and mug silently rearrange positions when unobserved                            | `desk:rearranges-unobserved` |
-| `A39` | Endless Page    | `meta`, `temporal`     | Desk `Turn Page` action (`>= 2x`) | Page number climbs (`Page 2 -> Page 3...`) while displaying identical text on every page | `desk:endless-page`          |
-| `A40` | Rewriting Book  | `meta`, `reactive`     | Immediate / Desk inspect          | Open notebook words rewrite themselves live every `~2.2s` during inspection              | `desk:rewriting-book`        |
-| `A41` | Impossible Mug  | `physical`             | Immediate / near / inspect        | Ceramic mug tilts ~42° on its side while coffee liquid stays sideways without spilling   | `desk:impossible-mug`        |
-| `A42` | Duplicating Mug | `spatial`, `temporal`  | Elapsed `3.0s`                    | Extra identical mugs multiply on the desk surface (bounded `1..4`)                       | `desk:duplicating-mug`       |
+| ID    | Name            | Categories             | Trigger / Activation              | Observable Behaviour & Visuals                                                                | Deduction ID                 |
+| ----- | --------------- | ---------------------- | --------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------- |
+| `A09` | Don't Look Away | `reactive`, `physical` | Look away `2.0s`                  | Notebook and mug silently rearrange positions when unobserved                                 | `desk:rearranges-unobserved` |
+| `A39` | Endless Page    | `meta`, `temporal`     | Desk `Turn Page` action (`>= 2x`) | Page number climbs (`Page 2 -> Page 3...`) while displaying identical text on every page      | `desk:endless-page`          |
+| `A40` | Rewriting Book  | `meta`, `reactive`     | Immediate / Desk inspect          | Open notebook words rewrite themselves live every `~2.2s` during inspection                   | `desk:rewriting-book`        |
+| `A41` | Impossible Mug  | `physical`             | Immediate / near / inspect        | Ceramic mug tilts ~68 degrees on its side while coffee liquid stays sideways without spilling | `desk:impossible-mug`        |
+| `A42` | Duplicating Mug | `spatial`, `temporal`  | Elapsed `3.0s`                    | Extra identical mugs multiply on the desk surface (bounded `1..4`)                            | `desk:duplicating-mug`       |
 
 ---
 
@@ -115,19 +115,23 @@ Every anomaly uses a data-driven `AnomalyDefinition` with explicit compatibility
 | ----- | ------------------- | ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `A10` | The Wandering Chair | `reactive`, `physical`    | Look away `2.8s`            | Chair silently relocates between valid floor coordinates across visual, shadow, collider, and occlusion | `chair:relocates-unobserved` |
 | `A43` | Watching Chair      | `reactive`, `behavioural` | Immediate                   | Chair backrest and orientation turn dynamically (`n/s/e/w`) to face player coordinates                  | `chair:watches-player`       |
-| `A44` | Floating Chair      | `physical`                | Immediate                   | Chair body hovers `18px` above the wooden floor separated cleanly from its grounded shadow              | `chair:floating`             |
+| `A44` | Floating Chair      | `physical`                | Immediate                   | Chair body hovers `34px` above the wooden floor separated cleanly from its grounded shadow              | `chair:floating`             |
 | `A45` | Empty Seat          | `reactive`, `spatial`     | Immediate (distance toggle) | Chair disappears cleanly inside `130px` proximity and reappears when player steps away                  | `chair:disappears-close`     |
 
 ---
 
-## Investigation Notebook (`A11`, `A46`–`A48`) — Exclusive group: `notebook-log`
+## Replacement room clues (`A11`, `A46`-`A48`)
 
-| ID    | Name                 | Categories         | Trigger / Activation       | Observable Behaviour & Visuals                                                                                 | Deduction ID                 |
-| ----- | -------------------- | ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `A11` | Someone Else's Notes | `meta`, `reactive` | Elapsed `8.0s`             | Inserts an unexplained fictional `???` entry (`kind: 'fictional'`); excluded from authentic scoring evidence   | `notebook:unexplained-entry` |
-| `A46` | Repeating Entry      | `meta`             | Elapsed `4.5s`             | Emits the exact same fictional entry three times verbatim inside the notebook                                  | `notebook:repeating-entry`   |
-| `A47` | Changing Date        | `meta`, `temporal` | Elapsed `3.0s`             | Fictional entry's display timestamp mutates across impossible dates (`1994-11-31`, `2087-02-30`, `??/??/0000`) | `notebook:changing-date`     |
-| `A48` | Before You Did It    | `meta`, `temporal` | Immediate (`PRE 09:58:00`) | Pre-timestamped fictional prediction entry anticipates ordinary lamp/mirror checks ahead of time               | `notebook:predicts-action`   |
+The Investigation Log is retired. These IDs now belong to ordinary physical room objects; the library still has exactly 48 entries.
+
+| ID  | Name                | Object / exclusive group | Activation and observation                                     | Visible behavior                           | Deduction ID                |
+| --- | ------------------- | ------------------------ | -------------------------------------------------------------- | ------------------------------------------ | --------------------------- |
+| A11 | The Other Handle    | Door / door-handle       | Default elapsed 6s, then 0.5s near/inspection with door closed | Right-side handle changes to the left      | `door:handle-changes-sides` |
+| A46 | Unwoven             | Bed / bed-cover          | Default elapsed 5s, then 0.5s near/inspection                  | Diamond blanket pattern changes to circles | `bed:changing-pattern`      |
+| A47 | A Second Moon       | Window / window-view     | Immediate; 0.5s near/inspection with curtains open             | Two moons replace the ordinary single moon | `window:two-moons`          |
+| A48 | Turned Transmission | TV / tv-feed             | Immediate; 0.5s near/inspection on powered Room Camera channel | Same bedroom feed rotated 180 degrees      | `television:rotated-room`   |
+
+A40 now requires observing a rewrite while the physical desk notebook is open. A44 requires observing the visible floating chair near it or in inspection; elapsed time alone is insufficient. A39 physical page turns and A40 stationary-page rewriting remain distinct. See [visual and evidence audit](BASELINE_AUDIT.md).
 
 ## Phase 4.2.1 normal counterparts
 

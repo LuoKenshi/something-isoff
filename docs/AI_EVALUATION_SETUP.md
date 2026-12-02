@@ -53,3 +53,7 @@ Illustrative costs, **not measured usage**: at published uncached rates of $1/M 
 ## Phase 5 boundary
 
 `completedSession:true` is a client claim, not an authoritative server session lock. The server performs authentication and tightly restricts testers, but cannot prove a player actually finished. Interpretation is safe for this private, unranked phase only. Before ranked/public AI, replace that claim with server-owned session/report IDs, authoritative completion and evidence validation, server-computed scores, durable idempotency and retries, reviewed retention/deletion, and broader abuse controls. AI must never decide whether an anomaly occurred.
+
+## Local interpreter refinement
+
+The default interpreter now uses Compromise, a curated WordNet derivative and conservative SymSpell locally. These require no API credentials or external calls. The 48-entry knowledge base is `kb-v2.0` and evaluator is `nl-eval-v3`; four former log anomalies now describe physical room clues. Provider policy, approved-tester gating, post-completion boundary and pending/non-penalizing failure behavior are unchanged. No live provider or billing was enabled for the refinement tests. NLP.js was rejected after isolated measurement and is not a runtime dependency. See [measured language limitations](INTERPRETER_REFINEMENT_REPORT.md).

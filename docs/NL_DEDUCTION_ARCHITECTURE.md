@@ -1,4 +1,4 @@
-# Natural-language deduction: Phase 4.2.1
+# Natural-language deduction: interpreter refinement
 
 The pure language modules and authored 48-anomaly knowledge base now live in `src/shared/evaluation/`. Existing `src/client/core/` import paths re-export them. Both client and server use the same definitions without importing Phaser, DOM or server APIs into shared code.
 
@@ -24,7 +24,7 @@ The exact human sentences, unseen/unobserved evidence cases and equivalent dupli
 
 ## Timing, baseline and scoring
 
-See [scenario and timing policy](SCENARIO_GENERATION.md) and the [48-anomaly baseline audit](BASELINE_AUDIT.md). Each of three realities has unlimited preparation, then 150 seconds of active investigation and a 30-second finalization window. Writing freezes the investigation and world; finalization continues. Five report slots remain separate from the generator's maximum three-anomaly budget. Unlimited preparation and writing mean there is no nine-minute wall-clock session cap.
+See [scenario and timing policy](SCENARIO_GENERATION.md) and the [48-anomaly baseline audit](BASELINE_AUDIT.md). Each of three realities has unlimited preparation, then 150 seconds of active investigation and a 30-second finalization window. Writing freezes the investigation and world; finalization continues. Seven report slots remain separate from the five-anomaly generation budget. Menu and nested Reports also pause investigation; finalization uses elapsed wall time. Unlimited preparation and writing mean there is no nine-minute wall-clock session cap.
 
 Score-v2 is unchanged: +100 full discovery/correct stable/confirmed compound, +50 partial compound, -20 incorrect/insufficient-evidence/wrong stable; zero duplicate or missed penalties. Each compound remains capped at one full discovery. Accuracy excludes duplicates and technical failures; it is N/A with no evaluable submissions. Scoring is local and provisional.
 
@@ -37,3 +37,15 @@ Score-v2 is unchanged: +100 full discovery/correct stable/confirmed compound, +5
 ## Phase 5 requirements
 
 Do not treat `completedSession:true` or client evidence as authoritative. Future ranked/public service needs server-owned session/report IDs and locks, server-authenticated evidence, server scoring, durable idempotency/retries, reviewed retention/deletion and abuse controls, and an explicit fair timing policy. This milestone does not implement those systems.
+
+## Local linguistic interpretation (`nl-eval-v3`, `kb-v2.0`)
+
+`domainSpelling.ts` uses Mnemonist SymSpell with a small authored vocabulary and unique one-edit matches, preserving real confusables and negation. Compromise's lexical/initial POS passes annotate clauses in `structuredObservation.ts`. Build-time WordNet curation provides 15 senses, 71 lexemes and 239 forms, not an unrestricted synonym expansion. `observationConcepts.ts` derives room-specific relationships, quantities and behavior from those clauses. Shared code remains independent of Phaser, DOM and server runtimes.
+
+An observation retains subjects/objects, actions/POS, quantity, negation, relations and player involvement. "It trades places with the mug" on Desk supplies selected-object context and an exchange relation; "I moved the chair" retains player agency rather than implying autonomous movement. "The handle switched sides without anyone moving it" denies human intervention, not object motion. Explicit unrelated object mentions still constrain scope.
+
+Alternative candidates require complete language concepts, correct object scope, no contradiction/required negation and sufficient semantic confidence before independent evidence is considered. Exactly one supported, observable candidate can receive credit. Active anomalies never fill missing concepts. A12 retains separate partial/full causal rules and the existing compound cap.
+
+The frozen 360-case synthetic corpus is separate from authored development/human regressions. Stage measurements and limitations are in the [refinement report](INTERPRETER_REFINEMENT_REPORT.md). Targets are not achieved; absent/unobserved credit remains zero. NLP.js was measured after the linguistic stages and rejected: 42/144 positive classifications, 39/216 false acceptances at a fixed .85 threshold, no additional safely gated successes. No classifier/model is shipped.
+
+Reproduce with Node 24: `node tools/benchmark-language-refinement.mjs final`. Do not use individual frozen failures as a new phrase list. Obtain independent human reports for the next benchmark revision. Optional external AI can still help eligible unfamiliar descriptions, but it remains disabled by default, tester-gated and post-session only.

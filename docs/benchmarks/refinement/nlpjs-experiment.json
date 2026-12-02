@@ -1,0 +1,25 @@
+{
+  "versions": {
+    "nlp": "4.27.0",
+    "langEn": "4.26.1"
+  },
+  "threshold": 0.85,
+  "trainingRows": 376,
+  "trainingSha256": "4e78d32ca544776833aa0f3f06bd09a8186c07272bce35d95efeabdcb7a5ec2c",
+  "trainMs": 118.22220000000016,
+  "modelBytes": 303016,
+  "modelGzipBytes": 82034,
+  "heapDeltaBytes": -414624,
+  "latencyMs": {
+    "median": 0.3683000000000902,
+    "p95": 1.35129999999981
+  },
+  "totals": {
+    "positive": 144,
+    "correct": 42,
+    "negative": 216,
+    "falseAccepted": 39,
+    "guardedAdditionalAccepts": 0
+  },
+  "decision": "Not integrated: a classifier score cannot replace required language concepts or gameplay evidence. Frozen synthetic corpus; not human validation."
+}

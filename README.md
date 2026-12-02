@@ -4,7 +4,7 @@
 
 **Something isoff** is a daily psychological mystery and environmental anomaly investigation game built for **Reddit Devvit Web**. Explore seemingly ordinary 2.5D rooms, interact with everyday objects, uncover reactive and subtle anomalies, record deductions across shifting realities, and piece together how reality is misbehaving.
 
-**Current Status:** **Phase 4.2 (`feat/phase-4-2-expanded-reality`)** — Expanded **48-anomaly library** (`A01`–`A48`, [docs/ANOMALY_CATALOGUE.md](docs/ANOMALY_CATALOGUE.md)), compatibility-checked seeded scenario randomisation (`Play`, `Random Practice`, and `DailyChallengeIdentity` contracts ready for Phase 5), unlimited `"Look around"` preparation before `Begin`, `3 × (150s + 30s)` realities, spoiler-free inspection descriptions, expanded natural-language evaluation (`kb-v1.0`, `nl-eval-v2`) with opt-in server `/api/evaluate-deduction` AI fallback (disabled by default; zero automatic API charges), and `score-v2` provisional results (`docs/NL_DEDUCTION_ARCHITECTURE.md`). Authoritative daily server seeds, Redis persistence, and leaderboards follow in Phase 5.
+**Current Status:** Language and gameplay refinement (`feat/interpreter-and-gameplay-refinement`): 48 physical room anomalies, unlimited preparation, three 150-second investigations, seven reports per reality, up to five compatible anomalies, and a central pause/Reports menu. Local language interpretation uses Compromise, curated WordNet senses and conservative SymSpell (`nl-eval-v3`, `kb-v2.0`). Optional external AI remains disabled by default and restricted to completed sessions from approved testers. Score-v2 is unchanged. See [implementation and measured limitations](docs/INTERPRETER_REFINEMENT_REPORT.md); authoritative daily storage and ranking remain Phase 5 work.
 
 ---
 
@@ -27,7 +27,7 @@ src/
 │   ├── input/          # Keyboard/mouse controller & responsive mobile virtual joystick
 │   ├── render/         # Procedural 2.5D room shell, cached object textures & character/reflection renderers
 │   ├── scenes/         # Thin Phaser scene adapters (Boot, BedroomScene)
-│   ├── ui/             # Screen-space HUD, Start Menu, Tutorial, Inspection, Notebook, Draft/Review, Transitions & Results UI
+│   ├── ui/             # Screen-space HUD, Start Menu, Tutorial, Inspection, Pause Menu, Reports/Review, Transitions & Results UI
 │   ├── splash.html/ts  # Lightweight inline Reddit feed card entrypoint
 │   └── game.html/ts    # Expanded Devvit WebView Phaser entrypoint
 ├── server/
@@ -97,17 +97,16 @@ All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automaticall
 
 ## Controls (Desktop & Mobile)
 
-| Action                                     | Desktop                             | Mobile / Touch                          |
-| ------------------------------------------ | ----------------------------------- | --------------------------------------- |
-| Move character                             | `WASD` or Arrow keys                | Lower-left Virtual Joystick             |
-| Interact / Inspect object                  | `E` or Left-click nearby object     | Tap object or `ACT` button              |
-| Read pillow note (when exposed)            | `V` or Prompt chip                  | Tap `Read Note` chip                    |
-| Record deduction                           | `F` or `REPORT` HUD pill            | `REPORT` pill (above `ACT` or HUD)      |
-| Review / Submit reality / End Orientation  | `SUBMIT` / `BEGIN` HUD pill         | `SUBMIT` / `BEGIN` HUD pill             |
-| Open Investigation Log                     | `N` or `LOG` HUD pill               | `LOG` HUD pill                          |
-| Inspection Zoom / Reset Overview           | Mouse wheel / `+` / `-`, `0` or `R` | `+` / `−` / `FIT` pill (top-right)      |
-| Toggle touch controls on desktop           | `T`                                 | Enabled automatically on touch devices  |
-| Developer overlay / Reset _(Practice/Dev)_ | `F3` or `` ` ``, `F9` reset         | Configurable via `DEV_CONTROLS_ENABLED` |
+| Action                                           | Desktop                                   | Mobile / Touch                          |
+| ------------------------------------------------ | ----------------------------------------- | --------------------------------------- |
+| Move character                                   | `WASD` or Arrow keys                      | Lower-left Virtual Joystick             |
+| Interact / Inspect object                        | `E` or Left-click nearby object           | Tap object or `ACT` button              |
+| Read pillow note (when exposed)                  | `V` or Prompt chip                        | Tap `Read Note` chip                    |
+| Record deduction                                 | `F` / contextual Report / Menu -> Reports | Contextual Report / Menu -> Reports     |
+| Review / Submit reality / End Orientation        | Menu -> Submit / preparation Begin        | Menu -> Submit / preparation Begin      |
+| Inspection Zoom / Reset Overview                 | Mouse wheel / `+` / `-`, `0` or `R`       | `+` / `−` / `FIT` pill (top-right)      |
+| Toggle touch controls on desktop                 | `T`                                       | Enabled automatically on touch devices  |
+| Developer overlay / Reset _(development builds)_ | `F3` or `` ` ``, `F9` reset               | Configurable via `DEV_CONTROLS_ENABLED` |
 
 ---
 
@@ -139,10 +138,12 @@ See [LICENSE](LICENSE).
 
 ## Phase 4.2.1 playtesting
 
-Every reality now begins with unlimited Look around. Begin preserves the ordinary room state. Writing or editing a report hides and freezes the world and pauses investigation time; ordinary inspection keeps time running. The final 30-second reporting window still counts down. You have five report slots; generation remains capped at three anomalies. Score-v2 is unchanged.
+Every reality now begins with unlimited Look around. Begin preserves the ordinary room state. Writing or editing a report hides and freezes the world and pauses investigation time; ordinary inspection keeps time running. The final 30-second reporting window still counts down. You have seven report slots per reality; generation has a separate five-anomaly ceiling. Menu and Reports pause investigation time; finalization still expires after 30 wall-clock seconds. Score-v2 is unchanged.
 
 Read the [implementation and manual test report](docs/PHASE_4_2_1_REPORT.md), [48-anomaly baseline audit](docs/BASELINE_AUDIT.md), [timing/generator policy](docs/SCENARIO_GENERATION.md), and [AI setup](docs/AI_EVALUATION_SETUP.md). The AI path is implemented but disabled and has not been live-tested. Broader natural-language accuracy remains limited offline; measured misses are documented.
 
 ## Fetch Domains
 
 - `api.openai.com`: optional server-side interpretation of short fictional-room reports after a completed session, restricted to approved consenting testers in `r/something_isoff_dev`. The server sends only sanitized report text, selected object IDs and authored definitions. No Reddit identity, gameplay evidence or score is sent. Generated explanations are never shown. Fetch approval, privacy/age review and explicit paid-usage approval are required before enabling the disabled settings. See [configuration, retention and safeguards](docs/AI_EVALUATION_SETUP.md).
+
+The public main menu offers Play, How to Play and Play Tutorial. Practice and the Investigation Log have been removed. Use Menu -> Reports to add, edit or delete saved reports; Menu -> Submit ends exploration and starts the final reporting window. Menu -> Abandon returns home without evaluating the current investigation.
