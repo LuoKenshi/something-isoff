@@ -1,0 +1,847 @@
+[
+  {
+    "file": "dist\\client\\default.css",
+    "bytes": 1005,
+    "gzipBytes": 520
+  },
+  {
+    "file": "dist\\client\\default.js",
+    "bytes": 9279,
+    "gzipBytes": 3288
+  },
+  {
+    "file": "dist\\client\\game.css",
+    "bytes": 7430,
+    "gzipBytes": 1925
+  },
+  {
+    "file": "dist\\client\\game.js",
+    "bytes": 1792569,
+    "gzipBytes": 456588
+  },
+  {
+    "file": "dist\\client\\modulepreload-polyfill.js",
+    "bytes": 670,
+    "gzipBytes": 392
+  },
+  {
+    "file": "dist\\server\\index.cjs",
+    "bytes": 1627351,
+    "gzipBytes": 254307
+  },
+  {
+    "file": "dist\\types\\client\\createGame.js",
+    "bytes": 2578,
+    "gzipBytes": 920
+  },
+  {
+    "file": "dist\\types\\client\\game.js",
+    "bytes": 242,
+    "gzipBytes": 194
+  },
+  {
+    "file": "dist\\types\\client\\splash.js",
+    "bytes": 906,
+    "gzipBytes": 407
+  },
+  {
+    "file": "dist\\types\\client\\audio\\soundCueService.js",
+    "bytes": 3436,
+    "gzipBytes": 1075
+  },
+  {
+    "file": "dist\\types\\client\\core\\aiEvaluationProvider.js",
+    "bytes": 277,
+    "gzipBytes": 176
+  },
+  {
+    "file": "dist\\types\\client\\core\\anomalyDefinitions.js",
+    "bytes": 41680,
+    "gzipBytes": 5797
+  },
+  {
+    "file": "dist\\types\\client\\core\\anomalyEngine.js",
+    "bytes": 71199,
+    "gzipBytes": 10907
+  },
+  {
+    "file": "dist\\types\\client\\core\\anomalyKnowledgeBase.js",
+    "bytes": 189,
+    "gzipBytes": 154
+  },
+  {
+    "file": "dist\\types\\client\\core\\anomalyTypes.js",
+    "bytes": 51,
+    "gzipBytes": 71
+  },
+  {
+    "file": "dist\\types\\client\\core\\bedroomRoom.js",
+    "bytes": 10747,
+    "gzipBytes": 1685
+  },
+  {
+    "file": "dist\\types\\client\\core\\cameraLayout.js",
+    "bytes": 5429,
+    "gzipBytes": 1734
+  },
+  {
+    "file": "dist\\types\\client\\core\\deduction.js",
+    "bytes": 27493,
+    "gzipBytes": 5624
+  },
+  {
+    "file": "dist\\types\\client\\core\\depthSorting.js",
+    "bytes": 598,
+    "gzipBytes": 355
+  },
+  {
+    "file": "dist\\types\\client\\core\\events.js",
+    "bytes": 1522,
+    "gzipBytes": 560
+  },
+  {
+    "file": "dist\\types\\client\\core\\featureFlags.js",
+    "bytes": 384,
+    "gzipBytes": 286
+  },
+  {
+    "file": "dist\\types\\client\\core\\groundMotion.js",
+    "bytes": 574,
+    "gzipBytes": 311
+  },
+  {
+    "file": "dist\\types\\client\\core\\hybridDeductionEvaluator.js",
+    "bytes": 197,
+    "gzipBytes": 155
+  },
+  {
+    "file": "dist\\types\\client\\core\\interaction.js",
+    "bytes": 7547,
+    "gzipBytes": 2241
+  },
+  {
+    "file": "dist\\types\\client\\core\\investigationLog.js",
+    "bytes": 7989,
+    "gzipBytes": 2038
+  },
+  {
+    "file": "dist\\types\\client\\core\\mirrorRoom.js",
+    "bytes": 7796,
+    "gzipBytes": 2192
+  },
+  {
+    "file": "dist\\types\\client\\core\\movement.js",
+    "bytes": 4269,
+    "gzipBytes": 1438
+  },
+  {
+    "file": "dist\\types\\client\\core\\naturalLanguageTypes.js",
+    "bytes": 189,
+    "gzipBytes": 153
+  },
+  {
+    "file": "dist\\types\\client\\core\\objectState.js",
+    "bytes": 19419,
+    "gzipBytes": 3966
+  },
+  {
+    "file": "dist\\types\\client\\core\\occlusion.js",
+    "bytes": 1943,
+    "gzipBytes": 762
+  },
+  {
+    "file": "dist\\types\\client\\core\\palette.js",
+    "bytes": 1823,
+    "gzipBytes": 879
+  },
+  {
+    "file": "dist\\types\\client\\core\\prng.js",
+    "bytes": 713,
+    "gzipBytes": 408
+  },
+  {
+    "file": "dist\\types\\client\\core\\realityBaseline.js",
+    "bytes": 514,
+    "gzipBytes": 294
+  },
+  {
+    "file": "dist\\types\\client\\core\\reflection.js",
+    "bytes": 3425,
+    "gzipBytes": 1267
+  },
+  {
+    "file": "dist\\types\\client\\core\\roomPhysics.js",
+    "bytes": 3654,
+    "gzipBytes": 1153
+  },
+  {
+    "file": "dist\\types\\client\\core\\roomTypes.js",
+    "bytes": 48,
+    "gzipBytes": 68
+  },
+  {
+    "file": "dist\\types\\client\\core\\roomValidation.js",
+    "bytes": 4043,
+    "gzipBytes": 1213
+  },
+  {
+    "file": "dist\\types\\client\\core\\ruleBasedEvaluator.js",
+    "bytes": 185,
+    "gzipBytes": 151
+  },
+  {
+    "file": "dist\\types\\client\\core\\scenarioGenerator.js",
+    "bytes": 16337,
+    "gzipBytes": 4269
+  },
+  {
+    "file": "dist\\types\\client\\core\\scenarios.js",
+    "bytes": 5834,
+    "gzipBytes": 1795
+  },
+  {
+    "file": "dist\\types\\client\\core\\semanticConcepts.js",
+    "bytes": 181,
+    "gzipBytes": 150
+  },
+  {
+    "file": "dist\\types\\client\\core\\semanticEvaluator.js",
+    "bytes": 183,
+    "gzipBytes": 150
+  },
+  {
+    "file": "dist\\types\\client\\core\\sessionManager.js",
+    "bytes": 27612,
+    "gzipBytes": 5108
+  },
+  {
+    "file": "dist\\types\\client\\core\\sessionManifests.js",
+    "bytes": 11996,
+    "gzipBytes": 2984
+  },
+  {
+    "file": "dist\\types\\client\\core\\sessionTypes.js",
+    "bytes": 51,
+    "gzipBytes": 71
+  },
+  {
+    "file": "dist\\types\\client\\core\\textNormalization.js",
+    "bytes": 183,
+    "gzipBytes": 151
+  },
+  {
+    "file": "dist\\types\\client\\core\\tutorial.js",
+    "bytes": 4574,
+    "gzipBytes": 1281
+  },
+  {
+    "file": "dist\\types\\client\\input\\inputController.js",
+    "bytes": 5506,
+    "gzipBytes": 1199
+  },
+  {
+    "file": "dist\\types\\client\\input\\inputIsolation.js",
+    "bytes": 918,
+    "gzipBytes": 490
+  },
+  {
+    "file": "dist\\types\\client\\input\\virtualJoystick.js",
+    "bytes": 11137,
+    "gzipBytes": 2631
+  },
+  {
+    "file": "dist\\types\\client\\render\\characterRenderer.js",
+    "bytes": 9532,
+    "gzipBytes": 2062
+  },
+  {
+    "file": "dist\\types\\client\\render\\displayDensity.js",
+    "bytes": 709,
+    "gzipBytes": 380
+  },
+  {
+    "file": "dist\\types\\client\\render\\mirrorReflectionRenderer.js",
+    "bytes": 10784,
+    "gzipBytes": 2592
+  },
+  {
+    "file": "dist\\types\\client\\render\\mirrorRoomDrawing.js",
+    "bytes": 3662,
+    "gzipBytes": 1267
+  },
+  {
+    "file": "dist\\types\\client\\render\\proceduralPrimitives.js",
+    "bytes": 4296,
+    "gzipBytes": 1461
+  },
+  {
+    "file": "dist\\types\\client\\render\\roomObjectFactory.js",
+    "bytes": 59388,
+    "gzipBytes": 12057
+  },
+  {
+    "file": "dist\\types\\client\\render\\roomRenderer.js",
+    "bytes": 5223,
+    "gzipBytes": 1610
+  },
+  {
+    "file": "dist\\types\\client\\render\\wardrobeClothing.js",
+    "bytes": 3013,
+    "gzipBytes": 1036
+  },
+  {
+    "file": "dist\\types\\client\\scenes\\BedroomScene.js",
+    "bytes": 94479,
+    "gzipBytes": 16895
+  },
+  {
+    "file": "dist\\types\\client\\scenes\\Boot.js",
+    "bytes": 212,
+    "gzipBytes": 165
+  },
+  {
+    "file": "dist\\types\\client\\scenes\\Game.js",
+    "bytes": 5628,
+    "gzipBytes": 1540
+  },
+  {
+    "file": "dist\\types\\client\\scenes\\GameOver.js",
+    "bytes": 2010,
+    "gzipBytes": 812
+  },
+  {
+    "file": "dist\\types\\client\\scenes\\MainMenu.js",
+    "bytes": 2324,
+    "gzipBytes": 946
+  },
+  {
+    "file": "dist\\types\\client\\scenes\\Preloader.js",
+    "bytes": 1483,
+    "gzipBytes": 721
+  },
+  {
+    "file": "dist\\types\\client\\services\\evaluation.js",
+    "bytes": 758,
+    "gzipBytes": 386
+  },
+  {
+    "file": "dist\\types\\client\\services\\serverAiEvaluationProvider.js",
+    "bytes": 1970,
+    "gzipBytes": 828
+  },
+  {
+    "file": "dist\\types\\client\\ui\\confirmModal.js",
+    "bytes": 4157,
+    "gzipBytes": 1164
+  },
+  {
+    "file": "dist\\types\\client\\ui\\debugOverlay.js",
+    "bytes": 11451,
+    "gzipBytes": 3068
+  },
+  {
+    "file": "dist\\types\\client\\ui\\hudOverlay.js",
+    "bytes": 13499,
+    "gzipBytes": 3207
+  },
+  {
+    "file": "dist\\types\\client\\ui\\inspectionModal.js",
+    "bytes": 32207,
+    "gzipBytes": 5907
+  },
+  {
+    "file": "dist\\types\\client\\ui\\interactionPrompt.js",
+    "bytes": 8706,
+    "gzipBytes": 2134
+  },
+  {
+    "file": "dist\\types\\client\\ui\\observationLogOverlay.js",
+    "bytes": 16967,
+    "gzipBytes": 3662
+  },
+  {
+    "file": "dist\\types\\client\\ui\\reportModal.js",
+    "bytes": 13387,
+    "gzipBytes": 3246
+  },
+  {
+    "file": "dist\\types\\client\\ui\\resultsModal.js",
+    "bytes": 17703,
+    "gzipBytes": 4014
+  },
+  {
+    "file": "dist\\types\\client\\ui\\startMenuOverlay.js",
+    "bytes": 8484,
+    "gzipBytes": 2328
+  },
+  {
+    "file": "dist\\types\\client\\ui\\submitRealityModal.js",
+    "bytes": 15867,
+    "gzipBytes": 3358
+  },
+  {
+    "file": "dist\\types\\client\\ui\\transitionOverlay.js",
+    "bytes": 3958,
+    "gzipBytes": 1201
+  },
+  {
+    "file": "dist\\types\\client\\ui\\tutorialOverlay.js",
+    "bytes": 3114,
+    "gzipBytes": 1146
+  },
+  {
+    "file": "dist\\types\\client\\ui\\zoomControls.js",
+    "bytes": 4373,
+    "gzipBytes": 1281
+  },
+  {
+    "file": "dist\\types\\server\\index.js",
+    "bytes": 710,
+    "gzipBytes": 299
+  },
+  {
+    "file": "dist\\types\\server\\core\\evaluationEndpoint.js",
+    "bytes": 4746,
+    "gzipBytes": 1433
+  },
+  {
+    "file": "dist\\types\\server\\core\\openaiEvaluation.js",
+    "bytes": 6531,
+    "gzipBytes": 2420
+  },
+  {
+    "file": "dist\\types\\server\\core\\openaiEvaluation.test.js",
+    "bytes": 7742,
+    "gzipBytes": 2376
+  },
+  {
+    "file": "dist\\types\\server\\core\\post.js",
+    "bytes": 205,
+    "gzipBytes": 181
+  },
+  {
+    "file": "dist\\types\\server\\routes\\api.js",
+    "bytes": 1847,
+    "gzipBytes": 606
+  },
+  {
+    "file": "dist\\types\\server\\routes\\evaluation.js",
+    "bytes": 1394,
+    "gzipBytes": 624
+  },
+  {
+    "file": "dist\\types\\server\\routes\\forms.js",
+    "bytes": 426,
+    "gzipBytes": 278
+  },
+  {
+    "file": "dist\\types\\server\\routes\\menu.js",
+    "bytes": 887,
+    "gzipBytes": 435
+  },
+  {
+    "file": "dist\\types\\server\\routes\\triggers.js",
+    "bytes": 730,
+    "gzipBytes": 376
+  },
+  {
+    "file": "dist\\types\\shared\\api.js",
+    "bytes": 42,
+    "gzipBytes": 62
+  },
+  {
+    "file": "dist\\types\\shared\\challenge.js",
+    "bytes": 1320,
+    "gzipBytes": 717
+  },
+  {
+    "file": "dist\\types\\shared\\scoring.js",
+    "bytes": 3594,
+    "gzipBytes": 1143
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\aiEvaluationProvider.js",
+    "bytes": 5809,
+    "gzipBytes": 1762
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\anomalyKnowledgeBase.js",
+    "bytes": 64848,
+    "gzipBytes": 10738
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\hybridDeductionEvaluator.js",
+    "bytes": 14570,
+    "gzipBytes": 3199
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\naturalLanguageTypes.js",
+    "bytes": 133,
+    "gzipBytes": 142
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\ruleBasedEvaluator.js",
+    "bytes": 5741,
+    "gzipBytes": 1574
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\semanticConcepts.js",
+    "bytes": 42866,
+    "gzipBytes": 9933
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\semanticEvaluator.js",
+    "bytes": 19646,
+    "gzipBytes": 4570
+  },
+  {
+    "file": "dist\\types\\shared\\evaluation\\textNormalization.js",
+    "bytes": 14146,
+    "gzipBytes": 4383
+  },
+  {
+    "file": "dist\\types\\tests\\core\\aiEvaluationProvider.js",
+    "bytes": 277,
+    "gzipBytes": 176
+  },
+  {
+    "file": "dist\\types\\tests\\core\\anomalyDefinitions.js",
+    "bytes": 41680,
+    "gzipBytes": 5797
+  },
+  {
+    "file": "dist\\types\\tests\\core\\anomalyEngine.js",
+    "bytes": 71199,
+    "gzipBytes": 10907
+  },
+  {
+    "file": "dist\\types\\tests\\core\\anomalyEngine.test.js",
+    "bytes": 26768,
+    "gzipBytes": 4709
+  },
+  {
+    "file": "dist\\types\\tests\\core\\anomalyKnowledgeBase.js",
+    "bytes": 189,
+    "gzipBytes": 154
+  },
+  {
+    "file": "dist\\types\\tests\\core\\anomalyTypes.js",
+    "bytes": 51,
+    "gzipBytes": 71
+  },
+  {
+    "file": "dist\\types\\tests\\core\\bedroomRoom.js",
+    "bytes": 10747,
+    "gzipBytes": 1685
+  },
+  {
+    "file": "dist\\types\\tests\\core\\cameraLayout.js",
+    "bytes": 5429,
+    "gzipBytes": 1734
+  },
+  {
+    "file": "dist\\types\\tests\\core\\cameraLayout.test.js",
+    "bytes": 5916,
+    "gzipBytes": 1510
+  },
+  {
+    "file": "dist\\types\\tests\\core\\completedEvaluation.test.js",
+    "bytes": 3795,
+    "gzipBytes": 1163
+  },
+  {
+    "file": "dist\\types\\tests\\core\\deduction.js",
+    "bytes": 27493,
+    "gzipBytes": 5624
+  },
+  {
+    "file": "dist\\types\\tests\\core\\deduction.test.js",
+    "bytes": 5290,
+    "gzipBytes": 1463
+  },
+  {
+    "file": "dist\\types\\tests\\core\\depthSorting.js",
+    "bytes": 598,
+    "gzipBytes": 355
+  },
+  {
+    "file": "dist\\types\\tests\\core\\depthSorting.test.js",
+    "bytes": 1477,
+    "gzipBytes": 535
+  },
+  {
+    "file": "dist\\types\\tests\\core\\evaluationDataset.test.js",
+    "bytes": 34595,
+    "gzipBytes": 7804
+  },
+  {
+    "file": "dist\\types\\tests\\core\\events.js",
+    "bytes": 1522,
+    "gzipBytes": 560
+  },
+  {
+    "file": "dist\\types\\tests\\core\\expandedAnomalies.test.js",
+    "bytes": 17690,
+    "gzipBytes": 4236
+  },
+  {
+    "file": "dist\\types\\tests\\core\\fairness.test.js",
+    "bytes": 6471,
+    "gzipBytes": 1951
+  },
+  {
+    "file": "dist\\types\\tests\\core\\featureFlags.js",
+    "bytes": 384,
+    "gzipBytes": 286
+  },
+  {
+    "file": "dist\\types\\tests\\core\\groundMotion.js",
+    "bytes": 574,
+    "gzipBytes": 311
+  },
+  {
+    "file": "dist\\types\\tests\\core\\groundMotion.test.js",
+    "bytes": 785,
+    "gzipBytes": 335
+  },
+  {
+    "file": "dist\\types\\tests\\core\\hybridDeductionEvaluator.js",
+    "bytes": 197,
+    "gzipBytes": 155
+  },
+  {
+    "file": "dist\\types\\tests\\core\\hybridEvaluator.test.js",
+    "bytes": 10093,
+    "gzipBytes": 2663
+  },
+  {
+    "file": "dist\\types\\tests\\core\\inputIsolation.test.js",
+    "bytes": 5414,
+    "gzipBytes": 1711
+  },
+  {
+    "file": "dist\\types\\tests\\core\\interaction.js",
+    "bytes": 7547,
+    "gzipBytes": 2241
+  },
+  {
+    "file": "dist\\types\\tests\\core\\interaction.test.js",
+    "bytes": 3556,
+    "gzipBytes": 1089
+  },
+  {
+    "file": "dist\\types\\tests\\core\\investigationLog.js",
+    "bytes": 7989,
+    "gzipBytes": 2038
+  },
+  {
+    "file": "dist\\types\\tests\\core\\investigationLog.test.js",
+    "bytes": 2407,
+    "gzipBytes": 772
+  },
+  {
+    "file": "dist\\types\\tests\\core\\mirrorRoom.js",
+    "bytes": 7796,
+    "gzipBytes": 2192
+  },
+  {
+    "file": "dist\\types\\tests\\core\\movement.js",
+    "bytes": 4269,
+    "gzipBytes": 1438
+  },
+  {
+    "file": "dist\\types\\tests\\core\\movement.test.js",
+    "bytes": 4221,
+    "gzipBytes": 1055
+  },
+  {
+    "file": "dist\\types\\tests\\core\\naturalLanguageTypes.js",
+    "bytes": 189,
+    "gzipBytes": 153
+  },
+  {
+    "file": "dist\\types\\tests\\core\\objectState.js",
+    "bytes": 19419,
+    "gzipBytes": 3966
+  },
+  {
+    "file": "dist\\types\\tests\\core\\objectState.test.js",
+    "bytes": 4432,
+    "gzipBytes": 1074
+  },
+  {
+    "file": "dist\\types\\tests\\core\\occlusion.js",
+    "bytes": 1943,
+    "gzipBytes": 762
+  },
+  {
+    "file": "dist\\types\\tests\\core\\occlusion.test.js",
+    "bytes": 1741,
+    "gzipBytes": 633
+  },
+  {
+    "file": "dist\\types\\tests\\core\\palette.js",
+    "bytes": 1823,
+    "gzipBytes": 879
+  },
+  {
+    "file": "dist\\types\\tests\\core\\phase421Regression.test.js",
+    "bytes": 6023,
+    "gzipBytes": 1902
+  },
+  {
+    "file": "dist\\types\\tests\\core\\physicsRealism.test.js",
+    "bytes": 7061,
+    "gzipBytes": 2169
+  },
+  {
+    "file": "dist\\types\\tests\\core\\playtestRegression.test.js",
+    "bytes": 45058,
+    "gzipBytes": 7705
+  },
+  {
+    "file": "dist\\types\\tests\\core\\prng.js",
+    "bytes": 713,
+    "gzipBytes": 408
+  },
+  {
+    "file": "dist\\types\\tests\\core\\realityBaseline.js",
+    "bytes": 514,
+    "gzipBytes": 294
+  },
+  {
+    "file": "dist\\types\\tests\\core\\reflection.js",
+    "bytes": 3425,
+    "gzipBytes": 1267
+  },
+  {
+    "file": "dist\\types\\tests\\core\\reflection.test.js",
+    "bytes": 4048,
+    "gzipBytes": 1207
+  },
+  {
+    "file": "dist\\types\\tests\\core\\roomPhysics.js",
+    "bytes": 3654,
+    "gzipBytes": 1153
+  },
+  {
+    "file": "dist\\types\\tests\\core\\roomTypes.js",
+    "bytes": 48,
+    "gzipBytes": 68
+  },
+  {
+    "file": "dist\\types\\tests\\core\\roomValidation.js",
+    "bytes": 4043,
+    "gzipBytes": 1213
+  },
+  {
+    "file": "dist\\types\\tests\\core\\roomValidation.test.js",
+    "bytes": 2845,
+    "gzipBytes": 941
+  },
+  {
+    "file": "dist\\types\\tests\\core\\ruleBasedEvaluator.js",
+    "bytes": 185,
+    "gzipBytes": 151
+  },
+  {
+    "file": "dist\\types\\tests\\core\\scenarioGenerator.js",
+    "bytes": 16337,
+    "gzipBytes": 4269
+  },
+  {
+    "file": "dist\\types\\tests\\core\\scenarioGenerator.test.js",
+    "bytes": 7655,
+    "gzipBytes": 2141
+  },
+  {
+    "file": "dist\\types\\tests\\core\\scenarios.js",
+    "bytes": 5834,
+    "gzipBytes": 1795
+  },
+  {
+    "file": "dist\\types\\tests\\core\\scenarios.test.js",
+    "bytes": 2760,
+    "gzipBytes": 985
+  },
+  {
+    "file": "dist\\types\\tests\\core\\semanticConcepts.js",
+    "bytes": 181,
+    "gzipBytes": 150
+  },
+  {
+    "file": "dist\\types\\tests\\core\\semanticEvaluator.js",
+    "bytes": 183,
+    "gzipBytes": 150
+  },
+  {
+    "file": "dist\\types\\tests\\core\\sessionManager.js",
+    "bytes": 27612,
+    "gzipBytes": 5108
+  },
+  {
+    "file": "dist\\types\\tests\\core\\sessionManager.test.js",
+    "bytes": 15528,
+    "gzipBytes": 3639
+  },
+  {
+    "file": "dist\\types\\tests\\core\\sessionManifests.js",
+    "bytes": 11996,
+    "gzipBytes": 2984
+  },
+  {
+    "file": "dist\\types\\tests\\core\\sessionTypes.js",
+    "bytes": 51,
+    "gzipBytes": 71
+  },
+  {
+    "file": "dist\\types\\tests\\core\\textNormalization.js",
+    "bytes": 183,
+    "gzipBytes": 151
+  },
+  {
+    "file": "dist\\types\\tests\\core\\tutorial.js",
+    "bytes": 4574,
+    "gzipBytes": 1281
+  },
+  {
+    "file": "dist\\types\\tests\\input\\inputIsolation.js",
+    "bytes": 918,
+    "gzipBytes": 490
+  },
+  {
+    "file": "dist\\types\\tests\\render\\proceduralPrimitives.js",
+    "bytes": 4296,
+    "gzipBytes": 1461
+  },
+  {
+    "file": "dist\\types\\tests\\render\\roomObjectFactory.js",
+    "bytes": 59388,
+    "gzipBytes": 12057
+  },
+  {
+    "file": "dist\\types\\tests\\render\\roomObjectFactory.test.js",
+    "bytes": 8203,
+    "gzipBytes": 1986
+  },
+  {
+    "file": "dist\\types\\tests\\render\\wardrobeClothing.js",
+    "bytes": 3013,
+    "gzipBytes": 1036
+  },
+  {
+    "file": "dist\\types\\tests\\services\\evaluation.js",
+    "bytes": 758,
+    "gzipBytes": 386
+  },
+  {
+    "file": "dist\\types\\tests\\services\\serverAiEvaluationProvider.js",
+    "bytes": 1970,
+    "gzipBytes": 828
+  },
+  {
+    "file": "dist\\types\\tools\\vite.config.js",
+    "bytes": 336,
+    "gzipBytes": 204
+  }
+]
