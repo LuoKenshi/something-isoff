@@ -83,21 +83,32 @@ const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'notebook_predicts_action',
 ]);
 
+const REFERENCE_TOKENS = new Map(
+  ANOMALY_KNOWLEDGE_BASE.map((entry) => [
+    entry.anomalyId,
+    [entry.canonicalBehavior, ...entry.positiveExamples].map(
+      (phrase) =>
+        new Set(
+          phrase
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter((token) => token.length > 2)
+        )
+    ),
+  ])
+);
+
 function computeTokenJaccard(
   reportTokens: readonly string[],
-  referencePhrases: readonly string[]
+  anomalyId: string
 ): number {
   const reportSet = new Set(reportTokens);
   if (reportSet.size === 0) return 0;
 
   let best = 0;
-  for (const phrase of referencePhrases) {
-    const refTokens = phrase
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter((t) => t.length > 2);
-    if (refTokens.length === 0) continue;
+  for (const refTokens of REFERENCE_TOKENS.get(anomalyId) ?? []) {
+    if (refTokens.size === 0) continue;
 
     let intersection = 0;
     for (const token of refTokens) {
@@ -105,7 +116,7 @@ function computeTokenJaccard(
         intersection += 1;
       }
     }
-    const union = new Set([...reportSet, ...refTokens]).size;
+    const union = reportSet.size + refTokens.size - intersection;
     const score = union > 0 ? intersection / union : 0;
     if (score > best) {
       best = score;
@@ -427,10 +438,7 @@ export function evaluateReportSemantics(input: {
     const kb = KNOWLEDGE_BY_ANOMALY_ID.get(candidate.anomalyId);
     const lexicalBonus =
       kb !== undefined
-        ? computeTokenJaccard(extraction.tokens, [
-            kb.canonicalBehavior,
-            ...kb.positiveExamples,
-          ]) * 0.14
+        ? computeTokenJaccard(extraction.tokens, candidate.anomalyId) * 0.14
         : 0;
     const adjustedScore = Math.min(
       1,

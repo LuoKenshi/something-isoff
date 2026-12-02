@@ -1,4 +1,5 @@
 import { MAX_REPORT_LENGTH } from './naturalLanguageTypes.ts';
+import { createDomainSpellingCorrector } from './domainSpelling.ts';
 
 /**
  * Conservative domain typo corrections (length >= 4, never alters negation words).
@@ -23,7 +24,6 @@ const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
   independet: 'independent',
   stoped: 'stopped',
   copyng: 'copying',
-  coping: 'copying',
   coppying: 'copying',
   bakwards: 'backwards',
   bakward: 'backwards',
@@ -138,7 +138,6 @@ const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
   humna: 'human',
   strngr: 'stranger',
   shaddows: 'shadows',
-  replicating: 'repeating',
   lagin: 'lagging',
   laging: 'lagging',
   delayd: 'delayed',
@@ -260,6 +259,8 @@ const PROTECTED_NEGATIONS = new Set([
   'nor',
 ]);
 
+const correctDomainSpelling = createDomainSpellingCorrector(SAFE_FUZZY_LEXICON);
+
 const CONTRACTION_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
   [/\b(?:isn't|isnt)\b/g, 'is not'],
   [/\b(?:aren't|arent)\b/g, 'are not'],
@@ -328,34 +329,6 @@ const ADVERSARIAL_PATTERNS: readonly RegExp[] = [
   /<\s*script\b/i,
   /\boverride\s+(?:score|evaluation|leaderboard)\b/i,
 ];
-
-function boundedLevenshtein(a: string, b: string): number {
-  if (Math.abs(a.length - b.length) > 1) return 2;
-  let i = 0;
-  let j = 0;
-  let diffs = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      i += 1;
-      j += 1;
-    } else {
-      diffs += 1;
-      if (diffs > 1) return 2;
-      if (a.length > b.length) {
-        i += 1;
-      } else if (b.length > a.length) {
-        j += 1;
-      } else {
-        i += 1;
-        j += 1;
-      }
-    }
-  }
-  if (i < a.length || j < b.length) {
-    diffs += 1;
-  }
-  return diffs;
-}
 
 /**
  * Strips control characters, HTML-unsafe brackets aren't executed (preserved escaped/plain),
@@ -489,29 +462,14 @@ export function normalizeReportText(rawText: string): {
     }
 
     const mapped = SAFE_TYPO_MAP[tok];
-    if (mapped !== undefined) {
+    if (typeof mapped === 'string') {
       for (const part of mapped.split(' ')) {
         if (part) tokens.push(part);
       }
       continue;
     }
 
-    // Conservative 1-edit lookup only on >=5 char words not already valid short words
-    if (tok.length >= 5 && !SAFE_FUZZY_LEXICON.includes(tok)) {
-      let fuzzyMatch: string | null = null;
-      for (const candidate of SAFE_FUZZY_LEXICON) {
-        if (boundedLevenshtein(tok, candidate) <= 1) {
-          fuzzyMatch = candidate;
-          break;
-        }
-      }
-      if (fuzzyMatch !== null) {
-        tokens.push(fuzzyMatch);
-        continue;
-      }
-    }
-
-    tokens.push(tok);
+    tokens.push(correctDomainSpelling(tok));
   }
 
   const normalizedText = tokens

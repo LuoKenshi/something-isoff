@@ -13,7 +13,7 @@
     "login": "devvit login",
     "prettier": "prettier --write .",
     "test:types": "tsc --build",
-    "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\""
+    "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test --test-concurrency=1 \"src/**/*.test.ts\""
   },
   "engines": {
     "node": ">=24.0.0"
@@ -22,8 +22,10 @@
     "@devvit/start": "0.15.6",
     "@devvit/web": "0.15.6",
     "@hono/node-server": "2.1.6",
+    "compromise": "14.21.0",
     "devvit": "0.15.6",
     "hono": "4.13.17",
+    "mnemonist": "0.40.8",
     "phaser": "4.2.1"
   },
   "devDependencies": {

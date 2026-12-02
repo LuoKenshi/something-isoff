@@ -1,0 +1,113 @@
+{
+  "version": "room-lexicon-v1",
+  "revision": "9b6aca775ae10ad3d2dc9956e8ad42a4ce1e076b",
+  "source": "https://github.com/globalwordnet/english-wordnet",
+  "license": "CC-BY-4.0 and underlying Princeton WordNet license",
+  "senses": [
+    {
+      "action": "move",
+      "sourceFile": "verb.motion.yaml",
+      "synset": "01854282-v",
+      "members": ["move", "displace"],
+      "hypernyms": ["00126072-v"]
+    },
+    {
+      "action": "move",
+      "sourceFile": "verb.motion.yaml",
+      "synset": "01887337-v",
+      "members": ["shift", "reposition"],
+      "hypernyms": ["01854282-v"]
+    },
+    {
+      "action": "move",
+      "sourceFile": "verb.change.yaml",
+      "synset": "00415334-v",
+      "members": ["relocate"],
+      "hypernyms": ["01854282-v"]
+    },
+    {
+      "action": "exchange",
+      "sourceFile": "verb.change.yaml",
+      "synset": "00140571-v",
+      "members": ["switch", "exchange"],
+      "hypernyms": ["00138328-v"]
+    },
+    {
+      "action": "duplicate",
+      "sourceFile": "verb.change.yaml",
+      "synset": "00247103-v",
+      "members": ["double", "duplicate"],
+      "hypernyms": ["00248276-v"]
+    },
+    {
+      "action": "hover",
+      "sourceFile": "verb.motion.yaml",
+      "synset": "01948111-v",
+      "members": ["levitate", "hover"],
+      "hypernyms": ["01944262-v"]
+    },
+    {
+      "action": "delay",
+      "sourceFile": "verb.motion.yaml",
+      "synset": "02001894-v",
+      "members": ["lag", "fall behind"],
+      "hypernyms": ["02002464-v"]
+    },
+    {
+      "action": "rotate",
+      "sourceFile": "verb.motion.yaml",
+      "synset": "02048992-v",
+      "members": ["revolve", "rotate"],
+      "hypernyms": ["02100445-v"]
+    },
+    {
+      "action": "disappear",
+      "sourceFile": "verb.perception.yaml",
+      "synset": "02160976-v",
+      "members": ["vanish", "disappear"],
+      "hypernyms": ["02615799-v"]
+    },
+    {
+      "action": "change",
+      "sourceFile": "verb.change.yaml",
+      "synset": "00122978-v",
+      "members": ["change", "alter", "vary"],
+      "hypernyms": ["02372362-v"]
+    },
+    {
+      "action": "repeat",
+      "sourceFile": "verb.change.yaml",
+      "synset": "00343988-v",
+      "members": ["recur", "repeat"],
+      "hypernyms": ["00340744-v"]
+    },
+    {
+      "action": "invert",
+      "sourceFile": "verb.change.yaml",
+      "synset": "00387386-v",
+      "members": ["invert", "reverse"],
+      "hypernyms": ["00126072-v"]
+    },
+    {
+      "action": "wardrobe",
+      "sourceFile": "noun.artifact.yaml",
+      "synset": "04557470-n",
+      "members": ["wardrobe", "closet"],
+      "hypernyms": ["03410635-n"]
+    },
+    {
+      "action": "mug",
+      "sourceFile": "noun.artifact.yaml",
+      "synset": "03802912-n",
+      "members": ["mug"],
+      "hypernyms": ["03246199-n"]
+    },
+    {
+      "action": "chair",
+      "sourceFile": "noun.artifact.yaml",
+      "synset": "03005231-n",
+      "members": ["chair"],
+      "hypernyms": ["04169042-n"]
+    }
+  ]
+}

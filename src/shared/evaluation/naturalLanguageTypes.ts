@@ -1,3 +1,5 @@
+import type { StructuredObservation } from './structuredObservation.ts';
+
 export const MAX_REPORT_LENGTH = 300;
 export const EVALUATOR_VERSION = 'nl-eval-v2';
 
@@ -28,6 +30,7 @@ export type RejectionReasonCategory =
   | 'technical_failure';
 
 export type SemanticExtractionResult = {
+  readonly observation?: StructuredObservation;
   readonly sanitizedText: string;
   readonly normalizedText: string;
   readonly tokens: readonly string[];

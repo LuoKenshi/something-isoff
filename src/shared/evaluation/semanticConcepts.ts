@@ -1,5 +1,13 @@
 import type { SemanticExtractionResult } from './naturalLanguageTypes.ts';
 import {
+  analyzeObservation,
+  lexicalClauseVariants,
+} from './structuredObservation.ts';
+import {
+  deriveObservationConcepts,
+  deniesConcept,
+} from './observationConcepts.ts';
+import {
   normalizeReportText,
   resolveContextualPronouns,
 } from './textNormalization.ts';
@@ -916,12 +924,11 @@ export function extractSemanticConcepts(
     options?.selectedObjectId
   );
 
-  const clauses = contextual.text
-    .split(
-      /[.!?;]+|\b(?:but|yet|however|although)\b|\band\s+(?=(?:also\s+)?(?:it|the|my|did|does|is|are|was|were|not|never|stopped)\b)/
-    )
-    .map((c) => c.trim())
-    .filter((c) => c.length > 0);
+  const observation = analyzeObservation(
+    contextual.text,
+    options?.selectedObjectId
+  );
+  const clauses = observation.clauses.flatMap(lexicalClauseVariants);
 
   const concepts = new Set<string>();
   const negatedConcepts = new Set<string>();
@@ -933,7 +940,10 @@ export function extractSemanticConcepts(
         const match = pattern.exec(clause);
         if (match === null) continue;
 
-        if (rule.negatable && isClauseNegatedForPattern(clause, match.index)) {
+        if (
+          deniesConcept(clause, rule.concept) ||
+          (rule.negatable && isClauseNegatedForPattern(clause, match.index))
+        ) {
           negatedConcepts.add(rule.concept);
         } else {
           concepts.add(rule.concept);
@@ -941,6 +951,25 @@ export function extractSemanticConcepts(
         break;
       }
     }
+  }
+
+  const structured = deriveObservationConcepts(observation);
+  structured.concepts.forEach((concept) => concepts.add(concept));
+  structured.negatedConcepts.forEach((concept) => negatedConcepts.add(concept));
+
+  // A player's ordinary action is not autonomous object movement. Retain a
+  // later independent clause ("I moved it; it returned by itself").
+  const movementClauses = observation.clauses.filter((clause) =>
+    clause.actions.some((action) =>
+      ['move', 'exchange', 'return'].includes(action.kind)
+    )
+  );
+  if (
+    movementClauses.length > 0 &&
+    movementClauses.every((clause) => clause.playerInvolvement === 'explicit')
+  ) {
+    concepts.delete('moved_position');
+    concepts.delete('pillow_returned');
   }
 
   for (const concept of concepts) {
@@ -1035,6 +1064,7 @@ export function extractSemanticConcepts(
   const unrelatedAnomalyClaimCount = signatureBuckets.filter(Boolean).length;
 
   return {
+    observation,
     sanitizedText,
     normalizedText: contextual.text,
     tokens,
