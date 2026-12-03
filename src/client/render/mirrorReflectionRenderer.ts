@@ -143,6 +143,8 @@ export class MirrorReflectionRenderer {
         this.roomView.getState('bed').pillowLifted,
         this.roomView.getState('lamp').isOn,
         this.roomView.getState('wardrobe').isOpen,
+        this.roomView.getState('desk').deskFocus,
+        roomOverrides?.deskArrangement,
         roomOverrides?.chairPosition,
         roomOverrides?.chairFacingDir,
         roomOverrides?.chairElevationOffset,
@@ -202,6 +204,10 @@ export class MirrorReflectionRenderer {
     this.head.setY(-40);
     this.leftArm.setY(-37);
     this.rightArm.setY(-37);
+    this.leftArm.setScale(1);
+    this.rightArm.setScale(1);
+    this.leftLeg.setScale(1);
+    this.rightLeg.setScale(1);
 
     const coatTint =
       state.appearanceVariant === 'crimson-coat'
@@ -289,10 +295,15 @@ export class MirrorReflectionRenderer {
         [this.head, sourcePose.head],
       ] satisfies readonly (readonly [
         Phaser.GameObjects.Image,
-        { readonly y: number; readonly rotation: number },
+        {
+          readonly y: number;
+          readonly rotation: number;
+          readonly scaleY: number;
+        },
       ])[]) {
         part.setY(source.y);
         part.setRotation(source.rotation);
+        part.setScale(1, source.scaleY);
       }
     }
 
@@ -301,6 +312,17 @@ export class MirrorReflectionRenderer {
 
   getLatestState(): MirrorReflectionState {
     return this.latestState;
+  }
+
+  getPose(): CharacterPose {
+    return {
+      leftLeg: this.leftLeg,
+      rightLeg: this.rightLeg,
+      leftArm: this.leftArm,
+      rightArm: this.rightArm,
+      torso: this.torso,
+      head: this.head,
+    };
   }
 
   getRoomSurfaces(): readonly MirrorSurface[] {

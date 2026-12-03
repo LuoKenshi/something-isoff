@@ -1,5 +1,3 @@
-import { evaluateReportSemantics } from './semanticEvaluator.ts';
-
 export type TutorialStepId =
   | 'move'
   | 'interact'
@@ -34,8 +32,8 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Interact',
     desktopInstruction:
-      'Walk up to something (Lamp, Wardrobe, Door, Bed) and press E or click it.',
-    touchInstruction: 'Walk up to something and tap it or tap ACT.',
+      'Walk to the lamp, door or wardrobe. Press E or click its action button to use it.',
+    touchInstruction: 'Walk to the lamp, door or wardrobe, then tap Interact.',
   },
   {
     id: 'inspect',
@@ -43,9 +41,9 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Look Closely',
     desktopInstruction:
-      'Walk to the Window, Clock, or Desk and press E to take a closer look.',
+      'Walk to the window, clock or desk. Press E to inspect it, then close the view.',
     touchInstruction:
-      'Walk to the Window, Clock, or Desk and tap ACT for a closer look.',
+      'Walk to the window, clock or desk. Tap Interact to inspect it, then close the view.',
   },
   {
     id: 'camera',
@@ -70,9 +68,9 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Report',
     desktopInstruction:
-      'Check the Window, press F or click REPORT, and write what looks wrong in your own words.',
+      'This room is normal. Press F near an object and save a practice observation in your own words.',
     touchInstruction:
-      'Check the Window, tap REPORT, and write what looks wrong in your own words.',
+      'This room is normal. Tap Report near an object and save a practice observation.',
   },
   {
     id: 'submit',
@@ -80,9 +78,9 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Finish',
     desktopInstruction:
-      'Choose Menu, then Submit to finish the room and see how reports work.',
+      'In Menu > Reports, choose Nothing seems out of place, clear the practice report, then Submit reality.',
     touchInstruction:
-      'Choose Menu, then Submit to finish the room and see how reports work.',
+      'In Menu > Reports, choose Nothing seems out of place, clear the practice report, then Submit reality.',
   },
 ];
 
@@ -152,27 +150,12 @@ export class TutorialController {
   }
 
   onDraftRecorded(
-    objectId: string,
-    deductionId: string,
+    _objectId: string,
+    _deductionId: string,
     reportText = ''
   ): void {
     if (this.currentId() !== 'report') return;
-    if (objectId === 'window' && deductionId === 'window:upside-down') {
-      this.advance();
-      return;
-    }
-    if (
-      (objectId === 'window' || objectId === 'room') &&
-      reportText.trim().length > 0
-    ) {
-      const sem = evaluateReportSemantics({
-        objectId,
-        text: reportText,
-      });
-      if (sem.result.canonicalDeductionId === 'window:upside-down') {
-        this.advance();
-      }
-    }
+    if (reportText.trim().length > 0) this.advance();
   }
 
   onRealitySubmitted(): void {

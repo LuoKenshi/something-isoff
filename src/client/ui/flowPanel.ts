@@ -20,8 +20,12 @@ export class FlowPanel {
     for (const event of [
       'pointerdown',
       'pointerup',
+      'mousedown',
+      'mouseup',
+      'click',
       'wheel',
       'touchstart',
+      'touchend',
       'keydown',
       'keyup',
     ])

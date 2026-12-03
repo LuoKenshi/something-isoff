@@ -15,6 +15,7 @@ export type CameraLayoutInput = {
   readonly visualBounds: Rect;
   readonly virtualControlsVisible: boolean;
   readonly inspectionZoom: number | null;
+  readonly tutorialActive?: boolean;
 };
 
 export type CameraFraming = {
@@ -70,7 +71,7 @@ export function computeViewportInsets(
     if (isCompactPortrait) {
       return {
         top,
-        bottom: 132,
+        bottom: 186,
         left: 12,
         right: 12,
       };
@@ -78,14 +79,14 @@ export function computeViewportInsets(
     if (isCompactLandscape) {
       return {
         top,
-        bottom: 18,
+        bottom: 54,
         left: 118,
         right: 118,
       };
     }
     return {
       top,
-      bottom: 120,
+      bottom: 174,
       left: 24,
       right: 24,
     };
@@ -94,7 +95,7 @@ export function computeViewportInsets(
   if (isCompactLandscape) {
     return {
       top,
-      bottom: 32,
+      bottom: 54,
       left: 18,
       right: 18,
     };
@@ -102,7 +103,7 @@ export function computeViewportInsets(
 
   return {
     top,
-    bottom: 40,
+    bottom: 70,
     left: 20,
     right: 20,
   };
@@ -117,11 +118,15 @@ export function computeCameraFraming(input: CameraLayoutInput): CameraFraming {
   const safeH = Math.max(input.viewportHeight, 1);
   const { visualBounds } = input;
 
-  const insets = computeViewportInsets(
+  const baseInsets = computeViewportInsets(
     safeW,
     safeH,
     input.virtualControlsVisible
   );
+  const insets = {
+    ...baseInsets,
+    bottom: baseInsets.bottom + (input.tutorialActive ? 96 : 0),
+  };
 
   const availableW = Math.max(safeW - insets.left - insets.right, 64);
   const availableH = Math.max(safeH - insets.top - insets.bottom, 64);

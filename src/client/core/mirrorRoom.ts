@@ -187,10 +187,25 @@ export function buildMirrorRoomSurfaces(
               distance
             );
         const mugs = overrides?.deskMugCount ?? 1;
+        const swap = overrides?.deskArrangement === 1;
+        box(
+          {
+            x: position.x + (swap ? 14 : -37),
+            y: position.y - 34,
+            width: 26,
+            height: 17,
+          },
+          top,
+          top + 2,
+          state.deskFocus === 'notebook'
+            ? PALETTE.clockFace
+            : PALETTE.woodFront,
+          distance - 0.05
+        );
         for (let i = 0; i < mugs; i++)
           box(
             {
-              x: position.x + 27 - i * 15,
+              x: position.x + (swap ? -29 : 27) - i * 15,
               y: position.y - 18,
               width: 7,
               height: 7,
@@ -206,15 +221,28 @@ export function buildMirrorRoomSurfaces(
       const lift = overrides?.chairElevationOffset ?? 0;
       box(rect, lift + 16, lift + 22, PALETTE.fabricFront, distance);
       // Facing north puts the backrest on the south side; reversal stays authored.
-      const backY =
-        overrides?.chairFacingDir === 's' ? rect.y : rect.y + rect.height - 5;
-      box(
-        { ...rect, y: backY, height: 5 },
-        lift + 20,
-        lift + 54,
-        PALETTE.fabricFront,
-        distance
-      );
+      const facing = overrides?.chairFacingDir ?? 'n';
+      const side = facing === 'e' || facing === 'w';
+      const back = side
+        ? {
+            x: facing === 'e' ? rect.x : rect.x + rect.width - 4,
+            y: rect.y,
+            width: 4,
+            height: rect.height,
+          }
+        : {
+            ...rect,
+            y: facing === 's' ? rect.y : rect.y + rect.height - 4,
+            height: 4,
+          };
+      box(back, lift + 48, lift + 54, PALETTE.woodTop, distance);
+      box(back, lift + 27, lift + 31, PALETTE.woodFront, distance);
+      for (let i = 0; i < 4; i++) {
+        const slat = side
+          ? { ...back, y: back.y + (i * (back.height - 3)) / 3, height: 3 }
+          : { ...back, x: back.x + (i * (back.width - 3)) / 3, width: 3 };
+        box(slat, lift + 20, lift + 49, PALETTE.woodSide, distance);
+      }
       for (const x of [rect.x + 3, rect.x + rect.width - 7])
         box(
           { x, y: rect.y + 3, width: 4, height: rect.height - 6 },

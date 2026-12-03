@@ -1,4 +1,7 @@
 import type * as Phaser from 'phaser';
+import { drawFigure } from './figureDrawing.ts';
+import { toCardinalFacing } from '../core/movement.ts';
+import type { CharacterPose } from '../core/characterPose.ts';
 import { clipToMirror, type MirrorSurface } from '../core/mirrorRoom.ts';
 import { PALETTE } from '../core/palette.ts';
 import {
@@ -52,7 +55,8 @@ export function drawMirrorPreview(
   g: Phaser.GameObjects.Graphics,
   state: MirrorReflectionState,
   surfaces: readonly MirrorSurface[],
-  target: Rect
+  target: Rect,
+  pose?: CharacterPose
 ): void {
   const glass = BEDROOM_MIRROR_CONFIG.glassRect;
   const zoom = Math.min(
@@ -114,13 +118,23 @@ export function drawMirrorPreview(
         : state.appearanceVariant === 'tall-crest'
           ? 0x436a6e
           : PALETTE.playerCoat;
-    rect(-8, -18, 6, 18, PALETTE.darkDetail);
-    rect(2, -18, 6, 18, PALETTE.darkDetail);
-    rect(-12, -40, 24, 24, coat);
-    rect(-8, -42, 16, 5, PALETTE.playerAccent);
-    rect(-10, -62, 20, 22, PALETTE.playerSkin);
-    rect(-10, -62, 20, state.facing === 'n' ? 22 : 8, PALETTE.playerHair);
-    if (state.armWaveAngle !== undefined) rect(12, -57, 5, 25, coat);
+    drawFigure(
+      (points, color) => {
+        const clipped = clipToMirror(
+          points.map((p) => ({
+            x: state.worldX + p.x * state.scale,
+            y: state.worldY + p.y * state.scale,
+          })),
+          glass
+        );
+        if (clipped.length < 3) return;
+        g.fillStyle(color, state.alpha);
+        fillPolygon(g, clipped);
+      },
+      toCardinalFacing(state.facing),
+      pose,
+      coat
+    );
     if (state.appearanceVariant === 'hat') {
       rect(-13, -56, 26, 4, PALETTE.darkDetail);
       rect(-8, -68, 16, 12, PALETTE.darkDetail);

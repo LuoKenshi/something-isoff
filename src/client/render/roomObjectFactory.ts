@@ -1,3 +1,5 @@
+import { drawBroadcastRoom } from './broadcastRoom.ts';
+import { drawExterior } from './windowExterior.ts';
 import { drawMug, drawDeskNotebook } from './deskProps.ts';
 import { drawWardrobeClothing } from './wardrobeClothing.ts';
 import { BED_EXTENSION_LENGTH } from '../core/roomPhysics.ts';
@@ -979,47 +981,16 @@ function drawWindow(
         g.fillCircle(clampedMoonX, 20, 6);
       }
     } else {
-      g.fillStyle(PALETTE.windowGlassBright, 1);
-      g.fillRect(px, 7, paneW, paneH);
-      if (idx === 0 || windowMode === 'two-moons') {
-        g.fillStyle(0xf5f2d8, 1);
-        g.fillCircle(
-          px + paneW * 0.65,
-          windowMode === 'inverted' ? 7 + paneH * 0.8 : 18,
-          6
-        );
-      }
-
-      if (windowMode === 'inverted') {
-        // A07: Hills and rooftops hanging upside down from the top edge
-        g.fillStyle(0x7d8f98, 1);
-        g.beginPath();
-        g.moveTo(px, 7);
-        g.lineTo(px, 7 + paneH * 0.38);
-        g.lineTo(px + paneW * 0.45, 7 + paneH * 0.54);
-        g.lineTo(px + paneW, 7 + paneH * 0.34);
-        g.lineTo(px + paneW, 7);
-        g.closePath();
-        g.fillPath();
-
-        g.fillStyle(0x5e6d75, 1);
-        g.fillRect(px + 4, 7, 14, paneH * 0.34);
-        g.fillRect(px + paneW - 18, 7, 12, paneH * 0.42);
-      } else {
-        g.fillStyle(0x7d8f98, 1);
-        g.beginPath();
-        g.moveTo(px, 7 + paneH);
-        g.lineTo(px, 7 + paneH * 0.64);
-        g.lineTo(px + paneW * 0.45, 7 + paneH * 0.48);
-        g.lineTo(px + paneW, 7 + paneH * 0.68);
-        g.lineTo(px + paneW, 7 + paneH);
-        g.closePath();
-        g.fillPath();
-
-        g.fillStyle(0x5e6d75, 1);
-        g.fillRect(px + 4, 7 + paneH * 0.66, 14, paneH * 0.34);
-        g.fillRect(px + paneW - 18, 7 + paneH * 0.58, 12, paneH * 0.42);
-      }
+      drawExterior(
+        g,
+        px,
+        7,
+        paneW,
+        paneH,
+        idx,
+        windowMode === 'inverted',
+        idx === 0 || windowMode === 'two-moons'
+      );
     }
 
     g.fillStyle(0xffffff, 0.16);
@@ -1579,7 +1550,7 @@ function drawDesk(
   drawDeskNotebook(
     g,
     nbX - 2,
-    nbY,
+    nbY - 10,
     28,
     18,
     deskFocus === 'notebook',
@@ -1610,95 +1581,64 @@ function drawChair(
   h: number,
   facingDir: 'n' | 's' | 'e' | 'w' = 'n'
 ): void {
-  const legH = 16;
-  const frontW = w - 6;
-
+  const seatY = h - 23;
+  const side = facingDir === 'e' || facingDir === 'w';
+  // Four tapered oak legs, rear stretchers and a padded seat in every orientation.
   drawFurnitureLegs(g, [
+    { x: 8, topY: seatY - 10, width: 4, height: 26, color: PALETTE.woodDark },
     {
-      x: 5,
-      topY: h - legH,
+      x: w - 9,
+      topY: seatY - 10,
       width: 4,
-      height: legH,
-      color: PALETTE.darkDetailDeep,
-    },
-    {
-      x: frontW - 9,
-      topY: h - legH,
-      width: 4,
-      height: legH,
-      color: PALETTE.darkDetailDeep,
-    },
-  ]);
-
-  if (facingDir === 's') {
-    // Backrest behind cushion facing camera (South)
-    drawObliqueBox(g, {
-      x: 4,
-      bottomY: h - legH - 12,
-      width: w - 8,
-      depth: 7,
       height: 26,
-      colors: {
-        top: PALETTE.darkDetailLight,
-        front: PALETTE.darkDetail,
-        side: PALETTE.darkDetailDeep,
-      },
-    });
-  }
-
+      color: PALETTE.woodDark,
+    },
+    { x: 4, topY: seatY, width: 4, height: 23, color: PALETTE.woodSide },
+    { x: w - 14, topY: seatY, width: 4, height: 23, color: PALETTE.woodSide },
+  ]);
+  g.fillStyle(PALETTE.woodFront, 1);
+  g.fillRect(6, h - 10, w - 17, 3);
+  const back = () => {
+    if (side) {
+      const bx = facingDir === 'e' ? 4 : w - 12;
+      g.fillStyle(PALETTE.woodSide, 1);
+      g.fillRect(bx, 8, 4, seatY - 4);
+      g.fillRect(bx + 5, 4, 4, seatY - 4);
+      g.fillStyle(PALETTE.woodTop, 1);
+      g.fillRect(bx, 5, 10, 5);
+      for (let row = 0; row < 3; row++) g.fillRect(bx, 15 + row * 7, 9, 3);
+    } else {
+      const by = facingDir === 'n' ? 15 : 3;
+      g.fillStyle(PALETTE.woodSide, 1);
+      g.fillRect(5, by + 2, 4, seatY - by + 5);
+      g.fillRect(w - 14, by + 2, 4, seatY - by + 5);
+      g.fillStyle(PALETTE.woodTop, 1);
+      g.fillRoundedRect(4, by, w - 13, 6, 2);
+      // Open spaces between matching narrow slats replace the solid block.
+      g.fillStyle(PALETTE.woodFront, 1);
+      for (let col = 0; col < 3; col++)
+        g.fillRect(12 + (col * (w - 28)) / 2, by + 6, 3, 15);
+      g.fillRect(7, by + 20, w - 18, 4);
+      g.fillStyle(PALETTE.floorPlankHighlight, 0.55);
+      g.fillRect(7, by + 1, w - 19, 1);
+    }
+  };
+  if (facingDir === 's') back();
   drawObliqueBox(g, {
     x: 2,
-    bottomY: h - legH + 2,
+    bottomY: seatY + 4,
     width: w - 4,
-    depth: 20,
-    height: 8,
+    depth: 14,
+    height: 6,
     colors: {
       top: PALETTE.fabricTop,
       front: PALETTE.fabricFront,
       side: PALETTE.fabricSide,
     },
   });
-
-  if (facingDir === 'n') {
-    drawObliqueBox(g, {
-      x: 4,
-      bottomY: h - legH + 3,
-      width: w - 8,
-      depth: 7,
-      height: 26,
-      colors: {
-        top: PALETTE.darkDetailLight,
-        front: PALETTE.darkDetail,
-        side: PALETTE.darkDetailDeep,
-      },
-    });
-  } else if (facingDir === 'w') {
-    drawObliqueBox(g, {
-      x: w - 12,
-      bottomY: h - legH + 2,
-      width: 10,
-      depth: 20,
-      height: 26,
-      colors: {
-        top: PALETTE.darkDetailLight,
-        front: PALETTE.darkDetail,
-        side: PALETTE.darkDetailDeep,
-      },
-    });
-  } else if (facingDir === 'e') {
-    drawObliqueBox(g, {
-      x: 2,
-      bottomY: h - legH + 2,
-      width: 10,
-      depth: 20,
-      height: 26,
-      colors: {
-        top: PALETTE.darkDetailLight,
-        front: PALETTE.darkDetail,
-        side: PALETTE.darkDetailDeep,
-      },
-    });
-  }
+  g.lineStyle(0.8, PALETTE.pillowShadow, 0.6);
+  g.strokeRect(8, seatY - 12, w - 19, 8);
+  if (facingDir !== 's') back();
 }
 
 function drawTelevision(
@@ -1832,74 +1772,7 @@ export function drawTvChannelContent(
     overrides?.tvFeedOverride === 'frozen-room' ||
     overrides?.tvFeedOverride === 'missing-furniture'
   ) {
-    const isFrozen = overrides?.tvFeedOverride === 'frozen-room';
-    const missing = overrides?.tvMissingFurnitureId;
-    const snap = isFrozen
-      ? overrides?.tvFrozenSnapshot
-      : overrides?.tvRoomSnapshot;
-
-    const wallH = Math.round(h * 0.42);
-    g.fillStyle(PALETTE.wallMain, 1);
-    g.fillRect(x, y, w, wallH);
-    g.fillStyle(PALETTE.floorBase, 1);
-    g.fillRect(x, y + wallH, w, h - wallH);
-    // Window & Door on back wall
-    g.fillStyle(PALETTE.windowGlassBright, 0.9);
-    g.fillRect(x + w * 0.36, y + h * 0.08, w * 0.16, h * 0.22);
-    g.fillStyle(PALETTE.woodFront, 1);
-    g.fillRect(x + w * 0.08, y + h * 0.14, w * 0.11, h * 0.34);
-
-    // Desk (+ chair) unless missing-furniture omitted 'desk'
-    if (missing !== 'desk') {
-      g.fillStyle(PALETTE.woodTop, 1);
-      g.fillRect(x + w * 0.34, y + h * 0.42, w * 0.18, h * 0.14);
-    }
-    g.fillStyle(PALETTE.fabricFront, 1);
-    g.fillRect(x + w * 0.4, y + h * 0.56, w * 0.06, h * 0.1);
-
-    // Wardrobe (west) unless missing-furniture omitted 'wardrobe'
-    if (missing !== 'wardrobe') {
-      g.fillStyle(PALETTE.woodDark, 1);
-      g.fillRect(x + w * 0.07, y + h * 0.52, w * 0.13, h * 0.26);
-      if (snap?.wardrobeOpen) {
-        g.fillStyle(PALETTE.woodDark, 0.7);
-        g.fillRect(x + w * 0.05, y + h * 0.54, w * 0.03, h * 0.22);
-      }
-    }
-
-    // Bed (east) unless missing-furniture omitted 'bed'
-    if (missing !== 'bed') {
-      g.fillStyle(PALETTE.fabricFront, 1);
-      g.fillRect(x + w * 0.76, y + h * 0.48, w * 0.18, h * 0.32);
-      g.fillStyle(PALETTE.pillow, 1);
-      g.fillRect(x + w * 0.78, y + h * 0.49, w * 0.14, h * 0.09);
-    }
-
-    // Lamp glow if snap is on (or default on for room feed)
-    if (snap === undefined || snap.lampOn) {
-      g.fillStyle(PALETTE.lampGlow, 0.55);
-      g.fillCircle(x + w * 0.68, y + h * 0.4, Math.max(3, h * 0.1));
-    }
-
-    if (snap !== undefined) {
-      // The ordinary feed tracks the player; A17 retains earlier coordinates.
-      const normX = Math.max(0.16, Math.min(0.84, (snap.playerX - 100) / 760));
-      const normY = Math.max(
-        0.45,
-        Math.min(0.88, 0.42 + ((snap.playerY - 180) / 460) * 0.48)
-      );
-      const px = x + w * normX;
-      const py = y + h * normY;
-      g.fillStyle(PALETTE.playerCoat, 1);
-      g.fillRect(
-        px - Math.max(2, w * 0.03),
-        py - Math.max(4, h * 0.14),
-        Math.max(4, w * 0.06),
-        Math.max(4, h * 0.14)
-      );
-      g.fillStyle(PALETTE.playerAccent, 1);
-      g.fillCircle(px, py - Math.max(5, h * 0.17), Math.max(1.8, w * 0.025));
-    }
+    drawBroadcastRoom(g, x, y, w, h, overrides, false, drawRoomObjectGraphics);
     return;
   }
 
@@ -1940,58 +1813,7 @@ export function drawTvChannelContent(
     g.fillStyle(0x7d95a6, 0.9);
     g.fillCircle(x + w * 0.5, y + h * 0.5, Math.max(3, h * 0.16));
   } else if (channel === 'channel-zero') {
-    // A03: Hidden Channel Zero showing high-contrast miniature bedroom + two distinct figures
-    const wallH = Math.round(h * 0.44);
-    const floorH = h - wallH;
-    // Upper sage wall & lighter floor area for crisp silhouette contrast
-    g.fillStyle(0x9ca79d, 1);
-    g.fillRect(x, y, w, wallH);
-    g.fillStyle(0xb99c7b, 1);
-    g.fillRect(x, y + wallH, w, floorH);
-
-    // Subtle sunlit window frame on back wall (right-center) & door frame (left)
-    g.fillStyle(0xdfe8ec, 0.92);
-    g.fillRect(x + w * 0.48, y + h * 0.08, w * 0.24, h * 0.24);
-    g.fillStyle(0x6c584c, 1);
-    g.fillRect(x + w * 0.07, y + h * 0.14, w * 0.14, h * 0.42);
-    // Rug on floor beneath center-right area
-    g.fillStyle(0xc6b59b, 1);
-    g.fillRect(x + w * 0.36, y + h * 0.56, w * 0.44, h * 0.28);
-    // Wardrobe & bed silhouettes at edges (kept clear of both figures)
-    g.fillStyle(0x5c4738, 1);
-    g.fillRect(x + w * 0.81, y + h * 0.3, w * 0.15, h * 0.46);
-
-    // Figure 1 (right-center): resembles player character in blue-slate coat & warm head
-    const f1X = x + w * 0.61;
-    const f1HeadY = y + h * 0.41;
-    const f1W = Math.max(4, w * 0.11);
-    const legW = Math.max(1.5, f1W * 0.36);
-    g.fillStyle(0x1f242c, 0.35);
-    g.fillEllipse(f1X, y + h * 0.78, f1W * 1.4, Math.max(2, h * 0.08));
-    g.fillStyle(PALETTE.playerCoat, 1);
-    g.fillRect(f1X - f1W / 2, f1HeadY + h * 0.09, f1W, h * 0.19);
-    g.fillStyle(0x2d343e, 1);
-    g.fillRect(f1X - f1W * 0.42, f1HeadY + h * 0.27, legW, h * 0.11);
-    g.fillRect(f1X + f1W * 0.06, f1HeadY + h * 0.27, legW, h * 0.11);
-    g.fillStyle(PALETTE.playerAccent, 1);
-    g.fillCircle(f1X, f1HeadY + h * 0.03, Math.max(2, w * 0.045));
-
-    // Figure 2 (left-center, well separated): unexplained dark silhouette entity with pale head
-    const f2X = x + w * 0.27;
-    const f2HeadY = y + h * 0.37;
-    const f2W = Math.max(4, w * 0.115);
-    const f2LegW = Math.max(1.5, f2W * 0.36);
-    g.fillStyle(0x12151b, 0.45);
-    g.fillEllipse(f2X, y + h * 0.77, f2W * 1.45, Math.max(2, h * 0.08));
-    // Pale subtle rim/halo behind dark torso for unambiguous separation
-    g.fillStyle(0xe8e5dc, 0.42);
-    g.fillRect(f2X - f2W * 0.62, f2HeadY + h * 0.08, f2W * 1.24, h * 0.22);
-    g.fillStyle(0x11151d, 1);
-    g.fillRect(f2X - f2W / 2, f2HeadY + h * 0.09, f2W, h * 0.21);
-    g.fillRect(f2X - f2W * 0.42, f2HeadY + h * 0.29, f2LegW, h * 0.11);
-    g.fillRect(f2X + f2W * 0.06, f2HeadY + h * 0.29, f2LegW, h * 0.11);
-    g.fillStyle(0xe8e5dc, 1);
-    g.fillCircle(f2X, f2HeadY + h * 0.03, Math.max(2, w * 0.045));
+    drawBroadcastRoom(g, x, y, w, h, overrides, true, drawRoomObjectGraphics);
   } else {
     const colors = [
       0xd9d6cd, 0xe9c46a, 0x76c7c0, 0x6fcf97, 0xb5838d, 0xd66853, 0x457b9d,

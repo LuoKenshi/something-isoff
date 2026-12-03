@@ -1,0 +1,356 @@
+{
+  "errors": [],
+  "results": [
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "television",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "A03",
+      "object": "television",
+      "anomalies": [
+        {
+          "id": "A03",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "window",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "A07",
+      "object": "window",
+      "anomalies": [
+        {
+          "id": "A07",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "A47",
+      "object": "window",
+      "anomalies": [
+        {
+          "id": "A47",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "mirror",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "clock",
+      "anomalies": [],
+      "clockNumbers": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "width": 780,
+      "id": "A10",
+      "object": "chair",
+      "anomalies": [
+        {
+          "id": "A10",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "chair",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "desk",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "wardrobe",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 780,
+      "id": "normal",
+      "object": "bed",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "television",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "A03",
+      "object": "television",
+      "anomalies": [
+        {
+          "id": "A03",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "window",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "A07",
+      "object": "window",
+      "anomalies": [
+        {
+          "id": "A07",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "A47",
+      "object": "window",
+      "anomalies": [
+        {
+          "id": "A47",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "mirror",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "clock",
+      "anomalies": [],
+      "clockNumbers": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "width": 390,
+      "id": "A10",
+      "object": "chair",
+      "anomalies": [
+        {
+          "id": "A10",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "chair",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "desk",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "wardrobe",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 390,
+      "id": "normal",
+      "object": "bed",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "television",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "A03",
+      "object": "television",
+      "anomalies": [
+        {
+          "id": "A03",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "window",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "A07",
+      "object": "window",
+      "anomalies": [
+        {
+          "id": "A07",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "A47",
+      "object": "window",
+      "anomalies": [
+        {
+          "id": "A47",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "mirror",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "clock",
+      "anomalies": [],
+      "clockNumbers": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "width": 844,
+      "id": "A10",
+      "object": "chair",
+      "anomalies": [
+        {
+          "id": "A10",
+          "visible": true
+        }
+      ],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "chair",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "desk",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "wardrobe",
+      "anomalies": [],
+      "clockNumbers": []
+    },
+    {
+      "width": 844,
+      "id": "normal",
+      "object": "bed",
+      "anomalies": [],
+      "clockNumbers": []
+    }
+  ]
+}

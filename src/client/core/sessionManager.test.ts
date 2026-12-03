@@ -409,7 +409,7 @@ void describe('Phase 4 session manifests, progression & evaluation', async () =>
     assert.equal(tutorial.getCurrentStep()?.id, 'menu');
     tutorial.onMenuOpened();
     assert.equal(tutorial.getCurrentStep()?.id, 'report');
-    tutorial.onDraftRecorded('window', 'window:upside-down');
+    tutorial.onDraftRecorded('window', '', 'I can see the rooftops outside.');
     assert.equal(tutorial.getCurrentStep()?.id, 'submit');
     tutorial.onRealitySubmitted();
     assert.equal(tutorial.isActive(), false);

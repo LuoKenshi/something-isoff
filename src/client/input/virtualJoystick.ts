@@ -220,7 +220,7 @@ export class VirtualControlsOverlay {
 
   setContextualAction(shortLabel: string | null): void {
     this.actionEnabled = shortLabel !== null;
-    this.actionLabel.setText(shortLabel ?? '—');
+    this.actionLabel.setText(shortLabel === null ? '—' : 'Interact');
     const showReport = this.actionEnabled && this.reportEnabled;
     this.reportBg.setVisible(showReport);
     this.reportText.setVisible(showReport);

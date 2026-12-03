@@ -1,0 +1,41 @@
+{
+  "method": "Headless Chromium SwiftShader; real UI actions, harness-driven transition time and background-gap simulation; not a Reddit device test.",
+  "results": [
+    {
+      "width": 1280,
+      "height": 800,
+      "dpr": 1,
+      "completedRealities": 3,
+      "reportsInFirstReality": 7,
+      "pageErrors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "width": 780,
+      "height": 640,
+      "dpr": 1,
+      "completedRealities": 3,
+      "reportsInFirstReality": 7,
+      "pageErrors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "completedRealities": 3,
+      "reportsInFirstReality": 7,
+      "pageErrors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "dpr": 2,
+      "completedRealities": 3,
+      "reportsInFirstReality": 7,
+      "pageErrors": [],
+      "horizontalOverflow": false
+    }
+  ]
+}
