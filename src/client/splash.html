@@ -1,32 +1,43 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <link rel="stylesheet" type="text/css" href="splash.css" />
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <meta name="theme-color" content="#080e1a" />
     <title>Something isoff</title>
+    <link rel="stylesheet" type="text/css" href="splash.css" />
   </head>
   <body class="app">
-    <img class="snoo" src="/snoo.png" alt="Snoo" />
-    <div class="content">
-      <h1 class="title" id="title"></h1>
-      <p class="description">
-        Step inside the bedroom. Observe what seems ordinary.
-      </p>
-    </div>
-    <div>
-      <button class="start-button" id="start-button">Start</button>
-    </div>
-    <footer class="footer">
-      <div class="docs-link" tabindex="0" id="docs-link">Docs</div>
-      <span class="divider">|</span>
-      <div class="docs-link" tabindex="0" id="playtest-link">r/Devvit</div>
-      <span class="divider">|</span>
-      <div class="docs-link" tabindex="0" id="discord-link">Discord</div>
-    </footer>
+    <main class="launch-stage">
+      <div class="artwork-frame">
+        <img
+          class="artwork-image"
+          src="/branding/sio-start-screen.webp"
+          width="2048"
+          height="2048"
+          alt="Something isoff bedroom scene featuring a lone investigator, a figure hidden in the mirror, the Something isoff logo, the tagline Same room. Different reality. Spot what's off., and a Start button"
+          decoding="sync"
+          fetchpriority="high"
+          draggable="false"
+        />
+        <button
+          type="button"
+          class="start-hitbox"
+          id="start-button"
+          aria-label="Start Something isoff"
+        ></button>
+      </div>
+      <p
+        class="launch-status"
+        id="launch-status"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></p>
+    </main>
     <script type="module" src="splash.ts" defer></script>
   </body>
 </html>

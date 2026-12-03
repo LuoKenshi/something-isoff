@@ -1,32 +1,75 @@
-import { navigateTo, context, requestExpandedMode } from '@devvit/web/client';
+import { requestExpandedMode, showToast } from '@devvit/web/client';
 
-const docsLink = document.getElementById('docs-link') as HTMLDivElement;
-const playtestLink = document.getElementById('playtest-link') as HTMLDivElement;
-const discordLink = document.getElementById('discord-link') as HTMLDivElement;
-const startButton = document.getElementById(
-  'start-button'
-) as HTMLButtonElement;
+const LAUNCH_COOLDOWN_MS = 2200;
 
-startButton.addEventListener('click', (e) => {
-  requestExpandedMode(e, 'game');
-});
+const startButtonEl = document.getElementById('start-button');
+const statusEl = document.getElementById('launch-status');
 
-docsLink.addEventListener('click', () => {
-  navigateTo('https://developers.reddit.com/docs');
-});
+if (startButtonEl instanceof HTMLButtonElement) {
+  let launching = false;
+  let resetTimerId: number | null = null;
 
-playtestLink.addEventListener('click', () => {
-  navigateTo('https://www.reddit.com/r/Devvit');
-});
+  const setStatusMessage = (message: string | null): void => {
+    if (!(statusEl instanceof HTMLElement)) {
+      return;
+    }
+    if (message === null || message.length === 0) {
+      statusEl.textContent = '';
+      statusEl.hidden = true;
+    } else {
+      statusEl.textContent = message;
+      statusEl.hidden = false;
+    }
+  };
 
-discordLink.addEventListener('click', () => {
-  navigateTo('https://discord.com/invite/R7yu2wh9Qz');
-});
+  const resetLaunchState = (): void => {
+    launching = false;
+    if (resetTimerId !== null) {
+      window.clearTimeout(resetTimerId);
+      resetTimerId = null;
+    }
+    startButtonEl.classList.remove('is-launching');
+    startButtonEl.removeAttribute('aria-busy');
+  };
 
-const titleElement = document.getElementById('title') as HTMLHeadingElement;
+  // Restore launch responsiveness when returning from expanded mode
+  window.addEventListener('focus', resetLaunchState);
+  window.addEventListener('pageshow', resetLaunchState);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      resetLaunchState();
+    }
+  });
 
-function init() {
-  titleElement.textContent = `Hey ${context.username ?? 'user'} 👋`;
+  startButtonEl.addEventListener('click', (event: MouseEvent) => {
+    if (launching) {
+      return;
+    }
+
+    launching = true;
+    startButtonEl.classList.add('is-launching');
+    startButtonEl.setAttribute('aria-busy', 'true');
+    setStatusMessage(null);
+
+    if (resetTimerId !== null) {
+      window.clearTimeout(resetTimerId);
+    }
+    resetTimerId = window.setTimeout(resetLaunchState, LAUNCH_COOLDOWN_MS);
+
+    try {
+      requestExpandedMode(event, 'game');
+    } catch (error) {
+      resetLaunchState();
+      const fallbackText = 'Unable to open the game view. Please try again.';
+      setStatusMessage(fallbackText);
+      try {
+        showToast(fallbackText);
+      } catch {
+        // Standalone non-Reddit previews lack Devvit toast host
+      }
+      if (error instanceof Error) {
+        console.error('Failed to request expanded mode:', error.message);
+      }
+    }
+  });
 }
-
-init();
