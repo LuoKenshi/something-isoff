@@ -1,0 +1,47 @@
+[
+  {
+    "width": 780,
+    "height": 640,
+    "audio": {
+      "decoded": 17,
+      "playing": 1,
+      "paused": 0
+    },
+    "dock": {
+      "visible": true,
+      "x": 390,
+      "y": 615
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "audio": {
+      "decoded": 17,
+      "playing": 1,
+      "paused": 0
+    },
+    "dock": {
+      "visible": true,
+      "x": 195,
+      "y": 710
+    },
+    "errors": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "audio": {
+      "decoded": 17,
+      "playing": 1,
+      "paused": 0
+    },
+    "dock": {
+      "visible": true,
+      "x": 422,
+      "y": 365
+    },
+    "errors": []
+  }
+]

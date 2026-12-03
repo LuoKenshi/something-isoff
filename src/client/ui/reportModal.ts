@@ -75,6 +75,15 @@ export class ReportModal {
         this.callbacks.onClose();
       }
     });
+    for (const event of [
+      'mousedown',
+      'mouseup',
+      'click',
+      'touchstart',
+      'touchend',
+    ]) {
+      this.backdropEl.addEventListener(event, (ev) => ev.stopPropagation());
+    }
 
     this.panelEl = document.createElement('div');
     this.panelEl.className = 'nl-report-panel';

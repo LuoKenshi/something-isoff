@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import type { CharacterPose } from '../core/characterPose.ts';
+export type { CharacterPose } from '../core/characterPose.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import {
   toCardinalFacing,
@@ -37,16 +39,6 @@ export type CharacterVisualController = {
     deltaSeconds: number
   ) => void;
   destroy: () => void;
-};
-
-type PosePart = { readonly y: number; readonly rotation: number };
-export type CharacterPose = {
-  readonly leftLeg: PosePart;
-  readonly rightLeg: PosePart;
-  readonly leftArm: PosePart;
-  readonly rightArm: PosePart;
-  readonly torso: PosePart;
-  readonly head: PosePart;
 };
 
 /**
@@ -158,6 +150,10 @@ export function createCharacterVisual(
       const subtleStride = Math.abs(Math.cos(walkPhase)) * 1.25;
 
       if (cardinal === 'e' || cardinal === 'w') {
+        leftArm.setScale(1);
+        rightArm.setScale(1);
+        leftLeg.setScale(1);
+        rightLeg.setScale(1);
         leftLeg.setRotation(swing * 0.36);
         rightLeg.setRotation(-swing * 0.36);
         leftArm.setRotation(-swing * 0.32);
@@ -169,15 +165,32 @@ export function createCharacterVisual(
         rightLeg.setRotation(0);
         leftLeg.setY(-18 + Math.max(0, swing) * -3);
         rightLeg.setY(-18 + Math.max(0, -swing) * -3);
-        leftArm.setRotation(-swing * 0.2);
-        rightArm.setRotation(swing * 0.2);
+        // Forward/backward swing projects mostly into depth, not sideways.
+        const depthSwing = swing * (cardinal === 'n' ? -1 : 1);
+        leftArm
+          .setRotation(-depthSwing * 0.035)
+          .setScale(1, 1 + depthSwing * 0.1);
+        rightArm
+          .setRotation(-depthSwing * 0.035)
+          .setScale(1, 1 - depthSwing * 0.1);
+        leftLeg.setScale(1, 1 - Math.max(0, swing) * 0.12);
+        rightLeg.setScale(1, 1 - Math.max(0, -swing) * 0.12);
       }
 
       torso.setY(-16 - subtleStride * 0.65);
       head.setY(-40 - subtleStride * 0.85);
       leftArm.setY(-37 - subtleStride * 0.55);
       rightArm.setY(-37 - subtleStride * 0.55);
+      if (cardinal === 'n' || cardinal === 's') {
+        const depthSwing = swing * (cardinal === 'n' ? -1 : 1);
+        leftArm.y += depthSwing * 1.8;
+        rightArm.y -= depthSwing * 1.8;
+      }
     } else {
+      leftArm.setScale(1);
+      rightArm.setScale(1);
+      leftLeg.setScale(1);
+      rightLeg.setScale(1);
       idlePhase += dt * 2.2;
       const breathe = Math.sin(idlePhase) * 0.75;
 

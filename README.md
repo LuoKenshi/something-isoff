@@ -1,5 +1,7 @@
 # Something isoff
 
+Room polish now includes richer TV/window views, consistent chair and mirror details, numbered clock inspection, clearer action placement, an anomaly-free action-led tutorial and local CC0 foley. See the [room polish and regression report](docs/ROOM_POLISH_REPORT.md).
+
 > _"Everything seems normal. That doesn't mean it is."_
 
 **Something isoff** is a daily psychological mystery and environmental anomaly investigation game built for **Reddit Devvit Web**. Explore seemingly ordinary 2.5D rooms, interact with everyday objects, uncover reactive and subtle anomalies, record deductions across shifting realities, and piece together how reality is misbehaving.

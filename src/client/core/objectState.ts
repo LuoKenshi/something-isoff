@@ -250,7 +250,7 @@ export function getPrimaryPromptInfo(
     default:
       return {
         promptLabel: 'Inspect',
-        mobileLabel: 'ACT',
+        mobileLabel: 'Interact',
         mode: 'inspect',
       };
   }
@@ -478,7 +478,7 @@ export function applyObjectAction(
         interactionCount: prev.interactionCount + 1,
       };
       actionLabel = nextOpen ? 'Opened wardrobe' : 'Closed wardrobe';
-      audioCue = 'wardrobe-move';
+      audioCue = nextOpen ? 'wardrobe-open' : 'wardrobe-close';
       break;
     }
     case 'door': {
@@ -489,7 +489,7 @@ export function applyObjectAction(
         interactionCount: prev.interactionCount + 1,
       };
       actionLabel = nextOpen ? 'Opened door' : 'Closed door';
-      audioCue = 'door-move';
+      audioCue = nextOpen ? 'door-open' : 'door-close';
       break;
     }
     case 'bed': {
@@ -563,7 +563,7 @@ export function applyObjectAction(
           interactionCount: prev.interactionCount + 1,
         };
         actionLabel = nextOpen ? 'Opened blinds' : 'Drew blinds';
-        audioCue = 'pillow-move';
+        audioCue = 'curtains';
       } else {
         opensInspection = true;
         actionLabel = 'Inspected window';
@@ -578,7 +578,7 @@ export function applyObjectAction(
           interactionCount: prev.interactionCount + 1,
         };
         actionLabel = 'Checked notebook';
-        audioCue = 'desk-inspect';
+        audioCue = 'book-open';
       } else if (actionId === 'close_notebook') {
         next = {
           ...prev,
@@ -586,7 +586,7 @@ export function applyObjectAction(
           interactionCount: prev.interactionCount + 1,
         };
         actionLabel = 'Closed notebook';
-        audioCue = 'desk-inspect';
+        audioCue = 'book-close';
       } else if (actionId === 'turn_page') {
         const nextPage = (prev.deskNotebookPage ?? 1) + 1;
         next = {
@@ -596,7 +596,7 @@ export function applyObjectAction(
           interactionCount: prev.interactionCount + 1,
         };
         actionLabel = `Turned notebook page (${nextPage})`;
-        audioCue = 'desk-inspect';
+        audioCue = 'page-turn';
       } else if (actionId === 'inspect_mug') {
         next = {
           ...prev,

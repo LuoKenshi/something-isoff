@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser';
-import { getHudTopInset } from '../core/cameraLayout.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import { getObjectVisualRect } from '../core/interaction.ts';
 import { PALETTE } from '../core/palette.ts';
@@ -14,7 +13,7 @@ export type InteractionPromptCallbacks = {
 /**
  * Contextual interaction prompt:
  * - World-space restrained corner brackets around the selected object
- * - Screen-space compact `[E] Action` + `[F] Report` pill floating above the object
+ * - Screen-space action dock in the reserved bottom margin, clear of objects
  */
 export class InteractionPromptOverlay {
   readonly worldObjects: Phaser.GameObjects.GameObject[] = [];
@@ -146,7 +145,7 @@ export class InteractionPromptOverlay {
   update(
     target: RoomObjectDefinition | null,
     actionLabel: string | null,
-    mainCam: Phaser.Cameras.Scene2D.Camera,
+    _mainCam: Phaser.Cameras.Scene2D.Camera,
     viewportWidth: number,
     viewportHeight: number,
     touchMode: boolean,
@@ -176,31 +175,14 @@ export class InteractionPromptOverlay {
       this.rebuildPill(actionLabel, touchMode, showReadNoteChip);
     }
 
-    const rect = getObjectVisualRect(target);
-    const anchorWorldX = rect.x + rect.width / 2;
-    const anchorWorldY = rect.y;
-
-    const camCenterX = mainCam.scrollX + mainCam.width / 2;
-    const camCenterY = mainCam.scrollY + mainCam.height / 2;
-    const screenX =
-      (mainCam.width / 2 + (anchorWorldX - camCenterX) * mainCam.zoom) /
-      density;
-    const screenY =
-      (mainCam.height / 2 + (anchorWorldY - camCenterY) * mainCam.zoom) /
-        density -
-      18;
-
-    const halfW = (this.primaryBg.width + this.reportBg.width) / 2 + 12;
-    const clampedX = Math.max(
-      halfW,
-      Math.min(viewportWidth / density - halfW, screenX)
+    const width = viewportWidth / density;
+    const height = viewportHeight / density;
+    const portraitTouch = touchMode && height > width;
+    const bottom = portraitTouch ? 134 : 25;
+    this.pillContainer.setPosition(
+      width / 2,
+      height - bottom - (showReadNoteChip ? 26 : 0)
     );
-    const clampedY = Math.max(
-      getHudTopInset(viewportWidth / density) + 16,
-      Math.min(viewportHeight / density - 66, screenY)
-    );
-
-    this.pillContainer.setPosition(clampedX, clampedY);
     this.pillContainer.setVisible(true);
   }
 
@@ -260,7 +242,7 @@ export class InteractionPromptOverlay {
     const primaryCenterX = -totalW / 2 + primaryW / 2;
     const reportCenterX = totalW / 2 - reportW / 2;
 
-    this.primaryBg.setSize(primaryW, 26).setPosition(primaryCenterX, 0);
+    this.primaryBg.setSize(primaryW, 40).setPosition(primaryCenterX, 0);
     if (showKey) {
       const startX = primaryCenterX - primaryW / 2;
       this.keyBadgeBg.setPosition(startX + 19, 0);
@@ -274,7 +256,7 @@ export class InteractionPromptOverlay {
     this.reportText.setVisible(this.reportEnabled);
     if (this.reportEnabled) {
       this.reportText.setText(showKey ? 'F Report' : 'Report');
-      this.reportBg.setSize(reportW, 26).setPosition(reportCenterX, 0);
+      this.reportBg.setSize(reportW, 40).setPosition(reportCenterX, 0);
       this.reportText.setPosition(reportCenterX, 0);
     }
 

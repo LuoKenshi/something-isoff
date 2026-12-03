@@ -114,6 +114,27 @@ export function drawObliqueBox(
   g.fillStyle(colors.front, 1);
   g.fillRect(left, frontTopY, frontWidth, height);
 
+  // Restrained material detail stays inside the existing physical silhouette.
+  if (colors.front === PALETTE.woodFront && frontWidth > 14 && height > 8) {
+    g.lineStyle(0.6, PALETTE.woodDark, 0.2);
+    for (let row = 6; row < height - 2; row += 8) {
+      g.beginPath();
+      g.moveTo(left + 3, frontTopY + row);
+      g.lineTo(left + frontWidth * 0.55, frontTopY + row - 1);
+      g.lineTo(left + frontWidth - 3, frontTopY + row);
+      g.strokePath();
+    }
+  }
+  if (colors.front === PALETTE.fabricFront && height > 6) {
+    g.lineStyle(0.7, PALETTE.fabricTop, 0.6);
+    g.strokeRect(
+      left + 2,
+      frontTopY + 2,
+      Math.max(1, frontWidth - 4),
+      height - 4
+    );
+  }
+
   // Right side face
   g.fillStyle(colors.side, 1);
   g.beginPath();

@@ -10,6 +10,7 @@ import {
   installSharpText,
 } from '../render/displayDensity.ts';
 import { SoundCueService } from '../audio/soundCueService.ts';
+import { AudioCadence } from '../core/audioCadence.ts';
 import { DEFAULT_ANOMALY_REGISTRY } from '../core/anomalyDefinitions.ts';
 import { AnomalyEngine } from '../core/anomalyEngine.ts';
 import type {
@@ -147,6 +148,7 @@ export class BedroomScene extends Phaser.Scene {
   );
   private tutorialController = new TutorialController();
   private soundService: SoundCueService | null = null;
+  private readonly audioCadence = new AudioCadence();
   private blockingObstacles = buildBlockingObstacles(BEDROOM_ROOM);
   private physicalRoom = BEDROOM_ROOM;
   private physicalSignature = '';
@@ -399,6 +401,11 @@ export class BedroomScene extends Phaser.Scene {
     );
 
     this.pauseMenu = new PauseMenuOverlay({
+      soundEnabled: () => this.soundService?.isEnabled() ?? false,
+      toggleSound: () =>
+        this.soundService?.setEnabled(
+          !(this.soundService?.isEnabled() ?? false)
+        ),
       resume: () => this.resumeInvestigation(),
       reports: () => this.openSubmitRealityModal(),
       submit: () => {
@@ -512,6 +519,7 @@ export class BedroomScene extends Phaser.Scene {
     this.transitionOverlay = new TransitionOverlay(this);
 
     this.tutorialOverlay = new TutorialOverlay(this, () => {
+      if (this.isOverlayBlockingWorld()) return;
       this.tutorialController.stop();
       this.tutorialOverlay?.setStep(null, false);
       this.startSessionManifest(createRandomStandardSession());
@@ -840,6 +848,11 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     const overlayActive = this.isOverlayBlockingWorld() || explorationFrozen;
+    this.soundService?.setPaused(
+      explorationFrozen ||
+        snapBefore.state === 'ready' ||
+        snapBefore.state === 'reality_transition'
+    );
 
     if (!overlayActive && !typingBlocked) {
       if (this.zoomInKeys.some((k) => Phaser.Input.Keyboard.JustDown(k))) {
@@ -901,6 +914,14 @@ export class BedroomScene extends Phaser.Scene {
     );
     this.previousMotionGround = { x: groundX, y: groundY };
     let isMoving = !overlayActive && !explorationFrozen && motion.isMoving;
+    const rug = this.room.objects.find((object) => object.kind === 'rug');
+    const onRug =
+      rug !== undefined &&
+      Math.abs(groundX - rug.groundPosition.x) < rug.visualSize.width / 2 &&
+      groundY > rug.groundPosition.y - rug.visualSize.height &&
+      groundY < rug.groundPosition.y;
+    const footstep = this.audioCadence.step(motion.distance, isMoving, onRug);
+    if (footstep) this.soundService?.playCue(footstep);
     if (isMoving && this.tutorialController.isActive()) {
       this.tutorialDistanceMoved += motion.distance;
       this.tutorialController.onPlayerMoved(this.tutorialDistanceMoved);
@@ -1037,6 +1058,12 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     // Update contextual tutorial step banner
+    const clockCue = this.audioCadence.clock(
+      this.anomalyEngine.getEffectiveClockSeconds(),
+      !explorationFrozen &&
+        this.inspectionModal?.getActiveObjectId() === 'clock'
+    );
+    if (clockCue) this.soundService?.playCue(clockCue);
     if (this.tutorialController.isActive()) {
       this.tutorialOverlay?.setStep(
         this.tutorialController.getCurrentStep(),
@@ -1084,6 +1111,7 @@ export class BedroomScene extends Phaser.Scene {
       this.inspectionModal.setMirrorSurfaces(
         this.mirrorReflection?.getRoomSurfaces() ?? []
       );
+      this.inspectionModal.setMirrorPose(this.mirrorReflection?.getPose());
       this.inspectionModal.updateLive(clock, reflectionState, dt, overrides);
     }
 
@@ -1232,6 +1260,8 @@ export class BedroomScene extends Phaser.Scene {
     // Place player cleanly at spawn when beginning a fresh session
     this.resetPlayerToPosition(this.room.playerSpawn);
     this.sessionManager.startSession(manifest);
+    this.audioCadence.reset();
+    this.applyResponsiveLayout(this.scale.width, this.scale.height, true);
     this.syncSessionHud();
   }
 
@@ -1501,6 +1531,9 @@ export class BedroomScene extends Phaser.Scene {
     this.virtualControls?.setSuppressed(
       !active || this.isOverlayBlockingWorld()
     );
+    this.interactionPrompt?.setSuppressed(
+      !active || this.isOverlayBlockingWorld()
+    );
   }
 
   private isOverlayBlockingWorld(): boolean {
@@ -1693,9 +1726,7 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     if (this.tutorialController.isActive()) {
-      if (outcome.opensInspection) {
-        this.tutorialController.onObjectInspected();
-      } else {
+      if (outcome.stateChanged) {
         this.tutorialController.onObjectInteracted();
       }
     }
@@ -1747,6 +1778,7 @@ export class BedroomScene extends Phaser.Scene {
     if (def === undefined || this.inspectionModal === null) return;
 
     this.anomalyEngine.notifyObjectInspected(objectId);
+    this.soundService?.playCue('desk-inspect');
     if (this.tutorialController.isActive()) {
       this.tutorialController.onObjectInspected();
     }
@@ -2140,6 +2172,7 @@ export class BedroomScene extends Phaser.Scene {
       virtualControlsVisible:
         this.virtualControls?.isTouchModeEnabled() ?? false,
       inspectionZoom: this.inspectionZoom,
+      tutorialActive: this.tutorialController.isActive(),
     });
   }
 
@@ -2168,6 +2201,7 @@ export class BedroomScene extends Phaser.Scene {
       virtualControlsVisible:
         this.virtualControls?.isTouchModeEnabled() ?? false,
       inspectionZoom: this.inspectionZoom,
+      tutorialActive: this.tutorialController.isActive(),
     });
 
     this.activeFraming = framing;

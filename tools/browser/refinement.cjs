@@ -4,7 +4,7 @@ const { chromium } = require(
 );
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const out = 'docs/screenshots/refinement';
+const out = process.env.BROWSER_SCREENSHOT_DIR || 'docs/screenshots/refinement';
 fs.mkdirSync(out, { recursive: true });
 const configurations = [
   [1280, 800, 1],
@@ -228,7 +228,8 @@ const configurations = [
       await page.close();
     }
     fs.writeFileSync(
-      'docs/benchmarks/refinement/browser-flow.json',
+      process.env.BROWSER_RESULTS_FILE ||
+        'docs/benchmarks/refinement/browser-flow.json',
       JSON.stringify(
         {
           method:

@@ -11,7 +11,6 @@ import {
   generateStandardInvestigationManifest,
 } from './scenarioGenerator.ts';
 import {
-  createSingleAnomalyScenario,
   SCENARIO_NORMAL,
   SCENARIO_SHOWCASE_THREE,
   validateScenarioManifest,
@@ -101,17 +100,11 @@ export function validateSessionManifest(
     }
   }
 
-  if (manifest.tutorial !== undefined && manifest.tutorial.enabled) {
-    const tutDef = registry.get(manifest.tutorial.anomalyId);
-    if (tutDef === undefined) {
-      errors.push(
-        `Tutorial references unknown anomaly: ${manifest.tutorial.anomalyId}`
-      );
-    } else if (!tutDef.compatibleEnvironments.includes(room.id)) {
-      errors.push(
-        `Tutorial anomaly ${tutDef.id} is incompatible with ${room.id}.`
-      );
-    }
+  if (
+    manifest.mode === 'tutorial' &&
+    manifest.realities.some((reality) => reality.scenario.anomalies.length > 0)
+  ) {
+    errors.push('Tutorial rooms must not contain anomalies.');
   }
 
   return {
@@ -371,8 +364,7 @@ export function createPracticeSessionManifest(
 }
 
 /**
- * Optional scripted tutorial using A07 (An Inverted World), avoiding spoilers
- * for A01, A03, and A12.
+ * Action-led tutorial in an ordinary room; never reveals an anomaly.
  */
 export const SESSION_TUTORIAL: SessionManifest = {
   id: 'interactive-tutorial',
@@ -390,14 +382,13 @@ export const SESSION_TUTORIAL: SessionManifest = {
   allowDeveloperControls: false,
   tutorial: {
     enabled: true,
-    anomalyId: 'A07',
     skipAllowed: true,
   },
   realities: [
     {
       index: 0,
       label: 'Training Room',
-      scenario: createSingleAnomalyScenario('A07'),
+      scenario: SCENARIO_NORMAL,
       durationSeconds: 0,
     },
   ],

@@ -24,13 +24,13 @@ export class TutorialOverlay {
 
     this.container = scene.add.container(0, 0).setDepth(depth);
     this.bg = scene.add
-      .rectangle(0, 0, 344, 58, 0x191d24, 0.92)
+      .rectangle(0, 0, 344, 86, 0x191d24, 0.98)
       .setOrigin(0.5, 1)
       .setStrokeStyle(1, PALETTE.playerAccent, 0.85)
       .setInteractive();
 
     this.stepText = scene.add
-      .text(-160, -48, '', {
+      .text(-160, -75, '', {
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
         fontSize: '10px',
         fontStyle: 'bold',
@@ -39,7 +39,7 @@ export class TutorialOverlay {
       .setOrigin(0, 0);
 
     this.bodyText = scene.add
-      .text(-160, -34, '', {
+      .text(-160, -59, '', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '11px',
         color: PALETTE.hudText,
@@ -49,12 +49,12 @@ export class TutorialOverlay {
       .setOrigin(0, 0);
 
     this.skipBg = scene.add
-      .rectangle(132, -29, 60, 26, PALETTE.darkDetail, 0.9)
+      .rectangle(132, -43, 60, 40, PALETTE.darkDetail, 0.9)
       .setOrigin(0.5, 0.5)
       .setStrokeStyle(1, PALETTE.hudBorder, 0.7)
       .setInteractive({ useHandCursor: true });
     this.skipText = scene.add
-      .text(132, -29, 'Skip', {
+      .text(132, -43, 'Skip', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '11px',
         color: PALETTE.hudMuted,
@@ -95,8 +95,8 @@ export class TutorialOverlay {
     const compact = viewportWidth < 520;
     const scale = Math.min(1, (viewportWidth - 20) / 344);
     const bottomY = virtualControlsVisible
-      ? viewportHeight - (compact ? 136 : 118)
-      : viewportHeight - 40;
+      ? viewportHeight - (compact ? 190 : 70)
+      : viewportHeight - 78;
     this.container.setPosition(viewportWidth / 2, bottomY).setScale(scale);
   }
 

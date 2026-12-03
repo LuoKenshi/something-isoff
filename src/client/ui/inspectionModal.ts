@@ -1,4 +1,5 @@
 import { drawMug, drawDeskNotebook } from '../render/deskProps.ts';
+import type { CharacterPose } from '../core/characterPose.ts';
 import { getDeskNotebookSpread } from '../core/deskNotebook.ts';
 import { drawWardrobeClothing } from '../render/wardrobeClothing.ts';
 import * as Phaser from 'phaser';
@@ -42,6 +43,11 @@ type ButtonItem = {
  */
 export class InspectionModal {
   private readonly notebookTexts: readonly Phaser.GameObjects.Text[];
+  private readonly clockNumbers: readonly Phaser.GameObjects.Text[];
+  private mirrorPose: CharacterPose | undefined;
+  setMirrorPose(pose: CharacterPose | undefined): void {
+    this.mirrorPose = pose;
+  }
   private pageTurnRemaining = 0;
   private reducedMotion = false;
   setReducedMotion(reduced: boolean): void {
@@ -128,6 +134,18 @@ export class InspectionModal {
       .setStrokeStyle(1, PALETTE.hudBorder, 0.5);
 
     this.previewGraphics = scene.add.graphics();
+    this.clockNumbers = Array.from({ length: 12 }, (_, i) => {
+      const angle = ((i + 1) / 12) * Math.PI * 2 - Math.PI / 2;
+      return scene.add
+        .text(Math.cos(angle) * 35, -72 + Math.sin(angle) * 35, String(i + 1), {
+          fontFamily: 'Georgia, serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#242831',
+        })
+        .setOrigin(0.5)
+        .setVisible(false);
+    });
     this.notebookTexts = [0, 1].map((side) =>
       scene.add
         .text(-99 + side * 110, -112, '', {
@@ -235,6 +253,7 @@ export class InspectionModal {
       this.closeTopText,
       this.previewBg,
       this.previewGraphics,
+      ...this.clockNumbers,
       this.pillowNoteText,
       this.summaryText,
       this.reportBg,
@@ -420,6 +439,8 @@ export class InspectionModal {
     const g = this.previewGraphics;
     g.clear();
     for (const text of this.notebookTexts) text.setVisible(false);
+    for (const text of this.clockNumbers)
+      text.setVisible(def.kind === 'wall_clock');
     this.pillowNoteText.setVisible(false);
 
     const cx = 0;
@@ -455,21 +476,23 @@ export class InspectionModal {
         break;
       }
       case 'wall_clock': {
-        const r = 42;
+        const r = 52;
         g.fillStyle(PALETTE.clockRim, 1);
         g.fillCircle(cx, cy, r);
         g.fillStyle(PALETTE.clockFace, 1);
         g.fillCircle(cx, cy, r - 6);
 
         g.fillStyle(PALETTE.darkDetail, 0.85);
-        for (let i = 0; i < 12; i += 1) {
-          const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-          const dist = r - 11;
-          g.fillCircle(
-            cx + Math.cos(a) * dist,
-            cy + Math.sin(a) * dist,
-            i % 3 === 0 ? 2 : 1
+        for (let i = 0; i < 60; i += 1) {
+          const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+          g.lineStyle(i % 5 === 0 ? 1.2 : 0.6, PALETTE.darkDetail, 0.85);
+          g.beginPath();
+          g.moveTo(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44);
+          g.lineTo(
+            cx + Math.cos(a) * (i % 5 === 0 ? 40 : 42),
+            cy + Math.sin(a) * (i % 5 === 0 ? 40 : 42)
           );
+          g.strokePath();
         }
 
         const hourA =
@@ -541,12 +564,18 @@ export class InspectionModal {
         break;
       }
       case 'mirror': {
-        drawMirrorPreview(g, reflection, this.mirrorSurfaces, {
-          x: cx - 32,
-          y: cy - 40,
-          width: 64,
-          height: 80,
-        });
+        drawMirrorPreview(
+          g,
+          reflection,
+          this.mirrorSurfaces,
+          {
+            x: cx - 42,
+            y: cy - 48,
+            width: 84,
+            height: 96,
+          },
+          this.mirrorPose
+        );
         break;
       }
       case 'desk': {

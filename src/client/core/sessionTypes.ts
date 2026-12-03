@@ -22,7 +22,6 @@ export type SessionMode = 'standard' | 'tutorial' | 'practice';
 
 export type TutorialConfig = {
   readonly enabled: boolean;
-  readonly anomalyId: string;
   readonly skipAllowed: boolean;
 };
 

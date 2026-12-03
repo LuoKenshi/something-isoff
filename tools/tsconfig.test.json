@@ -12,6 +12,9 @@
     "../src/client/input/inputIsolation.ts",
     "../src/client/render/proceduralPrimitives.ts",
     "../src/client/render/deskProps.ts",
+    "../src/client/render/figureDrawing.ts",
+    "../src/client/render/broadcastRoom.ts",
+    "../src/client/render/windowExterior.ts",
     "../src/client/render/wardrobeClothing.ts",
     "../src/client/render/roomObjectFactory.ts",
     "../src/client/services/**/*.ts"

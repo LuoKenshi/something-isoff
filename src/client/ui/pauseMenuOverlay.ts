@@ -10,6 +10,8 @@ export class PauseMenuOverlay {
       reports: () => void;
       submit: () => void;
       abandon: () => void;
+      soundEnabled: () => boolean;
+      toggleSound: () => void;
     }
   ) {
     this.view = new FlowPanel('Investigation menu', () =>
@@ -49,6 +51,14 @@ export class PauseMenuOverlay {
     this.view.button(this.view.actions, 'Submit', () =>
       this.confirm('submit')
     ).disabled = !canAssess;
+    this.view.button(
+      this.view.actions,
+      this.actions.soundEnabled() ? 'Sound: On' : 'Sound: Off',
+      () => {
+        this.actions.toggleSound();
+        this.open(this.canAssess, this.finalizing);
+      }
+    );
     this.view.button(
       this.view.actions,
       'Abandon',

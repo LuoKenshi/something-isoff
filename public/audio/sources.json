@@ -1,0 +1,96 @@
+{
+  "author": "Kenney (kenney.nl)",
+  "license": "CC0-1.0",
+  "sources": {
+    "rpg": "https://opengameart.org/content/50-rpg-sound-effects",
+    "interface": "https://opengameart.org/content/interface-sounds"
+  },
+  "processing": "Mono 24 kHz MP3, 48 kbps; originals unchanged apart from encoding.",
+  "files": [
+    {
+      "file": "door-open.mp3",
+      "pack": "rpg",
+      "source": "doorOpen_1.ogg"
+    },
+    {
+      "file": "door-close.mp3",
+      "pack": "rpg",
+      "source": "doorClose_1.ogg"
+    },
+    {
+      "file": "wardrobe-open.mp3",
+      "pack": "rpg",
+      "source": "creak1.ogg"
+    },
+    {
+      "file": "wardrobe-close.mp3",
+      "pack": "rpg",
+      "source": "doorClose_4.ogg"
+    },
+    {
+      "file": "pillow.mp3",
+      "pack": "rpg",
+      "source": "cloth1.ogg"
+    },
+    {
+      "file": "curtains.mp3",
+      "pack": "rpg",
+      "source": "cloth3.ogg"
+    },
+    {
+      "file": "book-open.mp3",
+      "pack": "rpg",
+      "source": "bookOpen.ogg"
+    },
+    {
+      "file": "book-close.mp3",
+      "pack": "rpg",
+      "source": "bookClose.ogg"
+    },
+    {
+      "file": "page-turn.mp3",
+      "pack": "rpg",
+      "source": "bookFlip2.ogg"
+    },
+    {
+      "file": "footstep-wood.mp3",
+      "pack": "rpg",
+      "source": "footstep00.ogg"
+    },
+    {
+      "file": "footstep-rug.mp3",
+      "pack": "rpg",
+      "source": "footstep01.ogg"
+    },
+    {
+      "file": "lamp-switch.mp3",
+      "pack": "interface",
+      "source": "switch_001.ogg"
+    },
+    {
+      "file": "tv-power.mp3",
+      "pack": "interface",
+      "source": "toggle_002.ogg"
+    },
+    {
+      "file": "tv-channel.mp3",
+      "pack": "interface",
+      "source": "glitch_004.ogg"
+    },
+    {
+      "file": "inspect.mp3",
+      "pack": "interface",
+      "source": "select_001.ogg"
+    },
+    {
+      "file": "report-save.mp3",
+      "pack": "interface",
+      "source": "confirmation_001.ogg"
+    },
+    {
+      "file": "clock-tick.mp3",
+      "pack": "interface",
+      "source": "tick_001.ogg"
+    }
+  ]
+}
