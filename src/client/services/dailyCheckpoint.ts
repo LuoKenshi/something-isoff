@@ -5,6 +5,7 @@ import type { Point2D } from '../core/roomTypes.ts';
 export type DailyCheckpoint = {
   version: 1;
   challenge: string;
+  seed?: string;
   savedAt: number;
   owner: string;
   session: ReturnType<InvestigationSessionManager['checkpoint']>;
@@ -20,6 +21,7 @@ function valid(v: unknown, day: string): v is DailyCheckpoint {
     !record(v) ||
     v.version !== 1 ||
     v.challenge !== day ||
+    (v.seed !== undefined && typeof v.seed !== 'string') ||
     typeof v.savedAt !== 'number' ||
     !record(v.session) ||
     !record(v.engine) ||

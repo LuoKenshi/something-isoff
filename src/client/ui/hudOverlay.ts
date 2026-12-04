@@ -99,8 +99,8 @@ export class HudOverlay {
     const begin = scene.add
       .text(88, 0, 'Begin', {
         ...style,
-        color: '#111c2e',
-        backgroundColor: '#ff8213',
+        color: '#ffffff',
+        backgroundColor: '#b94b0d',
         padding: { x: 12, y: 10 },
       })
       .setOrigin(0, 0.5)

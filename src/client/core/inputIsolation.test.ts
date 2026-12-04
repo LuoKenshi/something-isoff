@@ -13,7 +13,7 @@ import {
 import { InvestigationSessionManager } from './sessionManager.ts';
 import { TutorialController } from './tutorial.ts';
 
-void describe('Input isolation, unlimited Look around / 150s / 30s finalisation lock & natural-language tutorial', async () => {
+void describe('Input isolation, unlimited Look around / 120s / 30s finalisation lock & natural-language tutorial', async () => {
   await it('isolates gameplay hotkeys/movement whenever editable DOM inputs hold focus', () => {
     assert.equal(isEditableTextElement({ tagName: 'textarea' }), true);
     assert.equal(isEditableTextElement({ tagName: 'INPUT' }), true);
@@ -35,7 +35,7 @@ void describe('Input isolation, unlimited Look around / 150s / 30s finalisation 
     );
   });
 
-  await it('enforces unlimited Look around preparation, 150s exploration, and 30s frozen finalizing_deductions window', () => {
+  await it('enforces unlimited Look around preparation, 120s exploration, and 30s frozen finalizing_deductions window', () => {
     const engine = new AnomalyEngine(BEDROOM_ROOM);
     const manager = new InvestigationSessionManager(
       SESSION_STANDARD_THREE,
@@ -58,7 +58,7 @@ void describe('Input isolation, unlimited Look around / 150s / 30s finalisation 
     manager.finishOrientation();
 
     assert.equal(manager.getState(), 'investigating');
-    assert.equal(manager.getSnapshot().realityRemainingSeconds, 150);
+    assert.equal(manager.getSnapshot().realityRemainingSeconds, 120);
 
     // Observe A04 lamp shadow before exploration expires
     engine.update({
@@ -75,7 +75,7 @@ void describe('Input isolation, unlimited Look around / 150s / 30s finalisation 
       tvChannel: 'weather',
     });
 
-    // Advance 150s exploration to expiration -> must enter finalizing_deductions with 30s countdown
+    // Advance 120s exploration to expiration -> must enter finalizing_deductions with 30s countdown
     for (let i = 0; i < 1550; i += 1) {
       manager.tick(0.1, engine);
       if (manager.getState() === 'finalizing_deductions') break;

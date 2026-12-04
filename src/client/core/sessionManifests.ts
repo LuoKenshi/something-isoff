@@ -1,4 +1,7 @@
-import { MAX_REPORTS_PER_REALITY } from '../../shared/challenge.ts';
+import {
+  DAILY_REALITY_DURATION_SECONDS,
+  MAX_REPORTS_PER_REALITY,
+} from '../../shared/challenge.ts';
 import {
   AnomalyRegistry,
   DEFAULT_ANOMALY_REGISTRY,
@@ -139,14 +142,14 @@ const SCENARIO_STANDARD_R3: ScenarioManifest = {
 
 /**
  * Authored 3-reality local investigation:
- * Unlimited Look around preparation -> three 150s realities each followed by a
+ * Unlimited Look around preparation -> three 120s realities each followed by a
  * 30s frozen report-finalisation phase.
  */
 export const SESSION_STANDARD_THREE: SessionManifest = {
   id: 'standard-three-realities',
   label: 'Standard Investigation (3 Realities)',
   description:
-    'Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.',
+    'Unlimited Look around preparation followed by three 120s realities and 30s report-finishing windows.',
   mode: 'standard',
   environmentId: 'bedroom-01',
   seed: 'local-standard-v4',
@@ -163,19 +166,19 @@ export const SESSION_STANDARD_THREE: SessionManifest = {
       index: 0,
       label: 'Reality 01',
       scenario: SCENARIO_STANDARD_R1,
-      durationSeconds: 150,
+      durationSeconds: DAILY_REALITY_DURATION_SECONDS,
     },
     {
       index: 1,
       label: 'Reality 02',
       scenario: SCENARIO_STANDARD_R2,
-      durationSeconds: 150,
+      durationSeconds: DAILY_REALITY_DURATION_SECONDS,
     },
     {
       index: 2,
       label: 'Reality 03',
       scenario: SCENARIO_STANDARD_R3,
-      durationSeconds: 150,
+      durationSeconds: DAILY_REALITY_DURATION_SECONDS,
     },
   ],
 };
@@ -221,14 +224,14 @@ export function createSeededMixedSession(
     index: idx,
     label: `Reality 0${idx + 1}`,
     scenario: sc,
-    durationSeconds: 150,
+    durationSeconds: DAILY_REALITY_DURATION_SECONDS,
   }));
 
   return {
     id: `mixed-${seed}`,
     label: 'Seeded Unpredictable Investigation',
     description:
-      'Unlimited Look around preparation and three 150s realities where a normal room may occur in any slot.',
+      'Unlimited Look around preparation and three 120s realities where a normal room may occur in any slot.',
     mode: 'standard',
     environmentId: 'bedroom-01',
     seed,

@@ -30,6 +30,7 @@ export class PauseMenuOverlay {
   open(canAssess: boolean, finalizing: boolean): void {
     this.canAssess = canAssess;
     this.finalizing = finalizing;
+    this.view.panel.classList.add('pause-panel');
     this.view.title.textContent = finalizing ? 'Finish your reports' : 'Paused';
     this.view.body.textContent = finalizing
       ? 'Exploration has ended. The final report deadline continues in this menu.'

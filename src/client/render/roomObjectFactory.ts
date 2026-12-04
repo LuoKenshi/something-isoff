@@ -221,22 +221,6 @@ export function createRenderedRoomObject(
     extraWorldObjects.push(lampFloorPoolGraphic);
   }
 
-  // A38's extended footboard shares its contact edge with the runtime footprint.
-  let bedExtensionGraphic: Phaser.GameObjects.Graphics | null = null;
-  if (definition.kind === 'bed') {
-    bedExtensionGraphic = scene.add
-      .graphics()
-      .setDepth(
-        computeRenderDepth(
-          definition.layer,
-          definition.groundPosition.y + BED_EXTENSION_LENGTH,
-          definition.depthOffset - 0.5
-        )
-      )
-      .setVisible(false);
-    extraWorldObjects.push(bedExtensionGraphic);
-  }
-
   let currentGroundX = definition.groundPosition.x;
   let currentGroundY = definition.groundPosition.y;
 
@@ -416,25 +400,16 @@ export function createRenderedRoomObject(
       visual.setY(baseY);
     }
 
-    if (bedExtensionGraphic !== null) {
-      const extActive = Boolean(overrides?.bedImpossibleExtended);
-      bedExtensionGraphic.setVisible(extActive);
-      if (extActive) {
-        bedExtensionGraphic.clear();
-        const bx = currentGroundX - definition.visualSize.width / 2;
-        const by = currentGroundY - 12;
-        const bw = definition.visualSize.width;
-        bedExtensionGraphic.fillStyle(PALETTE.contactShadow, 0.25);
-        bedExtensionGraphic.fillEllipse(currentGroundX, by + 48, bw - 8, 18);
-        bedExtensionGraphic.fillStyle(PALETTE.woodFront, 1);
-        bedExtensionGraphic.fillRect(bx + 4, by + 34, bw - 8, 12);
-        bedExtensionGraphic.fillStyle(PALETTE.woodTop, 1);
-        bedExtensionGraphic.fillRect(bx, by + 28, bw, 8);
-        bedExtensionGraphic.fillStyle(PALETTE.fabricFront, 1);
-        bedExtensionGraphic.fillRect(bx + 4, by, bw - 8, 30);
-        bedExtensionGraphic.fillStyle(PALETTE.fabricTop, 1);
-        bedExtensionGraphic.fillRect(bx + 6, by - 4, bw - 12, 20);
-      }
+    if (definition.kind === 'bed') {
+      // Keep the head against the wall and move the single footboard to its collision edge.
+      const extension = overrides?.bedImpossibleExtended
+        ? BED_EXTENSION_LENGTH
+        : 0;
+      visual.scaleY = 1 + extension / definition.visualSize.height;
+      visual.setY(
+        currentGroundY - (definition.visualSize.elevation ?? 0) + extension
+      );
+      updateDepth(currentGroundY + extension);
     }
 
     if (
@@ -763,23 +738,18 @@ function drawDoor(
     const ih = h - 10;
 
     if (interiorMode === 'bedroom-loop') {
-      // A06: Miniature procedural view back into the same bedroom
-      g.fillStyle(PALETTE.wallMain, 1);
-      g.fillRect(ix, iy, iw, Math.round(ih * 0.42));
-      g.fillStyle(PALETTE.floorBase, 1);
-      g.fillRect(ix, iy + Math.round(ih * 0.42), iw, Math.round(ih * 0.58));
-      g.fillStyle(PALETTE.windowGlassBright, 1);
-      g.fillRect(ix + 16, iy + 10, 18, 12);
-      g.fillStyle(PALETTE.rugOuter, 1);
-      g.fillRect(ix + 18, iy + 54, 24, 16);
-      g.fillStyle(PALETTE.fabricFront, 1);
-      g.fillRect(ix + 38, iy + 36, 12, 22);
-      g.fillStyle(PALETTE.woodFront, 1);
-      g.fillRect(ix + 10, iy + 36, 8, 18);
-      g.fillStyle(PALETTE.playerCoat, 1);
-      g.fillRect(ix + 27, iy + 50, 5, 10);
-      g.fillStyle(PALETTE.playerAccent, 1);
-      g.fillRect(ix + 27, iy + 48, 5, 2);
+      // Show the actual furniture, window, rug and door again inside the threshold.
+      // Interior props use ordinary state, so the inner door stays closed.
+      drawBroadcastRoom(
+        g,
+        ix,
+        iy,
+        iw,
+        ih,
+        undefined,
+        false,
+        drawRoomObjectGraphics
+      );
     } else if (interiorMode === 'other-world') {
       // A29: Starry expanse over dark ocean or twilight void
       g.fillStyle(otherWorldVariant === 'void' ? 0x0b0a18 : 0x0d1b33, 1);

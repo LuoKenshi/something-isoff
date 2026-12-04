@@ -205,7 +205,7 @@ export function canAddAnomalyToReality(
     return false;
   }
 
-  // Ensure total combined discovery effort fits comfortably inside 150s
+  // Ensure total combined discovery effort fits comfortably inside 120s
   const totalExpected =
     selected.reduce(
       (sum, item) => sum + (item.expectedDiscoverySeconds ?? 20),
@@ -516,7 +516,7 @@ export function generateDailySessionManifest(
     id: `daily-${input.challengeId}`,
     label: `Daily #${String(Math.max(0, Math.floor(input.displayNumber))).padStart(3, '0')}`,
     description:
-      'Unlimited Look around preparation, then three 150s realities with 30s report-finishing windows.',
+      'Unlimited Look around preparation, then three 120s realities with 30s report-finishing windows.',
     mode: 'standard',
     environmentId: input.room?.id ?? BEDROOM_ROOM.id,
     seed: input.seed,
@@ -549,7 +549,7 @@ export function generateStandardInvestigationManifest(
     id: `standard-${seed}`,
     label: 'Investigation (3 Realities)',
     description:
-      'Unlimited Look around preparation followed by three 150s realities and 30s report-finishing windows.',
+      'Unlimited Look around preparation followed by three 120s realities and 30s report-finishing windows.',
     mode: 'standard',
     environmentId: BEDROOM_ROOM.id,
     seed,

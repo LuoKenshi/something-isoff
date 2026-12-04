@@ -42,7 +42,7 @@ void describe('Scenario generator, compatibility & 1,000-seed statistical valida
       'Daily #027 · Three realities · One investigation'
     );
     for (const r of a.realities) {
-      assert.equal(r.durationSeconds, 150);
+      assert.equal(r.durationSeconds, 120);
     }
 
     const check = validateSessionManifest(

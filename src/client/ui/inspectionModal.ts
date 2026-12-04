@@ -1,3 +1,5 @@
+import { drawBroadcastRoom } from '../render/broadcastRoom.ts';
+import { BED_EXTENSION_LENGTH } from '../core/roomPhysics.ts';
 import { panelSurface, panelType } from './panelSurface.ts';
 import { drawMug, drawDeskNotebook } from '../render/deskProps.ts';
 import type { CharacterPose } from '../core/characterPose.ts';
@@ -196,7 +198,7 @@ export class InspectionModal {
       .text(0, 155, 'Report', {
         ...panelType,
         fontSize: '15px',
-        color: '#301b0c',
+        color: '#ffffff',
       })
       .setOrigin(0.5);
     this.reportBg.on('pointerdown', () => {
@@ -241,7 +243,7 @@ export class InspectionModal {
   setReportEnabled(enabled: boolean): void {
     this.reportEnabled = enabled;
     this.reportBg.setAlpha(enabled ? 1 : 0.35);
-    this.reportText.setColor(enabled ? '#301b0c' : '#e3e7eb');
+    this.reportText.setColor(enabled ? '#ffffff' : '#e3e7eb');
   }
 
   isOpen(): boolean {
@@ -639,15 +641,6 @@ export class InspectionModal {
         break;
       }
       case 'bed': {
-        const isExtended = Boolean(overrides?.bedImpossibleExtended);
-        const frameW = isExtended ? 250 : 220;
-        const leftX = cx - frameW / 2;
-        g.fillStyle(PALETTE.pillow, 1);
-        g.fillRoundedRect(leftX, cy - 42, frameW, 84, 4);
-        if (isExtended) {
-          g.lineStyle(2, PALETTE.woodFront, 1);
-          g.strokeRoundedRect(leftX, cy - 42, frameW, 84, 4);
-        }
         if (state.pillowLifted && overrides?.pillowNote?.visible) {
           g.fillStyle(PALETTE.clockFace, 1);
           g.fillRect(cx - 94, cy - 32, 188, 64);
@@ -656,37 +649,20 @@ export class InspectionModal {
           this.pillowNoteText.setText(`"${overrides.pillowNote.text}"`);
           this.pillowNoteText.setVisible(true);
         } else {
-          g.fillStyle(PALETTE.fabricFront, 0.8);
-          g.fillRect(leftX, cy + 16, frameW, 26);
-          g.fillStyle(0x9aafd6, 0.9);
-          for (let i = 0; i < 9; i += 1) {
-            const px = leftX + 14 + (i * (frameW - 28)) / 8;
-            if (overrides?.bedPattern === 'circles')
-              g.fillCircle(px, cy + 29, 4);
-            else {
-              g.beginPath();
-              g.moveTo(px, cy + 23);
-              g.lineTo(px + 4, cy + 29);
-              g.lineTo(px, cy + 35);
-              g.lineTo(px - 4, cy + 29);
-              g.closePath();
-              g.fillPath();
-            }
-          }
-          if (overrides?.bedUnderneathBumpActive) {
-            const phase = overrides.bedBumpPhase ?? 0;
-            const bx = cx + Math.sin(phase * 1.8) * 14;
-            g.fillStyle(PALETTE.fabricSide, 0.95);
-            g.fillEllipse(bx, cy + 20, 56, 34);
-          }
-          if (overrides?.bedPillowFloating && !state.pillowLifted) {
-            g.fillStyle(PALETTE.contactShadow, 0.36);
-            g.fillEllipse(cx - 56, cy - 8, 56, 18);
-            g.fillStyle(PALETTE.pillow, 1);
-            g.fillRoundedRect(cx - 84, cy - 38, 56, 22, 4);
-            g.lineStyle(1.5, PALETTE.pillowShadow, 0.9);
-            g.strokeRoundedRect(cx - 84, cy - 38, 56, 22, 4);
-          }
+          // Use the same bed and blanket as the room, at a fixed comparison scale.
+          const { width, height } = def.visualSize;
+          const scale = Math.min(
+            220 / width,
+            122 / (height + BED_EXTENSION_LENGTH)
+          );
+          const length = overrides?.bedImpossibleExtended
+            ? height + BED_EXTENSION_LENGTH
+            : height;
+          g.save();
+          g.translateCanvas(cx - (width * scale) / 2, cy - 60);
+          g.scaleCanvas(scale, (scale * length) / height);
+          drawRoomObjectGraphics(g, def, state, overrides);
+          g.restore();
         }
         break;
       }
@@ -771,6 +747,30 @@ export class InspectionModal {
         break;
       }
       case 'door': {
+        if (
+          state.isOpen &&
+          (overrides?.doorInteriorMode === 'bedroom-loop' ||
+            (overrides?.doorImpossibleView && !overrides.doorInteriorMode))
+        ) {
+          // Inspect through the opening, keeping the jamb in the foreground for context.
+          g.fillStyle(PALETTE.woodDark);
+          g.fillRect(cx - 90, cy - 58, 180, 116);
+          drawBroadcastRoom(
+            g,
+            cx - 82,
+            cy - 52,
+            164,
+            104,
+            undefined,
+            false,
+            drawRoomObjectGraphics
+          );
+          g.fillStyle(PALETTE.woodSide);
+          g.fillRect(cx - 86, cy - 52, 12, 104);
+          g.fillStyle(PALETTE.playerAccent);
+          g.fillCircle(cx - 77, cy + 4, 2);
+          break;
+        }
         const scale = Math.min(
           220 / def.visualSize.width,
           108 / def.visualSize.height

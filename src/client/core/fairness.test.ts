@@ -37,7 +37,7 @@ void test('all three realities prepare indefinitely, preserve their baseline, an
     assert.equal(manager.finishOrientation().ok, true);
     assert.equal(manager.finishOrientation().ok, false);
     assert.equal(manager.getSnapshot().currentScenario.seed, baseline.seed);
-    assert.equal(manager.getSnapshot().realityRemainingSeconds, 150);
+    assert.equal(manager.getSnapshot().realityRemainingSeconds, 120);
     manager.setStableDeclaration(true);
     manager.submitCurrentReality(engine);
     assert.equal(manager.getLockedResults().length, reality + 1);

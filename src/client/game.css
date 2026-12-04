@@ -326,7 +326,7 @@ body {
 .nl-btn-primary {
   background: #ff8213;
   border-color: #ff8213;
-  color: #151719;
+  color: #fff;
 }
 
 .nl-results-backdrop {
@@ -630,7 +630,7 @@ body {
 }
 .flow-panel button.primary {
   background: #ff8213;
-  color: #151719;
+  color: #fff;
   font-weight: 700;
   border-color: #ff8213;
 }
@@ -679,7 +679,7 @@ body {
 }
 .nl-btn-primary {
   background: #ff8213;
-  color: #151719;
+  color: #fff;
 }
 .nl-btn:focus-visible,
 .nl-icon-btn:focus-visible {
@@ -1022,8 +1022,8 @@ body {
 .nl-btn-primary,
 .flow-panel button.primary,
 .sio-menu-hitbox.daily-continue {
-  background: linear-gradient(155deg, #ffbe52, #ff871f 65%, #ef660c);
-  color: #211407;
+  background: linear-gradient(155deg, #ba500b, #af4307 65%, #983a08);
+  color: #fff;
   font-weight: 750;
 }
 .sio-menu-hitbox.daily-continue {
@@ -1042,4 +1042,50 @@ body {
 .flow-panel button:focus-visible {
   outline: 3px solid #ffb75f;
   outline-offset: 2px;
+}
+
+.pause-panel.flow-panel {
+  width: min(100%, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 3vh, 24px);
+}
+.pause-panel > * {
+  flex-shrink: 0;
+}
+.pause-panel .flow-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.pause-panel .flow-body {
+  color: #dae6f5;
+  line-height: 1.5;
+}
+.nl-results-panel .nl-results-scroll {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.nl-results-panel .nl-section-heading {
+  font-size: 18px;
+  margin: 20px 0 8px;
+  color: #ffc67b;
+}
+.nl-results-panel :is(.nl-deduction-card, .nl-missed-card) {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.nl-results-panel .nl-card-quote {
+  color: white;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.nl-results-panel
+  :is(.nl-card-explanation, .nl-review-note, .nl-stat-label, .nl-stable-sub) {
+  color: #d5e4f5;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.nl-results-panel .nl-missed-title {
+  color: #ffe1a9;
+  font-size: 16px;
 }

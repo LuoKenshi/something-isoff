@@ -1276,6 +1276,7 @@ export class BedroomScene extends Phaser.Scene {
       version: 1,
       owner: this.dailyOwner,
       challenge: this.activeDay,
+      seed: this.sessionManager.getManifest().seed,
       savedAt: Date.now(),
       session,
       engine: this.anomalyEngine.checkpoint(),
@@ -1324,10 +1325,23 @@ export class BedroomScene extends Phaser.Scene {
         localStorage.getItem(key + ':completed')
       )
         return;
-      this.startSessionManifest(createRandomStandardSession(day));
+      let seed = saved?.seed ?? day;
+      if (!saved && DAILY_REPLAY_ENABLED) {
+        try {
+          if (
+            localStorage.getItem(key + ':started') ||
+            localStorage.getItem(key + ':completed')
+          )
+            seed = day + ':' + crypto.randomUUID();
+        } catch {
+          seed = day + ':' + crypto.randomUUID();
+        }
+      }
+      this.startSessionManifest(createRandomStandardSession(seed));
       this.activeDay = day;
       this.dailyOwner = crypto.randomUUID();
       try {
+        localStorage.setItem(key + ':started', '1');
         localStorage.setItem(key + ':owner', this.dailyOwner);
       } catch {
         /* Continue without storage */

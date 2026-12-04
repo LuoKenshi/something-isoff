@@ -242,7 +242,14 @@ export class InvestigationSessionManager {
     this.pendingNextRealityIndex = saved.pendingNextRealityIndex;
     this.orientationRemainingSeconds = saved.orientationRemainingSeconds;
     this.realityElapsedSeconds = saved.realityElapsedSeconds;
-    this.realityRemainingSeconds = saved.realityRemainingSeconds;
+    const duration = this.getCurrentRealityConfig()?.durationSeconds;
+    this.realityRemainingSeconds =
+      saved.realityRemainingSeconds === null || duration === undefined
+        ? saved.realityRemainingSeconds
+        : Math.min(
+            saved.realityRemainingSeconds,
+            Math.max(0, duration - saved.realityElapsedSeconds)
+          );
     this.finalizingRemainingSeconds = saved.finalizingRemainingSeconds;
     this.totalInvestigationSeconds = saved.totalInvestigationSeconds;
     this.transitionRemainingSeconds = saved.transitionRemainingSeconds;
