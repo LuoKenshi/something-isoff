@@ -1022,7 +1022,7 @@ body {
 .nl-btn-primary,
 .flow-panel button.primary,
 .sio-menu-hitbox.daily-continue {
-  background: linear-gradient(155deg, #ba500b, #af4307 65%, #983a08);
+  background: linear-gradient(155deg, #ffbe52, #ff871f 65%, #ef660c);
   color: #fff;
   font-weight: 750;
 }

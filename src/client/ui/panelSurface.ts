@@ -6,7 +6,7 @@ const tones = {
   navy: ['#344861', '#1b2a40', '#101a29', '#526984'],
   well: ['#0b1421', '#17263a', '#21324a', '#455d79'],
   blue: ['#394f6c', '#283b55', '#203048', '#6a819e'],
-  amber: ['#bf530f', '#b44708', '#973a06', '#ffb862'],
+  amber: ['#ffb34d', '#ff9027', '#ee7318', '#ffd08b'],
 } satisfies Record<string, [string, string, string, string]>;
 
 export function hudLayout(width: number) {

@@ -100,7 +100,7 @@ export class HudOverlay {
       .text(88, 0, 'Begin', {
         ...style,
         color: '#ffffff',
-        backgroundColor: '#b94b0d',
+        backgroundColor: '#ff8213',
         padding: { x: 12, y: 10 },
       })
       .setOrigin(0, 0.5)
