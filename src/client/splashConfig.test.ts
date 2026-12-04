@@ -85,7 +85,7 @@ void describe('custom Reddit inline launch screen configuration', () => {
       resolve(ROOT_DIR, 'src/client/splash.html'),
       'utf8'
     );
-    assert.match(html, /src="\/branding\/sio-start-screen\.webp"/);
+    assert.match(html, /src="\/branding\/sio-start-screen\.jpg"/);
     assert.match(html, /id="start-button"/);
     assert.match(html, /aria-label="Start Something isoff"/);
     assert.doesNotMatch(html, /snoo\.png|r\/Devvit|Discord|Docs/);

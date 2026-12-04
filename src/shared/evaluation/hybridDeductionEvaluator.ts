@@ -234,13 +234,12 @@ function mapLanguageResultToEvidenceOutcome(
       outcome: 'incorrect',
       matchedAnomalyId: null,
       canonicalDeductionId: null,
-      rejectionCategory: isUnrecognizable ? 'unrecognizable' : 'not_in_reality',
+      rejectionCategory: isUnrecognizable
+        ? 'unrecognizable'
+        : 'incorrect_interpretation',
       groundedExplanation: isUnrecognizable
         ? "This report doesn't describe anything you observed."
-        : buildDidNotOccurExplanation(
-            reportedObjectId,
-            languageResult.matchedConcepts
-          ),
+        : 'We could not identify that change. Describe what the object did differently.',
     };
   }
 
@@ -436,6 +435,8 @@ export function evaluateHybridReportSync(input: {
       : {}),
     text: input.text,
   });
+  if (semantic.repairedSubject)
+    input = { ...input, objectId: semantic.repairedSubject };
 
   const mapped = evaluateSupportedCandidates(
     semantic,
@@ -467,6 +468,8 @@ export async function evaluateHybridReportAsync(input: {
       : {}),
     text: input.text,
   });
+  if (semantic.repairedSubject)
+    input = { ...input, objectId: semantic.repairedSubject };
 
   const provider = input.aiProvider ?? new NullAiEvaluationProvider();
   if (!semantic.needsAiAssistance || !provider.isAvailable()) {

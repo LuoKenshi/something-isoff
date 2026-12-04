@@ -36,7 +36,7 @@ export class HudOverlay {
       color: '#f3eee8',
     };
     this.background = scene.add
-      .rectangle(10, 10, 210, 38, 0x151719, 0.96)
+      .rectangle(10, 10, 210, 38, 0x111c2e, 0.96)
       .setOrigin(0)
       .setDepth(depth);
     this.label = scene.add
@@ -50,7 +50,7 @@ export class HudOverlay {
     this.menu = scene.add
       .text(0, 0, 'Menu', {
         ...style,
-        backgroundColor: '#151719',
+        backgroundColor: '#111c2e',
         padding: { x: 14, y: 11 },
       })
       .setDepth(depth + 1)
@@ -58,18 +58,23 @@ export class HudOverlay {
       .on('pointerdown', callbacks.onMenu);
     this.prep = scene.add.container(0, 0).setDepth(depth + 1);
     const panel = scene.add
-      .rectangle(0, 0, 340, 50, 0x151719, 0.98)
-      .setStrokeStyle(1, 0x856754);
+      .rectangle(0, 0, 340, 50, 0x111c2e, 0.98)
+      .setStrokeStyle(1, 0xff9836);
     const hint = scene.add
-      .text(-158, 0, 'Learn the normal room.\nBegin when you are ready.', {
-        ...style,
-        fontSize: '12px',
-      })
+      .text(
+        -158,
+        0,
+        'Explore first. Take your time.\nBegin starts the clock.',
+        {
+          ...style,
+          fontSize: '12px',
+        }
+      )
       .setOrigin(0, 0.5);
     const begin = scene.add
       .text(88, 0, 'Begin', {
         ...style,
-        color: '#151719',
+        color: '#111c2e',
         backgroundColor: '#ff8213',
         padding: { x: 12, y: 10 },
       })
@@ -88,9 +93,9 @@ export class HudOverlay {
     this.layout(scene.scale.width, scene.scale.height, false);
   }
   setGameplayVisible(visible: boolean): void {
-    this.background.setVisible(visible);
-    this.label.setVisible(visible);
-    this.timer.setVisible(visible);
+    this.background.setVisible(visible && !this.prepVisible);
+    this.label.setVisible(visible && !this.prepVisible);
+    this.timer.setVisible(visible && !this.prepVisible);
     this.menu.setVisible(visible);
     this.prep.setVisible(visible && this.prepVisible);
   }

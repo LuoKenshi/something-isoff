@@ -57,16 +57,6 @@ fs.mkdirSync(out, { recursive: true });
       });
       await page.getByRole('button', { name: 'Back', exact: true }).click();
       await page
-        .getByRole('button', { name: 'Practice Mode', exact: true })
-        .click();
-      await page
-        .getByRole('button', { name: 'Next anomaly', exact: true })
-        .click();
-      await page
-        .getByRole('button', { name: 'Previous anomaly', exact: true })
-        .click();
-      await page.getByRole('button', { name: 'Back', exact: true }).click();
-      await page
         .getByRole('button', { name: "Today's Mystery", exact: true })
         .click();
       await page.waitForTimeout(250);
@@ -153,19 +143,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.screenshot({
         path: `${out}/room-${width}x${height}-${dpr}.png`,
       });
-      const observe = await page.evaluate(() => {
-        const prompt =
-          window.game.scene.getScene('BedroomScene').interactionPrompt;
-        return {
-          x: prompt.pillContainer.x + prompt.primaryBg.x,
-          y: prompt.pillContainer.y + prompt.primaryBg.y,
-        };
-      });
-      assert.ok(
-        observe.y - 13 >= (width < 760 ? 90 : 62),
-        'world prompt must clear the HUD rows'
-      );
-      await page.mouse.click(observe.x, observe.y);
+      await page.keyboard.press('Space', { delay: 160 });
       await page.waitForFunction(() =>
         window.game.scene.getScene('BedroomScene').inspectionModal.isOpen()
       );

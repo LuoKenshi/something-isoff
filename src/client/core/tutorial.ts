@@ -23,8 +23,10 @@ const STEPS: readonly TutorialStepInfo[] = [
     index: 1,
     totalSteps: 7,
     title: 'Move',
-    desktopInstruction: 'Use WASD or Arrow keys to walk around.',
-    touchInstruction: 'Drag the bottom-left joystick to walk around.',
+    desktopInstruction:
+      'Walk with WASD or the arrow keys. In a daily room, Begin starts the clock.',
+    touchInstruction:
+      'Walk with the bottom-left joystick. In a daily room, Begin starts the clock.',
   },
   {
     id: 'interact',
@@ -32,7 +34,7 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Interact',
     desktopInstruction:
-      'Walk to the lamp, door or wardrobe. Press E or click its action button to use it.',
+      'Walk to the lamp, door or wardrobe. Press Space to use it.',
     touchInstruction: 'Walk to the lamp, door or wardrobe, then tap Interact.',
   },
   {
@@ -41,7 +43,7 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Look Closely',
     desktopInstruction:
-      'Walk to the window, clock or desk. Press E to inspect it, then close the view.',
+      'Walk to the window, clock or desk. Press Space to inspect it, then close the view.',
     touchInstruction:
       'Walk to the window, clock or desk. Tap Interact to inspect it, then close the view.',
   },
@@ -68,9 +70,9 @@ const STEPS: readonly TutorialStepInfo[] = [
     totalSteps: 7,
     title: 'Report',
     desktopInstruction:
-      'This room is normal. Press F near an object and save a practice observation in your own words.',
+      'This room is normal. Open Menu > Reports > New report and write what you saw.',
     touchInstruction:
-      'This room is normal. Tap Report near an object and save a practice observation.',
+      'This room is normal. Tap Menu > Reports > New report and write what you saw.',
   },
   {
     id: 'submit',

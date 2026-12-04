@@ -244,6 +244,36 @@ export class AnomalyEngine {
     return this.elapsedSeconds;
   }
 
+  checkpoint() {
+    return {
+      elapsedSeconds: this.elapsedSeconds,
+      effectiveClockSeconds: this.effectiveClockSeconds,
+      readyReverts: this.readyReverts,
+      pendingChairRelocation: this.pendingChairRelocation,
+      frozenTvSnapshot: this.frozenTvSnapshot,
+      initialLampStateSnapshot: this.initialLampStateSnapshot,
+      initialWardrobeStateSnapshot: this.initialWardrobeStateSnapshot,
+      instances: [...this.instances].map(
+        ([id, { def, activation, seededParams, ...runtime }]) => ({
+          id,
+          runtime,
+        })
+      ),
+    };
+  }
+  resume(saved: ReturnType<AnomalyEngine['checkpoint']>) {
+    this.elapsedSeconds = saved.elapsedSeconds;
+    this.effectiveClockSeconds = saved.effectiveClockSeconds;
+    this.readyReverts = saved.readyReverts;
+    this.pendingChairRelocation = saved.pendingChairRelocation;
+    this.frozenTvSnapshot = saved.frozenTvSnapshot;
+    this.initialLampStateSnapshot = saved.initialLampStateSnapshot;
+    this.initialWardrobeStateSnapshot = saved.initialWardrobeStateSnapshot;
+    for (const { id, runtime } of saved.instances) {
+      const instance = this.instances.get(id);
+      if (instance) Object.assign(instance, runtime);
+    }
+  }
   getSnapshots(): readonly AnomalyRuntimeSnapshot[] {
     return [...this.instances.values()].map((inst) => ({
       id: inst.def.id,

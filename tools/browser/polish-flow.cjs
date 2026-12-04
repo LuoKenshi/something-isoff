@@ -154,29 +154,17 @@ const fs = require('node:fs');
       await page.waitForTimeout(150);
       await page.waitForFunction(
         () =>
-          window.game.scene.getScene('BedroomScene').interactionPrompt
-            .pillContainer.visible,
-        {},
-        { timeout: 5000 }
+          window.game.scene.getScene('BedroomScene').selectedTargetId ===
+          'mirror'
       );
-      const dock = await page.evaluate(() => {
-        const s = window.game.scene.getScene('BedroomScene');
-        const p = s.interactionPrompt;
-        return {
-          visible: p.pillContainer.visible,
-          x: p.pillContainer.x,
-          y: p.pillContainer.y,
-        };
-      });
-      assert.equal(dock.visible, true);
-      assert.ok(dock.y > height / 2 && dock.y < height);
-      await page.screenshot({
-        path: `docs/screenshots/polish/${width}-action-dock.png`,
-      });
+      await page.keyboard.press('Space', { delay: 160 });
+      await page.waitForFunction(() =>
+        window.game.scene.getScene('BedroomScene').inspectionModal.isOpen()
+      );
       assert.deepEqual(errors, []);
-      results.push({ width, height, audio, dock, errors });
+      results.push({ width, height, audio, errors });
       await page.close();
-      console.log('Tutorial, dock and audio passed', width);
+      console.log('Tutorial, interaction and audio passed', width);
     }
     fs.writeFileSync(
       'tmp/polish-flow-results.json',

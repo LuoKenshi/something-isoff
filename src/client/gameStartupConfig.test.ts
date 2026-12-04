@@ -7,42 +7,6 @@ import { StartupController } from './core/startupController.ts';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-function readJpegDimensions(buffer: Buffer): {
-  readonly width: number;
-  readonly height: number;
-} {
-  assert.ok(buffer.length > 4, 'JPEG file too short');
-  assert.equal(buffer[0], 0xff);
-  assert.equal(buffer[1], 0xd8);
-
-  let offset = 2;
-  while (offset + 4 < buffer.length) {
-    if (buffer[offset] !== 0xff) {
-      offset += 1;
-      continue;
-    }
-    const marker = buffer[offset + 1];
-    if (marker === undefined) break;
-    if (
-      marker === 0xd8 ||
-      marker === 0x01 ||
-      (marker >= 0xd0 && marker <= 0xd7)
-    ) {
-      offset += 2;
-      continue;
-    }
-    const segmentLength = buffer.readUInt16BE(offset + 2);
-    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
-      const height = buffer.readUInt16BE(offset + 5);
-      const width = buffer.readUInt16BE(offset + 7);
-      return { width, height };
-    }
-    offset += 2 + segmentLength;
-  }
-
-  throw new Error('Could not locate JPEG SOF dimensions');
-}
-
 void describe('StartupController state machine', () => {
   void it('tracks monotonic initialization progress and guards against stale retries', () => {
     const controller = new StartupController();
@@ -84,32 +48,27 @@ void describe('StartupController state machine', () => {
 });
 
 void describe('expanded loading screen and main menu artwork configuration', () => {
-  void it('preserves unmodified 1024x1024 loading and main menu JPEG artwork assets', () => {
-    const loadingJpg = readFileSync(
-      resolve(ROOT_DIR, 'public/branding/sio-loading-screen.jpg')
-    );
-    assert.deepEqual(readJpegDimensions(loadingJpg), {
-      width: 1024,
-      height: 1024,
-    });
-
-    const menuJpg = readFileSync(
-      resolve(ROOT_DIR, 'public/branding/sio-main-menu.jpg')
-    );
-    assert.deepEqual(readJpegDimensions(menuJpg), {
-      width: 1024,
-      height: 1024,
-    });
+  void it('serves byte-identical source artwork', () => {
+    for (const name of ['loading screen', 'main menu']) {
+      assert.deepEqual(
+        readFileSync(
+          resolve(
+            ROOT_DIR,
+            'public/branding/sio-' + name.replace(' ', '-') + '.png'
+          )
+        ),
+        readFileSync(resolve(ROOT_DIR, 'docs/branding/sio ' + name + '.png'))
+      );
+    }
   });
-
   void it('renders lightweight HTML loading overlay without top-level Phaser import and removes Practice Mode', () => {
     const gameHtml = readFileSync(
       resolve(ROOT_DIR, 'src/client/game.html'),
       'utf8'
     );
     assert.match(gameHtml, /id="loading-screen"/);
-    assert.match(gameHtml, /src="\/branding\/sio-loading-screen\.jpg"/);
-    assert.match(gameHtml, /href="\/branding\/sio-main-menu\.jpg"/);
+    assert.match(gameHtml, /src="\/branding\/sio-loading-screen\.png"/);
+    assert.match(gameHtml, /href="\/branding\/sio-main-menu\.png"/);
     assert.match(gameHtml, /id="loading-retry-button"/);
 
     const gameTs = readFileSync(
@@ -123,12 +82,12 @@ void describe('expanded loading screen and main menu artwork configuration', () 
       resolve(ROOT_DIR, 'src/client/ui/startMenuOverlay.ts'),
       'utf8'
     );
-    assert.match(menuTs, /\/branding\/sio-main-menu\.jpg/);
+    assert.match(menuTs, /\/branding\/sio-main-menu\.png/);
     assert.match(menuTs, /Today's Mystery/);
     assert.match(menuTs, /How to Play/);
     assert.match(menuTs, /Tutorial/);
     assert.match(menuTs, /Leaderboard/);
-    assert.match(menuTs, /Daily rankings are coming soon\./);
+    assert.match(menuTs, /readBoard/);
     assert.doesNotMatch(menuTs, /Practice Mode/i);
   });
 });

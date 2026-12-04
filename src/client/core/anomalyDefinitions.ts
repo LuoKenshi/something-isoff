@@ -903,7 +903,7 @@ export const ANOMALY_LIBRARY: readonly AnomalyDefinition[] = [
     expectedDiscoverySeconds: 26,
     reportBudgetCost: 1,
     symptomSummary:
-      'Turning pages in the desk notebook increases the page count while repeating the exact same text.',
+      'Turning the page reveals the same numbered spread and handwriting again.',
   },
   {
     id: 'A40',

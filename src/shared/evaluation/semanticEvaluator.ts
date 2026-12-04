@@ -1,3 +1,4 @@
+import { reportSubject } from './semanticConcepts.ts';
 import {
   ANOMALY_KNOWLEDGE_BASE,
   KNOWLEDGE_BY_ANOMALY_ID,
@@ -208,17 +209,36 @@ export type SemanticEvaluationOutput = {
   readonly result: LanguageEvaluationResult;
   readonly needsAiAssistance: boolean;
   readonly rankedCandidates: readonly RuleCandidateMatch[];
+  readonly repairedSubject?: string;
 };
 
 /**
  * Combines rule-based concept extraction with lexical/semantic proximity
  * scoring, contradiction detection, vagueness detection, and ambiguity checks.
  */
-export function evaluateReportSemantics(input: {
+type ReportInput = {
   readonly objectId: string;
   readonly additionalObjectIds?: readonly string[];
   readonly text: string;
-}): SemanticEvaluationOutput {
+};
+export function evaluateReportSemantics(
+  input: ReportInput
+): SemanticEvaluationOutput {
+  const original = evaluateScopedReport(input);
+  if (
+    original.result.status === 'matched' ||
+    original.result.status === 'partially_matched' ||
+    original.result.status === 'contradicted'
+  )
+    return original;
+  const subject = reportSubject(input.text, input.objectId);
+  if (subject === input.objectId) return original;
+  const alternate = evaluateScopedReport({ ...input, objectId: subject });
+  return alternate.result.status === 'matched'
+    ? { ...alternate, repairedSubject: subject }
+    : original;
+}
+function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
   const explicitAdditional = input.additionalObjectIds ?? [];
   const ruleOutput = evaluateReportRules(input);
   const { extraction, candidates, negatedTargetConcepts } = ruleOutput;

@@ -39,8 +39,6 @@ export class VirtualControlsOverlay {
   private readonly actionContainer: Phaser.GameObjects.Container;
   private readonly actionCircle: Phaser.GameObjects.Arc;
   private readonly actionLabel: Phaser.GameObjects.Text;
-  private readonly reportBg: Phaser.GameObjects.Rectangle;
-  private readonly reportText: Phaser.GameObjects.Text;
 
   private activePointerId: number | null = null;
   private baseCenterX = 96;
@@ -50,10 +48,8 @@ export class VirtualControlsOverlay {
   private actionEnabled = false;
   private actionHeld = false;
   private onActionCallback: (() => void) | null = null;
-  private onReportCallback: (() => void) | null = null;
   private forceVisible = false;
   private suppressed = false;
-  private reportEnabled = true;
   private isTouchEnvironment: boolean;
 
   private readonly onPointerDown: (pointer: Phaser.Input.Pointer) => void;
@@ -94,7 +90,7 @@ export class VirtualControlsOverlay {
       .setStrokeStyle(2, PALETTE.hudBorder, 0.5)
       .setInteractive({ useHandCursor: true });
     this.actionLabel = scene.add
-      .text(0, 0, '—', {
+      .text(0, 0, 'Interact', {
         fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
         fontSize: '11px',
         fontStyle: 'bold',
@@ -103,41 +99,7 @@ export class VirtualControlsOverlay {
       })
       .setOrigin(0.5);
 
-    this.reportBg = scene.add
-      .rectangle(0, -52, 64, 24, PALETTE.hudPanel, 0.85)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.playerAccent, 0.8)
-      .setInteractive({ useHandCursor: true })
-      .setVisible(false);
-
-    this.reportText = scene.add
-      .text(0, -52, 'REPORT', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#e6cfa0',
-      })
-      .setOrigin(0.5, 0.5)
-      .setVisible(false);
-
-    this.reportBg.on('pointerdown', () => {
-      if (
-        !this.isVisible() ||
-        this.suppressed ||
-        !this.actionEnabled ||
-        !this.reportEnabled
-      ) {
-        return;
-      }
-      this.onReportCallback?.();
-    });
-
-    this.actionContainer.add([
-      this.actionCircle,
-      this.actionLabel,
-      this.reportBg,
-      this.reportText,
-    ]);
+    this.actionContainer.add([this.actionCircle, this.actionLabel]);
     this.objects.push(this.container, this.actionContainer);
 
     this.actionCircle.on('pointerdown', () => {
@@ -207,23 +169,9 @@ export class VirtualControlsOverlay {
     this.onActionCallback = callback;
   }
 
-  setOnReport(callback: () => void): void {
-    this.onReportCallback = callback;
-  }
-
-  setReportEnabled(enabled: boolean): void {
-    this.reportEnabled = enabled;
-    const show = this.actionEnabled && enabled;
-    this.reportBg.setVisible(show);
-    this.reportText.setVisible(show);
-  }
-
   setContextualAction(shortLabel: string | null): void {
     this.actionEnabled = shortLabel !== null;
-    this.actionLabel.setText(shortLabel === null ? '—' : 'Interact');
-    const showReport = this.actionEnabled && this.reportEnabled;
-    this.reportBg.setVisible(showReport);
-    this.reportText.setVisible(showReport);
+    this.actionLabel.setText('Interact');
     this.syncActionStyle();
   }
 

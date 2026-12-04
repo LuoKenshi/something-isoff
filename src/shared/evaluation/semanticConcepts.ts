@@ -35,6 +35,35 @@ const OBJECT_MENTION_PATTERNS: readonly (readonly [string, RegExp])[] = [
   ['notebook', /\bnotebook\b|\blog\b|\bentries\b|\bentry\b/],
 ];
 
+// Only explicit physical nouns can repair a selection. Relational objects and
+// pronouns still use the player's selected context.
+export function reportSubject(text: string, selected: string): string {
+  const names = new Set<string>();
+  for (const match of text
+    .toLowerCase()
+    .matchAll(
+      /\b(mirror|clock|television|tv|lamp|wardrobe|door|window|bed|pillow|desk|chair|notebook|book|mug)\b/g
+    )) {
+    const noun = match[0];
+    names.add(
+      ['notebook', 'book', 'mug'].includes(noun)
+        ? 'desk'
+        : noun === 'tv'
+          ? 'television'
+          : noun === 'pillow'
+            ? 'bed'
+            : noun
+    );
+  }
+  if (
+    names.size !== 1 ||
+    selected === 'room' ||
+    /\b(?:shadow|reflection)\b/i.test(text)
+  )
+    return selected;
+  return [...names][0] ?? selected;
+}
+
 const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   // Subjects
   {
@@ -493,7 +522,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\b(?:still\s+)?(?:on|lit|glowing|shining|bright|illuminated)\b.{0,28}\b(?:switched\s+off|turned\s+off|powered\s+off|unplugged|off|no\s+power|without\s+power)\b/,
       /\b(?:switched\s+off|turned\s+off|powered\s+off|when\s+off|while\s+off|no\s+power|without\s+power)\b.{0,28}\b(?:still\s+)?(?:on|lit|glowing|shining|bright|stays?\s+on|stays?\s+lit|illuminated)\b/,
       /\bturning\s+(?:the\s+)?(?:lamp\s+)?off\b.{0,30}\b(?:not\s+stop|still|keeps?|shining|glowing|lit)\b/,
-      /\brefuses?\s+to\s+turn\s+off\b|\bwon.?t\s+turn\s+off\b|\bstays?\s+lit\b|\blight\s+without\s+power\b/,
+      /\brefus(?:e|es|ed|ing)\s+to\s+(?:turn|switch|shut)\s+off\b|\bwon.?t\s+turn\s+off\b|\bstays?\s+lit\b|\blight\s+without\s+power\b/,
     ],
   },
   {
@@ -696,6 +725,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'desk_rewriting_book',
     patterns: [
+      /(?=.*\b(?:book|notebook)\b)\b(?:notes?|words?|writing|sentences?|text)\b.{0,35}\b(?:chang(?:e|es|ed|ing)|rewrit(?:e|es|ing))\b/,
       /\b(?:notebook|book|page|words?|text)\b.{0,36}\b(?:rewrit(?:e|es|ing)|rearrang(?:e|es|ing)|morph(?:s|ed|ing)?|shift(?:s|ed|ing)?|chang(?:e|es|ed|ing))\b.{0,36}\b(?:while\s+i\s+(?:watch|look|read)|as\s+i\s+(?:read|look|watch)|on\s+(?:its|their)\s+own|by\s+(?:itself|themselves)|in\s+front\s+of\s+me)\b/,
       /\brewrit(?:e|es|ing)\s+(?:itself|themselves)\b|\brewriting\s+book\b/,
     ],
@@ -723,7 +753,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'chair_watches_player',
     patterns: [
-      /\b(?:turns?|turned|turning|rotat(?:e|es|ed|ing)|spins?|swivels?|pivots?|faces?|facing)\b.{0,34}\b(?:to\s+(?:face|look\s+at|watch)\s+me|toward(?:s)?\s+me|at\s+me|wherever\s+i\s+(?:go|stand|walk)|follow(?:s|ing)\s+me)\b/,
+      /\b(?:turns?|turned|turning|rotat(?:e|es|ed|ing)|spins?|swivels?|pivots?|faces?|facing)\b.{0,34}\b(?:to\s+(?:face|look\s+at|watch)\s+me|toward(?:s)?\s+me|at\s+me|wherever\s+i\s+(?:am|go|stand|walk|move)|follow(?:s|ing)\s+me)\b/,
       /\bchair\b.{0,28}\b(?:watch(?:es|ing)|staring\s+at|facing)\s+me\b/,
     ],
   },
@@ -746,7 +776,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'moved_position',
     patterns: [
       /\bmove(?:s|d|ing)?\b/,
-      /\brelocat(?:e|ed|es|ing)\b/,
+      /\b(?:relocat(?:e|ed|es|ing)|displac(?:e|es|ed|ing)\s+itself|shift(?:s|ed|ing)?\s+its\s+position)\b/,
       /\breposition(?:s|ed|ing)?\b/,
       /\bshift(?:s|ed|ing)?\b/,
       /\bswapp?(?:s|ed|ing)?\b/,

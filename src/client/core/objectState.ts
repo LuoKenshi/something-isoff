@@ -1,7 +1,10 @@
 import type { AnomalyVisualOverrides } from './anomalyTypes.ts';
 import type { AudioCueType } from './events.ts';
 import type { RoomDefinition, RoomObjectKind } from './roomTypes.ts';
-import { getDeskNotebookSpread } from './deskNotebook.ts';
+import {
+  getDeskNotebookSpread,
+  NOTEBOOK_SPREAD_COUNT,
+} from './deskNotebook.ts';
 
 export type TelevisionChannel =
   'weather' | 'abstract' | 'test-pattern' | 'room' | 'channel-zero';
@@ -261,7 +264,8 @@ export function getPrimaryPromptInfo(
  */
 export function getInspectionActions(
   kind: RoomObjectKind,
-  state: RuntimeObjectState
+  state: RuntimeObjectState,
+  endlessPage = false
 ): readonly ObjectActionDefinition[] {
   switch (kind) {
     case 'television':
@@ -295,7 +299,9 @@ export function getInspectionActions(
               id: 'turn_page',
               label: 'Turn page',
               shortLabel: 'Turn Page',
-              enabled: true,
+              enabled:
+                endlessPage ||
+                (state.deskNotebookPage ?? 1) < NOTEBOOK_SPREAD_COUNT,
             },
             {
               id: 'close_notebook',
@@ -403,6 +409,8 @@ export function describeObjectState(
       const page = state.deskNotebookPage ?? 1;
       if (state.deskFocus === 'notebook') {
         const spread = getDeskNotebookSpread(page, overrides);
+        if (!overrides?.deskEndlessPageActive && page >= NOTEBOOK_SPREAD_COUNT)
+          return `Last pages, ${spread.leftNumber} and ${spread.rightNumber}. Close the book to start again.`;
         return `Open notebook, pages ${spread.leftNumber} and ${spread.rightNumber}. Turn a page or close the book.`;
       }
       if (state.deskFocus === 'mug') {
@@ -445,7 +453,10 @@ export function applyObjectAction(
   objectId: string,
   actionId: string,
   clock: ClockReading,
-  options?: { readonly tvHiddenChannelUnlocked?: boolean }
+  options?: {
+    readonly tvHiddenChannelUnlocked?: boolean;
+    readonly endlessPage?: boolean;
+  }
 ): ObjectActionOutcome | null {
   const def = room.objects.find((o) => o.id === objectId);
   if (def === undefined) {
@@ -583,12 +594,21 @@ export function applyObjectAction(
         next = {
           ...prev,
           deskFocus: 'overview',
+          deskNotebookPage: 1,
           interactionCount: prev.interactionCount + 1,
         };
         actionLabel = 'Closed notebook';
         audioCue = 'book-close';
       } else if (actionId === 'turn_page') {
-        const nextPage = (prev.deskNotebookPage ?? 1) + 1;
+        if (
+          !options?.endlessPage &&
+          (prev.deskNotebookPage ?? 1) >= NOTEBOOK_SPREAD_COUNT
+        )
+          return null;
+        const nextPage = Math.min(
+          NOTEBOOK_SPREAD_COUNT,
+          (prev.deskNotebookPage ?? 1) + 1
+        );
         next = {
           ...prev,
           deskFocus: 'notebook',
@@ -609,6 +629,7 @@ export function applyObjectAction(
         next = {
           ...prev,
           deskFocus: 'overview',
+          deskNotebookPage: 1,
           interactionCount: prev.interactionCount + 1,
         };
         opensInspection = true;

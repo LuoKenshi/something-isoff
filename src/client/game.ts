@@ -4,7 +4,7 @@ type DestroyableGame = {
   destroy: (removeCanvas: boolean, noReturn?: boolean) => void;
 };
 
-const MAIN_MENU_ARTWORK_PATH = '/branding/sio-main-menu.jpg';
+const MAIN_MENU_ARTWORK_PATH = '/branding/sio-main-menu.png';
 
 function prefersReducedMotion(): boolean {
   return (

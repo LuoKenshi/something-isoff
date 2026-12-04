@@ -1,5 +1,6 @@
 import type { AnomalyVisualOverrides } from './anomalyTypes.ts';
 
+export const NOTEBOOK_SPREAD_COUNT = 3;
 const SPREADS = [
   ['Day 1. Everything looks ordinary.', 'Shopping: tea, bread, soap.'],
   ['Remember to water the plant.', 'Tuesday: return the borrowed book.'],
@@ -14,7 +15,9 @@ export function getDeskNotebookSpread(
     'deskEndlessPageActive' | 'deskRewritingText'
   >
 ): { left: string; right: string; leftNumber: number; rightNumber: number } {
-  const spread = Math.max(1, Math.floor(page));
+  const spread = overrides?.deskEndlessPageActive
+    ? 1
+    : Math.min(SPREADS.length, Math.max(1, Math.floor(page)));
   const index = overrides?.deskEndlessPageActive
     ? 0
     : (spread - 1) % SPREADS.length;

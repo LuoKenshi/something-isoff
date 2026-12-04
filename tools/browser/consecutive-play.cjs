@@ -34,7 +34,7 @@ const stage = process.argv[2] || 'current';
       // Always use the production Play button/manifest factory. Navigation back
       // to menu is harness-driven; full pause/abandon clicks are tested separately.
       await page
-        .getByRole('button', { name: "Today's Mystery", exact: true })
+        .getByRole('button', { name: /^(Today\x27s Mystery|Continue)$/ })
         .click();
       await page.waitForFunction(
         () =>
@@ -53,10 +53,7 @@ const stage = process.argv[2] || 'current';
         })
       );
     }
-    assert.equal(
-      new Set(sessions.map((s) => s.manifest.id)).size,
-      sessions.length
-    );
+    assert.equal(new Set(sessions.map((s) => s.manifest.id)).size, 1);
     assert.ok(sessions.every((s) => s.preparationAnomalies === 0));
     assert.deepEqual(errors, []);
     fs.mkdirSync('docs/benchmarks/refinement', { recursive: true });
@@ -68,7 +65,7 @@ const stage = process.argv[2] || 'current';
       JSON.stringify({
         stage,
         sessions: sessions.length,
-        uniqueManifestIds: sessions.length,
+        uniqueManifestIds: new Set(sessions.map((s) => s.manifest.id)).size,
         errors,
       })
     );

@@ -309,7 +309,9 @@ export class InspectionModal {
   ): void {
     if (
       def.kind === 'desk' &&
-      this.activeState?.deskNotebookPage !== state.deskNotebookPage &&
+      state.deskFocus === 'notebook' &&
+      this.activeState?.deskFocus === 'notebook' &&
+      this.activeState.interactionCount !== state.interactionCount &&
       !this.reducedMotion
     )
       this.pageTurnRemaining = 0.24;
@@ -321,7 +323,11 @@ export class InspectionModal {
       describeObjectState(def.kind, state, clock, overrides)
     );
 
-    const actions = getInspectionActions(def.kind, state);
+    const actions = getInspectionActions(
+      def.kind,
+      state,
+      overrides?.deskEndlessPageActive
+    );
     this.applyActions(actions);
     this.drawPreview(def, state, clock, reflection, overrides);
   }

@@ -24,7 +24,7 @@ export class TutorialOverlay {
 
     this.container = scene.add.container(0, 0).setDepth(depth);
     this.bg = scene.add
-      .rectangle(0, 0, 344, 86, 0x191d24, 0.98)
+      .rectangle(0, 0, 344, 86, 0x111c2e, 0.98)
       .setOrigin(0.5, 1)
       .setStrokeStyle(1, PALETTE.playerAccent, 0.85)
       .setInteractive();
@@ -34,7 +34,7 @@ export class TutorialOverlay {
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
         fontSize: '10px',
         fontStyle: 'bold',
-        color: '#e6cfa0',
+        color: '#ffb668',
       })
       .setOrigin(0, 0);
 

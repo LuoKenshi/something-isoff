@@ -218,6 +218,53 @@ export class InvestigationSessionManager {
     return this.state;
   }
 
+  checkpoint() {
+    return {
+      state: this.state,
+      currentRealityIndex: this.currentRealityIndex,
+      pendingNextRealityIndex: this.pendingNextRealityIndex,
+      orientationRemainingSeconds: this.orientationRemainingSeconds,
+      realityElapsedSeconds: this.realityElapsedSeconds,
+      realityRemainingSeconds: this.realityRemainingSeconds,
+      finalizingRemainingSeconds: this.finalizingRemainingSeconds,
+      totalInvestigationSeconds: this.totalInvestigationSeconds,
+      transitionRemainingSeconds: this.transitionRemainingSeconds,
+      draftSequence: this.draftSequence,
+      lockedResults: this.lockedResults,
+      draftsByReality: [...this.draftsByReality.entries()],
+      stableByReality: [...this.stableByReality.entries()],
+      frozenSnapshotsByReality: [...this.frozenSnapshotsByReality.entries()],
+    };
+  }
+  resume(saved: ReturnType<InvestigationSessionManager['checkpoint']>) {
+    this.state = saved.state;
+    this.currentRealityIndex = saved.currentRealityIndex;
+    this.pendingNextRealityIndex = saved.pendingNextRealityIndex;
+    this.orientationRemainingSeconds = saved.orientationRemainingSeconds;
+    this.realityElapsedSeconds = saved.realityElapsedSeconds;
+    this.realityRemainingSeconds = saved.realityRemainingSeconds;
+    this.finalizingRemainingSeconds = saved.finalizingRemainingSeconds;
+    this.totalInvestigationSeconds = saved.totalInvestigationSeconds;
+    this.transitionRemainingSeconds = saved.transitionRemainingSeconds;
+    this.draftSequence = saved.draftSequence;
+    this.lockedResults = saved.lockedResults;
+    this.draftsByReality = new Map(saved.draftsByReality);
+    this.stableByReality = new Map(saved.stableByReality);
+    this.frozenSnapshotsByReality = new Map(saved.frozenSnapshotsByReality);
+    const phase =
+      this.state === 'orientation' ? 'orientation' : 'investigating';
+    this.callbacks.onLoadScenario?.(this.getSnapshot().currentScenario, phase);
+    if (
+      saved.state === 'reality_transition' &&
+      saved.pendingNextRealityIndex !== null
+    ) {
+      this.callbacks.onTransitionStarted?.(
+        saved.currentRealityIndex,
+        saved.pendingNextRealityIndex
+      );
+    }
+  }
+
   getManifest(): SessionManifest {
     return this.manifest;
   }

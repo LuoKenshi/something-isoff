@@ -1,3 +1,9 @@
+import { dailyId, DAILY_REPLAY_ENABLED } from '../../shared/daily.ts';
+import { dailySaveKey, currentChallenge } from '../services/daily.ts';
+import {
+  readCheckpoint,
+  type DailyCheckpoint,
+} from '../services/dailyCheckpoint.ts';
 import * as Phaser from 'phaser';
 import { measureGroundMotion } from '../core/groundMotion.ts';
 import { BEDROOM_MIRROR_CONFIG } from '../core/reflection.ts';
@@ -99,7 +105,6 @@ import { DebugOverlay } from '../ui/debugOverlay.ts';
 import { HudOverlay } from '../ui/hudOverlay.ts';
 import { PauseMenuOverlay } from '../ui/pauseMenuOverlay.ts';
 import { InspectionModal } from '../ui/inspectionModal.ts';
-import { InteractionPromptOverlay } from '../ui/interactionPrompt.ts';
 import {
   ReportModal,
   type ReportModalSubmitOutcome,
@@ -202,7 +207,6 @@ export class BedroomScene extends Phaser.Scene {
   private startMenuOverlay: StartMenuOverlay | null = null;
   private hudOverlay: HudOverlay | null = null;
   private zoomControls: ZoomControlsOverlay | null = null;
-  private interactionPrompt: InteractionPromptOverlay | null = null;
   private inspectionModal: InspectionModal | null = null;
   private reportModal: ReportModal | null = null;
   private submitRealityModal: SubmitRealityModal | null = null;
@@ -430,11 +434,6 @@ export class BedroomScene extends Phaser.Scene {
         this.performPrimaryInteraction(this.selectedTargetId);
       }
     });
-    this.virtualControls.setOnReport(() => {
-      if (this.canRecordDeductionNow()) {
-        this.openReportModal(this.selectedTargetId ?? undefined);
-      }
-    });
 
     this.inputController = new PlayerInputController(
       this,
@@ -462,6 +461,7 @@ export class BedroomScene extends Phaser.Scene {
         }
       },
       abandon: () => {
+        this.finishDaily(false);
         this.sessionManager.abandonSession();
         this.returnToReadyMenu('home');
       },
@@ -476,24 +476,6 @@ export class BedroomScene extends Phaser.Scene {
       onZoomIn: () => this.stepZoom('in'),
       onZoomOut: () => this.stepZoom('out'),
       onReset: () => this.resetToOverview(),
-    });
-
-    this.interactionPrompt = new InteractionPromptOverlay(this, {
-      onPrimary: () => {
-        if (this.selectedTargetId !== null) {
-          this.performPrimaryInteraction(this.selectedTargetId);
-        }
-      },
-      onReport: () => {
-        if (this.selectedTargetId !== null && this.canRecordDeductionNow()) {
-          this.openReportModal(this.selectedTargetId);
-        }
-      },
-      onReadNote: () => {
-        if (this.selectedTargetId === 'bed') {
-          this.performObjectActionById('bed', 'inspect_note');
-        }
-      },
     });
 
     this.inspectionModal = new InspectionModal(this, {
@@ -563,7 +545,8 @@ export class BedroomScene extends Phaser.Scene {
       if (this.isOverlayBlockingWorld()) return;
       this.tutorialController.stop();
       this.tutorialOverlay?.setStep(null, false);
-      this.startSessionManifest(createRandomStandardSession());
+      this.returnToReadyMenu('home');
+      void this.openDaily();
     });
 
     this.resultsModal = new ResultsModal(this, {
@@ -577,7 +560,10 @@ export class BedroomScene extends Phaser.Scene {
     });
 
     this.startMenuOverlay = new StartMenuOverlay(this, {
-      onStartSession: (manifest) => this.startSessionManifest(manifest),
+      canContinue: () => !!readCheckpoint(dailySaveKey(dailyId()), dailyId()),
+      onStartSession: () => {
+        void this.openDaily();
+      },
       onStartTutorial: () => this.startSessionManifest(SESSION_TUTORIAL),
       onToggleReducedMotion: (reduced) => {
         this.transitionOverlay?.setReducedMotion(reduced);
@@ -633,6 +619,7 @@ export class BedroomScene extends Phaser.Scene {
           this.syncSessionHud();
         },
         onSessionCompleted: (summary) => {
+          this.finishDaily(true);
           this.closeAllGameplayModals();
           this.transitionOverlay?.finish();
           this.tutorialController.stop();
@@ -660,7 +647,6 @@ export class BedroomScene extends Phaser.Scene {
       this.characterVisual.container,
       this.characterVisual.shadow,
       this.mirrorReflection.worldObject,
-      ...this.interactionPrompt.worldObjects,
       ...this.debugOverlay.worldObjects,
     ];
     for (const obj of builtRoom.objects) {
@@ -676,7 +662,6 @@ export class BedroomScene extends Phaser.Scene {
     const uiObjects: Phaser.GameObjects.GameObject[] = [
       ...this.hudOverlay.objects,
       ...this.zoomControls.objects,
-      ...this.interactionPrompt.uiObjects,
       ...this.virtualControls.objects,
       ...this.tutorialOverlay.objects,
       ...this.inspectionModal.objects,
@@ -780,7 +765,9 @@ export class BedroomScene extends Phaser.Scene {
     this.input.on('pointerdown', this.onWorldPointerDownHandler);
 
     // Suspend investigation simulation when browser tab / WebView hides
+    window.addEventListener('pagehide', this.saveDaily);
     this.onVisibilityChangeHandler = () => {
+      if (document.hidden) this.saveDaily();
       if (typeof document !== 'undefined') {
         this.simulationPaused = document.hidden;
         this.sessionManager.setPaused(document.hidden);
@@ -849,6 +836,7 @@ export class BedroomScene extends Phaser.Scene {
 
     // Clamp delta to prevent large time jumps after focus return
     const wallNow = performance.now();
+    if (this.activeDay && wallNow - this.lastSave >= 1000) this.saveDaily();
     const deadlineDt =
       this.previousFrameWallTime === null
         ? delta / 1000
@@ -1240,28 +1228,6 @@ export class BedroomScene extends Phaser.Scene {
       this.inputController.consumeReadNotePressed();
     }
 
-    const selectedDef =
-      this.selectedTargetId !== null
-        ? (this.room.objects.find((o) => o.id === this.selectedTargetId) ??
-          null)
-        : null;
-
-    const showReadNoteChip =
-      selectedDef?.id === 'bed' &&
-      bedState.pillowLifted &&
-      Boolean(overrides?.pillowNote?.visible);
-
-    this.interactionPrompt?.update(
-      selectedDef,
-      this.activeActionLabel,
-      this.cameras.main,
-      this.scale.width,
-      this.scale.height,
-      this.virtualControls?.isTouchModeEnabled() ?? false,
-      showReadNoteChip,
-      getDisplayDensity(this)
-    );
-
     // 8. Optional development debug overlay
     if (this.debugOverlay !== null && this.debugOverlay.isEnabled()) {
       const scenario = this.anomalyEngine.getScenario();
@@ -1294,6 +1260,99 @@ export class BedroomScene extends Phaser.Scene {
         anomalies: this.anomalyEngine.getSnapshots(),
         lastDeductionStatus: this.lastDeductionStatus,
       });
+    }
+  }
+
+  private activeDay: string | null = null;
+  private dailyStarting = false;
+  private lastSave = 0;
+  private dailyOwner = '';
+  private saveDaily = (): void => {
+    if (!this.activeDay || !this.previousMotionGround) return;
+    const session = this.sessionManager.checkpoint();
+    if (['ready', 'completed', 'tutorial', 'abandoned'].includes(session.state))
+      return;
+    const saved: DailyCheckpoint = {
+      version: 1,
+      owner: this.dailyOwner,
+      challenge: this.activeDay,
+      savedAt: Date.now(),
+      session,
+      engine: this.anomalyEngine.checkpoint(),
+      objects: [...this.stateStore.getAllStates()],
+      ground: this.previousMotionGround,
+    };
+    try {
+      const key = dailySaveKey(this.activeDay);
+      if (localStorage.getItem(key + ':owner') !== this.dailyOwner) {
+        this.activeDay = null;
+        return;
+      }
+      localStorage.setItem(key, JSON.stringify(saved));
+    } catch {
+      /* Storage is optional in restricted WebViews. */
+    }
+    this.lastSave = performance.now();
+  };
+  private finishDaily(completed: boolean) {
+    if (!this.activeDay) return;
+    try {
+      const key = dailySaveKey(this.activeDay);
+      if (localStorage.getItem(key + ':owner') !== this.dailyOwner) {
+        this.activeDay = null;
+        return;
+      }
+      localStorage.removeItem(key);
+      localStorage.removeItem(key + ':owner');
+      if (completed) localStorage.setItem(key + ':completed', '1');
+    } catch {
+      /* Storage unavailable */
+    }
+    this.activeDay = null;
+  }
+  private async openDaily() {
+    if (this.dailyStarting) return;
+    this.dailyStarting = true;
+    try {
+      const day = await currentChallenge().catch(() => dailyId());
+      if (!this.startMenuOverlay?.isVisible()) return;
+      const key = dailySaveKey(day);
+      const saved = readCheckpoint(key, day);
+      if (
+        !DAILY_REPLAY_ENABLED &&
+        !saved &&
+        localStorage.getItem(key + ':completed')
+      )
+        return;
+      this.startSessionManifest(createRandomStandardSession(day));
+      this.activeDay = day;
+      this.dailyOwner = crypto.randomUUID();
+      try {
+        localStorage.setItem(key + ':owner', this.dailyOwner);
+      } catch {
+        /* Continue without storage */
+      }
+      if (saved) {
+        this.sessionManager.resume(saved.session);
+        this.anomalyEngine.resume(saved.engine);
+        for (const [id, state] of saved.objects) {
+          this.stateStore.setState(id, state);
+          this.renderedObjectsById.get(id)?.applyRuntimeState(state, false);
+        }
+        this.resetPlayerToPosition(saved.ground);
+        if (saved.session.state === 'finalizing_deductions') {
+          this.sessionManager.tick(
+            Math.max(0, (Date.now() - saved.savedAt) / 1000),
+            this.anomalyEngine
+          );
+          if (this.sessionManager.getState() === 'finalizing_deductions')
+            this.openSubmitRealityModal();
+        }
+        this.syncSessionHud();
+      }
+      this.saveDaily();
+    } finally {
+      this.dailyStarting = false;
     }
   }
 
@@ -1597,12 +1656,7 @@ export class BedroomScene extends Phaser.Scene {
 
     this.zoomControls?.setVisible(active);
     this.inspectionModal?.setReportEnabled(canReport);
-    this.interactionPrompt?.setReportEnabled(canReport);
-    this.virtualControls?.setReportEnabled(canReport);
     this.virtualControls?.setSuppressed(
-      !active || this.isOverlayBlockingWorld()
-    );
-    this.interactionPrompt?.setSuppressed(
       !active || this.isOverlayBlockingWorld()
     );
   }
@@ -1761,7 +1815,14 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private performPrimaryInteraction(objectId: string): void {
-    this.performObjectActionById(objectId, 'primary');
+    const exposedNote =
+      objectId === 'bed' &&
+      this.stateStore.getState('bed').pillowLifted &&
+      this.latestOverrides?.pillowNote?.visible;
+    this.performObjectActionById(
+      objectId,
+      exposedNote ? 'inspect_note' : 'primary'
+    );
   }
 
   private performObjectActionById(objectId: string, actionId: string): void {
@@ -1776,6 +1837,7 @@ export class BedroomScene extends Phaser.Scene {
       actionId,
       clock,
       {
+        endlessPage: Boolean(this.latestOverrides?.deskEndlessPageActive),
         tvHiddenChannelUnlocked: Boolean(
           this.latestOverrides?.tvHiddenChannelUnlocked
         ),
@@ -1870,7 +1932,6 @@ export class BedroomScene extends Phaser.Scene {
 
     this.inputController?.resetMovement();
     this.virtualControls?.setSuppressed(true);
-    this.interactionPrompt?.setSuppressed(true);
     this.reportModal?.close();
     this.submitRealityModal?.close();
 
@@ -1902,7 +1963,6 @@ export class BedroomScene extends Phaser.Scene {
     this.inspectionModal?.close();
     this.inputController?.resetMovement();
     this.virtualControls?.setSuppressed(false);
-    this.interactionPrompt?.setSuppressed(false);
 
     if (def !== undefined && def.kind === 'mirror') {
       this.eventBus.emit('playerObservationEnded', {
@@ -1929,7 +1989,6 @@ export class BedroomScene extends Phaser.Scene {
     }
     this.inputController?.resetAll();
     this.virtualControls?.setSuppressed(true);
-    this.interactionPrompt?.setSuppressed(true);
     this.inspectionModal?.close();
     this.submitRealityModal?.close();
 
@@ -1960,7 +2019,6 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     this.virtualControls?.setSuppressed(false);
-    this.interactionPrompt?.setSuppressed(false);
   }
 
   private handleReportModalSubmit(
@@ -2127,7 +2185,6 @@ export class BedroomScene extends Phaser.Scene {
     }
     this.inputController?.resetMovement();
     this.virtualControls?.setSuppressed(true);
-    this.interactionPrompt?.setSuppressed(true);
     this.inspectionModal?.close();
     this.reportModal?.close();
 
@@ -2390,6 +2447,8 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.saveDaily();
+    window.removeEventListener('pagehide', this.saveDaily);
     this.evaluationGeneration += 1;
     this.checkingEvaluation = false;
     if (this.onPostRenderReadyHandler !== null) {
@@ -2448,8 +2507,6 @@ export class BedroomScene extends Phaser.Scene {
     this.hudOverlay = null;
     this.zoomControls?.destroy();
     this.zoomControls = null;
-    this.interactionPrompt?.destroy();
-    this.interactionPrompt = null;
     this.inspectionModal?.destroy();
     this.inspectionModal = null;
     this.reportModal?.destroy();

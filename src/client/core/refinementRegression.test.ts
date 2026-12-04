@@ -36,7 +36,8 @@ await test('ordinary pages differ, endless pages repeat after turning, rewriting
   const repeating = getDeskNotebookSpread(2, { deskEndlessPageActive: true });
   assert.equal(first.left, repeating.left);
   assert.equal(first.right, repeating.right);
-  assert.equal(repeating.leftNumber, 3);
+  assert.equal(repeating.leftNumber, first.leftNumber);
+  assert.deepEqual(getDeskNotebookSpread(999), getDeskNotebookSpread(3));
   const engine = new AnomalyEngine(BEDROOM_ROOM);
   engine.loadScenario(createSingleAnomalyScenario('A40'));
   engine.notifyObjectAction('desk', 'inspect_notebook', false, false);

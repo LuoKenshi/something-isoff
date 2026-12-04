@@ -1,9 +1,9 @@
 import type * as Phaser from 'phaser';
-import { createRandomStandardSession } from '../core/sessionManifests.ts';
-import type { SessionManifest } from '../core/sessionTypes.ts';
+import { readBoard } from '../services/daily.ts';
 
 export type StartMenuCallbacks = {
-  readonly onStartSession: (manifest: SessionManifest) => void;
+  readonly onStartSession: () => void;
+  readonly canContinue: () => boolean;
   readonly onStartTutorial: () => void;
   readonly onToggleReducedMotion?: (enabled: boolean) => void;
 };
@@ -12,12 +12,12 @@ export type MenuPage = 'home' | 'how-to-play' | 'leaderboard';
 
 type HomeMenuAction = 'today' | 'how-to-play' | 'tutorial' | 'leaderboard';
 
-const MAIN_MENU_ARTWORK_SRC = '/branding/sio-main-menu.jpg';
+const MAIN_MENU_ARTWORK_SRC = '/branding/sio-main-menu.png';
 
 const HOW_TO_PLAY_SECTIONS: readonly (readonly [string, string])[] = [
   [
     'Look around',
-    "Get familiar with the room and how things normally work. Press Begin when you're ready.",
+    "Move with WASD or the joystick. Press Space or tap Interact near an object. Use Menu to write reports. Press Begin when you're ready.",
   ],
   [
     "Find what's wrong",
@@ -131,8 +131,8 @@ export class StartMenuOverlay {
     const artwork = document.createElement('img');
     artwork.className = 'sio-square-image sio-menu-image';
     artwork.src = MAIN_MENU_ARTWORK_SRC;
-    artwork.width = 1024;
-    artwork.height = 1024;
+    artwork.width = 1254;
+    artwork.height = 1254;
     artwork.alt =
       "Something isoff: Everything seems normal. That doesn't mean it is.";
     artwork.decoding = 'sync';
@@ -149,7 +149,7 @@ export class StartMenuOverlay {
         label: "Today's Mystery",
         className: 'sio-menu-hitbox sio-menu-hitbox--today',
         onActivate: () => {
-          this.callbacks.onStartSession(createRandomStandardSession());
+          this.callbacks.onStartSession();
         },
       },
       {
@@ -186,7 +186,11 @@ export class StartMenuOverlay {
       btn.type = 'button';
       btn.className = item.className;
       btn.dataset['menuAction'] = item.action;
-      btn.setAttribute('aria-label', item.label);
+      if (item.action === 'today' && this.callbacks.canContinue()) {
+        btn.textContent = 'Continue';
+        btn.classList.add('daily-continue');
+      }
+      btn.setAttribute('aria-label', btn.textContent || item.label);
       btn.addEventListener('click', item.onActivate);
       this.homeButtons.set(item.action, btn);
       frame.append(btn);
@@ -257,7 +261,7 @@ export class StartMenuOverlay {
     this.createDialogButton(
       actions,
       "Today's Mystery",
-      () => this.callbacks.onStartSession(createRandomStandardSession()),
+      () => this.callbacks.onStartSession(),
       true
     );
 
@@ -285,7 +289,25 @@ export class StartMenuOverlay {
     const body = document.createElement('div');
     body.className = 'start-menu-body start-menu-body--centered';
     const notice = document.createElement('p');
-    notice.textContent = 'Daily rankings are coming soon.';
+    notice.textContent = 'Loading daily rankings...';
+    void readBoard()
+      .then((board) => {
+        if (!notice.isConnected) return;
+        notice.textContent = board.entries.length
+          ? board.challenge.slice(-10) + ' | Daily rankings'
+          : 'No verified scores yet for ' + board.challenge.slice(-10) + '.';
+        const list = document.createElement('ol');
+        for (const entry of board.entries) {
+          const row = document.createElement('li');
+          row.textContent = entry.name + ' — ' + entry.score;
+          list.append(row);
+        }
+        if (list.childElementCount) body.append(list);
+      })
+      .catch(() => {
+        notice.textContent =
+          'Rankings could not load. Open the board again to retry.';
+      });
     body.append(notice);
 
     const actions = document.createElement('div');

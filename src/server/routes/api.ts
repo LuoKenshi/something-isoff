@@ -11,7 +11,21 @@ type ErrorResponse = {
   message: string;
 };
 
+import { dailyId, type DailyBoard } from '../../shared/daily.ts';
+
 export const api = new Hono();
+api.get('/daily', (c) => c.json({ challenge: dailyId() }));
+api.get('/daily/leaderboard', async (c) => {
+  const challenge = dailyId();
+  const rows = await redis.zRange('validated-scores:' + challenge, 0, 49, {
+    by: 'rank',
+    reverse: true,
+  });
+  return c.json<DailyBoard>({
+    challenge,
+    entries: rows.map((row) => ({ name: row.member, score: row.score })),
+  });
+});
 
 api.get('/init', async (c) => {
   const { postId } = context;

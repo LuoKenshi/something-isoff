@@ -72,48 +72,12 @@ fs.mkdirSync(out, { recursive: true });
       );
       await page.waitForFunction(() => {
         const s = window.game.scene.getScene('BedroomScene');
-        return (
-          s.selectedTargetId === 'mirror' &&
-          s.interactionPrompt.pillContainer.visible
-        );
+        return s.selectedTargetId === 'mirror';
       });
-      const prompt = await page.evaluate(() => {
-        const p = window.game.scene.getScene('BedroomScene').interactionPrompt;
-        return {
-          x: p.pillContainer.x + p.primaryBg.x,
-          y: p.pillContainer.y + p.primaryBg.y,
-        };
-      });
-      await page.mouse.click(prompt.x, prompt.y);
-      await page
-        .waitForFunction(() =>
-          window.game.scene.getScene('BedroomScene').inspectionModal.isOpen()
-        )
-        .catch(async (e) => {
-          console.log(
-            'INSPECTION DEBUG',
-            prompt,
-            errors,
-            await page.evaluate(() => {
-              const s = window.game.scene.getScene('BedroomScene');
-              return {
-                target: s.selectedTargetId,
-                log: s.observationLogOverlay.isOpen(),
-                pointer: {
-                  x: s.input.activePointer.x,
-                  y: s.input.activePointer.y,
-                },
-                prompt: {
-                  x: s.interactionPrompt.pillContainer.x,
-                  y: s.interactionPrompt.pillContainer.y,
-                },
-                open: s.inspectionModal.isOpen(),
-              };
-            })
-          );
-          await page.screenshot({ path: `${out}/inspection-failure.png` });
-          throw e;
-        });
+      await page.keyboard.press('Space', { delay: 160 });
+      await page.waitForFunction(() =>
+        window.game.scene.getScene('BedroomScene').inspectionModal.isOpen()
+      );
       await page.screenshot({ path: `${out}/mirror-inspection-${width}.png` });
       await page.evaluate(() =>
         window.game.scene.getScene('BedroomScene').inspectionModal.close()

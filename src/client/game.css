@@ -798,7 +798,7 @@ body {
   mask-composite: intersect;
 }
 
-/* Aligned over the progress track region in sio-loading-screen.jpg (1024x1024) */
+/* Aligned over the progress track region in sio-loading-screen.png (1024x1024) */
 .sio-loading-progress-slot {
   position: absolute;
   left: 36.1%;
@@ -887,7 +887,7 @@ body {
   line-height: 1.4;
 }
 
-/* Native hitbox buttons aligned precisely to sio-main-menu.jpg (1024x1024) */
+/* Native hitbox buttons aligned precisely to sio-main-menu.png (1024x1024) */
 .sio-menu-hitbox {
   position: absolute;
   padding: 0;
@@ -981,4 +981,62 @@ body {
   .sio-menu-hitbox:active {
     transform: none;
   }
+}
+
+.start-menu-panel,
+.flow-panel,
+.nl-results-panel,
+.nl-report-panel {
+  background: linear-gradient(145deg, #24334b, #131e30 48%, #0e1725);
+  border: 1px solid #455873;
+  border-radius: 18px;
+  color: #f7f5ef;
+  box-shadow: 0 16px 52px #04091399;
+}
+.nl-results-header,
+.nl-report-header,
+.start-menu-panel header,
+.flow-panel h2 {
+  color: #fff9ef;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.nl-select,
+.nl-textarea,
+.nl-deduction-card,
+.nl-missed-card,
+.nl-overview-card {
+  background: #111c2e;
+  color: #f6f4ef;
+  border-color: #45607e;
+  border-radius: 10px;
+}
+.nl-btn,
+.nl-icon-btn,
+.flow-panel button {
+  border-radius: 10px;
+  background: linear-gradient(#2b3b54, #1a293e);
+  color: #f9f6ef;
+  border: 1px solid #526583;
+}
+.nl-btn-primary,
+.flow-panel button.primary,
+.sio-menu-hitbox.daily-continue {
+  background: linear-gradient(155deg, #ffbe52, #ff871f 65%, #ef660c);
+  color: #211407;
+  font-weight: 750;
+}
+.sio-menu-hitbox.daily-continue {
+  font-size: clamp(19px, 5vmin, 46px);
+  text-transform: uppercase;
+}
+.nl-score-value,
+.nl-section-heading {
+  color: #ffb35d;
+}
+.nl-textarea:focus-visible,
+.nl-select:focus-visible,
+.flow-panel button:focus-visible {
+  outline: 3px solid #ffb75f;
+  outline-offset: 2px;
 }

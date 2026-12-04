@@ -121,7 +121,6 @@ export function analyzeObservation(
     .map((part) => part.trim())
     .filter(Boolean)
     .map((clause) => {
-      const grammar = grammaticalAnnotations(clause);
       const objects = Object.entries(OBJECTS)
         .filter(([, pattern]) => pattern.test(clause))
         .map(([id]) => id);
@@ -139,7 +138,9 @@ export function analyzeObservation(
               'shift',
               'close',
             ].includes(lexeme.lemma) &&
-            !grammar.verbs.some((verb) => match[0].split(' ').includes(verb))
+            !grammaticalAnnotations(clause).verbs.some((verb) =>
+              match[0].split(' ').includes(verb)
+            )
           )
             continue;
           // These WordNet senses need a physical relation; power toggles and
@@ -213,7 +214,15 @@ export function analyzeObservation(
       return {
         text: clause,
         contextObjectId: selectedObjectId,
-        ...grammar,
+        get nouns() {
+          return grammaticalAnnotations(clause).nouns;
+        },
+        get verbs() {
+          return grammaticalAnnotations(clause).verbs;
+        },
+        get adjectives() {
+          return grammaticalAnnotations(clause).adjectives;
+        },
         objects,
         actions,
         ...(quantity !== undefined && Number.isFinite(quantity)
