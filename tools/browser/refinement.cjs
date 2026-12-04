@@ -54,7 +54,7 @@ const configurations = [
       };
       // Play and menu/report navigation use real production controls. World time is
       // advanced explicitly only for transitions and visual activation fixtures.
-      await button('Play').click();
+      await button("Today's Mystery").click();
       assert.equal((await state()).state, 'orientation');
       assert.equal(
         await page.evaluate(
@@ -190,13 +190,13 @@ const configurations = [
       await button('Main Menu').click();
       assert.equal(await button('Practice').count(), 0);
       assert.equal(await button('Review Log').count(), 0);
-      await button('Play').click();
+      await button("Today's Mystery").click();
       await menu();
       await button('Abandon').click();
       await button('Abandon investigation').click();
       assert.equal((await state()).state, 'ready');
       // A background gap must expire the existing deadline, not reset or pause it.
-      await button('Play').click();
+      await button("Today's Mystery").click();
       await page.evaluate(() => {
         const s = window.game.scene.getScene('BedroomScene');
         s.sessionManager.finishOrientation();

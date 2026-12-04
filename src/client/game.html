@@ -2,7 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0e121e" />
+    <link rel="preload" as="image" href="/branding/sio-main-menu.jpg" />
     <link rel="stylesheet" href="game.css" />
     <title>Something isoff</title>
   </head>
@@ -10,6 +15,58 @@
   <body>
     <div id="app">
       <div id="game-container"></div>
+      <section
+        id="loading-screen"
+        class="sio-loading-screen"
+        aria-label="Loading Something isoff"
+      >
+        <div class="sio-stage">
+          <div class="sio-square-frame sio-loading-frame">
+            <img
+              id="loading-artwork"
+              class="sio-square-image sio-loading-image"
+              src="/branding/sio-loading-screen.jpg"
+              width="1024"
+              height="1024"
+              alt="Something isoff"
+              decoding="sync"
+              fetchpriority="high"
+              draggable="false"
+            />
+            <div
+              id="loading-progress-slot"
+              class="sio-loading-progress-slot"
+              role="progressbar"
+              aria-label="Loading Something isoff"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="10"
+            >
+              <div class="sio-loading-track">
+                <div
+                  id="loading-progress-bar"
+                  class="sio-loading-bar is-active"
+                ></div>
+              </div>
+            </div>
+            <div
+              id="loading-error"
+              class="sio-loading-error"
+              role="alert"
+              hidden
+            >
+              <p id="loading-error-message" class="sio-loading-error-text"></p>
+              <button
+                type="button"
+                id="loading-retry-button"
+                class="nl-btn nl-btn-primary"
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
     <script type="module" src="game.ts"></script>
   </body>

@@ -33,7 +33,9 @@ const stage = process.argv[2] || 'current';
         );
       // Always use the production Play button/manifest factory. Navigation back
       // to menu is harness-driven; full pause/abandon clicks are tested separately.
-      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await page
+        .getByRole('button', { name: "Today's Mystery", exact: true })
+        .click();
       await page.waitForFunction(
         () =>
           window.game.scene

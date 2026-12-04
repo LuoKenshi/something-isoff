@@ -92,6 +92,7 @@ import {
   type CharacterVisualController,
 } from '../render/characterRenderer.ts';
 import { MirrorReflectionRenderer } from '../render/mirrorReflectionRenderer.ts';
+import type { GameStartupOptions } from '../createGame.ts';
 import type { RenderedRoomObject } from '../render/roomObjectFactory.ts';
 import { renderRoomEnvironment } from '../render/roomRenderer.ts';
 import { DebugOverlay } from '../ui/debugOverlay.ts';
@@ -124,6 +125,39 @@ function rectsOverlap(a: Rect, b: Rect): boolean {
     a.y < b.y + b.height &&
     a.y + a.height > b.y
   );
+}
+
+function readStartupOptions(raw: unknown): GameStartupOptions | null {
+  if (typeof raw !== 'object' || raw === null) {
+    return null;
+  }
+  const progressFn =
+    'onProgress' in raw && typeof raw.onProgress === 'function'
+      ? raw.onProgress
+      : undefined;
+  const readyFn =
+    'onReady' in raw && typeof raw.onReady === 'function'
+      ? raw.onReady
+      : undefined;
+  const onProgress =
+    progressFn !== undefined
+      ? (fraction: number, label: string): void => {
+          progressFn(fraction, label);
+        }
+      : undefined;
+  const onReady =
+    readyFn !== undefined
+      ? (): void => {
+          readyFn();
+        }
+      : undefined;
+  if (onProgress === undefined && onReady === undefined) {
+    return null;
+  }
+  return {
+    ...(onProgress !== undefined ? { onProgress } : {}),
+    ...(onReady !== undefined ? { onReady } : {}),
+  };
 }
 
 /**
@@ -249,12 +283,19 @@ export class BedroomScene extends Phaser.Scene {
   private onVisibilityChangeHandler: (() => void) | null = null;
   private onWindowBlurHandler: (() => void) | null = null;
   private onShutdownHandler: (() => void) | null = null;
+  private onPostRenderReadyHandler: (() => void) | null = null;
 
   constructor() {
     super('BedroomScene');
   }
 
   create(): void {
+    const startupOptions = readStartupOptions(
+      this.registry.get('startupOptions')
+    );
+    this.registry.remove('startupOptions');
+    startupOptions?.onProgress?.(0.76, 'Preparing room textures');
+
     this.physicalRoom = this.room;
     this.physicalSignature = '';
     this.previousMotionGround = null;
@@ -762,8 +803,34 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     // Boot cleanly into the player-facing Start Menu
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      this.transitionOverlay?.setReducedMotion(true);
+      this.inspectionModal?.setReducedMotion(true);
+    }
     this.returnToReadyMenu('home');
     this.applyResponsiveLayout(this.scale.width, this.scale.height, true);
+    startupOptions?.onProgress?.(0.92, 'Preparing menu');
+
+    if (startupOptions?.onReady !== undefined) {
+      const notifyReady = startupOptions.onReady;
+      this.onPostRenderReadyHandler = () => {
+        this.onPostRenderReadyHandler = null;
+        startupOptions.onProgress?.(1, 'Ready');
+        if (typeof window !== 'undefined') {
+          window.requestAnimationFrame(() => notifyReady());
+        } else {
+          notifyReady();
+        }
+      };
+      this.game.events.once(
+        Phaser.Core.Events.POST_RENDER,
+        this.onPostRenderReadyHandler
+      );
+    }
 
     this.onResizeHandler = (gameSize: Phaser.Structs.Size) => {
       this.applyResponsiveLayout(gameSize.width, gameSize.height, true);
@@ -1274,6 +1341,10 @@ export class BedroomScene extends Phaser.Scene {
     this.transitionOverlay?.finish();
     this.tutorialController.stop();
     this.tutorialOverlay?.setStep(null, false);
+    this.inputController?.resetAll();
+    this.playerBody?.setVelocity(0, 0);
+    this.soundService?.setPaused(false);
+    this.audioCadence.reset();
     this.sessionManager.reset(SESSION_STANDARD_THREE);
     this.applyScenarioForPhase(SCENARIO_NORMAL, 'orientation');
     this.resetPlayerToPosition(this.room.playerSpawn);
@@ -2321,6 +2392,13 @@ export class BedroomScene extends Phaser.Scene {
   private cleanup(): void {
     this.evaluationGeneration += 1;
     this.checkingEvaluation = false;
+    if (this.onPostRenderReadyHandler !== null) {
+      this.game.events.off(
+        Phaser.Core.Events.POST_RENDER,
+        this.onPostRenderReadyHandler
+      );
+      this.onPostRenderReadyHandler = null;
+    }
     if (this.onResizeHandler !== null) {
       this.scale.off('resize', this.onResizeHandler);
       this.onResizeHandler = null;

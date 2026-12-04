@@ -66,7 +66,9 @@ fs.mkdirSync(out, { recursive: true });
         .getByRole('button', { name: 'Previous anomaly', exact: true })
         .click();
       await page.getByRole('button', { name: 'Back', exact: true }).click();
-      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await page
+        .getByRole('button', { name: "Today's Mystery", exact: true })
+        .click();
       await page.waitForTimeout(250);
       const canvas = await page.evaluate(() => {
         const g = window.game;

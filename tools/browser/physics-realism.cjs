@@ -34,7 +34,9 @@ fs.mkdirSync(out, { recursive: true });
         r.fulfill({ json: { enabled: false } })
       );
       await page.goto('http://127.0.0.1:5173/tools/browser/harness.html');
-      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await page
+        .getByRole('button', { name: "Today's Mystery", exact: true })
+        .click();
       await page.waitForFunction(
         () =>
           !window.game.scene.getScene('BedroomScene').isOverlayBlockingWorld()

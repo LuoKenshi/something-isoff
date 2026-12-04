@@ -3,8 +3,16 @@ import { PALETTE } from './core/palette.ts';
 import { BedroomScene } from './scenes/BedroomScene.ts';
 import { Boot } from './scenes/Boot.ts';
 
+export type GameStartupOptions = {
+  readonly onProgress?: (fraction: number, label: string) => void;
+  readonly onReady?: () => void;
+};
+
 /** Phaser 4 has no game-config resolution option. Size its buffer explicitly. */
-export function createGame(parent: HTMLElement): Phaser.Game {
+export function createGame(
+  parent: HTMLElement,
+  options?: GameStartupOptions
+): Phaser.Game {
   const density = () => Math.max(1, Math.min(2, window.devicePixelRatio || 1));
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -13,8 +21,8 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     antialias: true,
     scale: {
       mode: Phaser.Scale.NONE,
-      width: Math.round(parent.clientWidth * density()),
-      height: Math.round(parent.clientHeight * density()),
+      width: Math.max(1, Math.round(parent.clientWidth * density())),
+      height: Math.max(1, Math.round(parent.clientHeight * density())),
       zoom: 1 / density(),
     },
     physics: {
@@ -25,6 +33,9 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     callbacks: {
       preBoot: (bootingGame) => {
         bootingGame.registry.set('displayDensity', density());
+        if (options !== undefined) {
+          bootingGame.registry.set('startupOptions', options);
+        }
       },
       postBoot: (bootedGame) => {
         const resize = () => {
