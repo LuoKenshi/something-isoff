@@ -1607,7 +1607,7 @@ export class BedroomScene extends Phaser.Scene {
     let canSubmit = false;
 
     if (snapshot.state === 'orientation') {
-      phaseLabel = `REALITY ${snapshot.currentRealityIndex + 1} / ${snapshot.totalRealities} - LOOK AROUND`;
+      phaseLabel = `REALITY ${snapshot.currentRealityIndex + 1} / ${snapshot.totalRealities}`;
       remainingSeconds = snapshot.orientationRemainingSeconds;
       submitLabel = 'BEGIN';
       canSubmit = true;

@@ -1,3 +1,4 @@
+import { panelSurface, panelType, hudLayout } from './panelSurface.ts';
 import type * as Phaser from 'phaser';
 import type { CameraMode } from '../core/cameraLayout.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
@@ -24,8 +25,10 @@ export class HudOverlay {
   readonly objects: Phaser.GameObjects.GameObject[] = [];
   private readonly label: Phaser.GameObjects.Text;
   private readonly timer: Phaser.GameObjects.Text;
-  private readonly background: Phaser.GameObjects.Rectangle;
-  private readonly menu: Phaser.GameObjects.Text;
+  private readonly status: Phaser.GameObjects.Container;
+  private readonly phase: Phaser.GameObjects.Text;
+  private readonly divider: Phaser.GameObjects.Rectangle;
+  private readonly menu: Phaser.GameObjects.Container;
   private readonly prep: Phaser.GameObjects.Container;
   private prepVisible = false;
   constructor(scene: Phaser.Scene, callbacks: HudActionCallbacks) {
@@ -35,27 +38,49 @@ export class HudOverlay {
       fontSize: '13px',
       color: '#f3eee8',
     };
-    this.background = scene.add
-      .rectangle(10, 10, 210, 38, 0x111c2e, 0.96)
-      .setOrigin(0)
-      .setDepth(depth);
+    this.status = scene.add.container(0, 0).setDepth(depth);
+    const plate = panelSurface(scene, 0, 0, 206, 48, 'navy').setOrigin(0);
+    const accent = scene.add.rectangle(10, 24, 3, 24, 0xffa542);
     this.label = scene.add
-      .text(20, 29, 'Look around', style)
-      .setOrigin(0, 0.5)
-      .setDepth(depth + 1);
-    this.timer = scene.add
-      .text(210, 29, '', { ...style, color: '#9aafd6' })
-      .setOrigin(1, 0.5)
-      .setDepth(depth + 1);
-    this.menu = scene.add
-      .text(0, 0, 'Menu', {
-        ...style,
-        backgroundColor: '#111c2e',
-        padding: { x: 14, y: 11 },
+      .text(20, 15, '', { ...panelType, fontSize: '14px' })
+      .setOrigin(0, 0.5);
+    this.phase = scene.add
+      .text(20, 33, '', {
+        ...panelType,
+        fontStyle: 'normal',
+        fontSize: '12px',
+        color: '#c6d7ed',
       })
-      .setDepth(depth + 1)
+      .setOrigin(0, 0.5);
+    this.divider = scene.add.rectangle(131, 24, 1, 26, 0x536880);
+    this.timer = scene.add
+      .text(193, 24, '', {
+        ...panelType,
+        fontFamily: 'Consolas, monospace',
+        fontSize: '22px',
+        color: '#ffb659',
+      })
+      .setOrigin(1, 0.5);
+    this.status.add([
+      plate,
+      accent,
+      this.label,
+      this.phase,
+      this.divider,
+      this.timer,
+    ]);
+
+    this.menu = scene.add.container(0, 0).setDepth(depth + 1);
+    const menuPlate = panelSurface(scene, 0, 0, 80, 44, 'blue')
+      .setOrigin(0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', callbacks.onMenu);
+    const menuIcon = scene.add.graphics().fillStyle(0xffb15a);
+    for (const y of [16, 21, 26]) menuIcon.fillRoundedRect(11, y, 14, 2, 1);
+    const menuText = scene.add
+      .text(32, 22, 'Menu', { ...panelType, fontSize: '14px' })
+      .setOrigin(0, 0.5);
+    this.menu.add([menuPlate, menuIcon, menuText]);
     this.prep = scene.add.container(0, 0).setDepth(depth + 1);
     const panel = scene.add
       .rectangle(0, 0, 340, 50, 0x111c2e, 0.98)
@@ -83,25 +108,24 @@ export class HudOverlay {
       .on('pointerdown', callbacks.onSubmitAction);
     this.prep.add([panel, hint, begin]);
     this.prep.setVisible(false);
-    this.objects.push(
-      this.background,
-      this.label,
-      this.timer,
-      this.menu,
-      this.prep
-    );
+    this.objects.push(this.status, this.menu, this.prep);
     this.layout(scene.scale.width, scene.scale.height, false);
   }
   setGameplayVisible(visible: boolean): void {
-    this.background.setVisible(visible && !this.prepVisible);
-    this.label.setVisible(visible && !this.prepVisible);
-    this.timer.setVisible(visible && !this.prepVisible);
+    this.status.setVisible(visible);
     this.menu.setVisible(visible);
     this.prep.setVisible(visible && this.prepVisible);
   }
   updateStatus(status: HudStatusView): void {
     this.prepVisible = status.state === 'orientation';
     this.label.setText(status.phaseLabel);
+    const subtitle = this.prepVisible
+      ? 'Exploration'
+      : status.state === 'investigating'
+        ? 'Investigation'
+        : '';
+    this.label.setY(subtitle ? 15 : 24);
+    this.phase.setText(subtitle);
     const seconds = status.remainingSeconds;
     const whole = Math.max(0, Math.ceil(seconds ?? 0));
     this.timer.setText(
@@ -109,7 +133,8 @@ export class HudOverlay {
         ? ''
         : `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
     );
-    this.timer.setColor(whole <= 10 ? '#d8493f' : '#9aafd6');
+    this.divider.setVisible(this.timer.text !== '');
+    this.timer.setColor(whole <= 10 ? '#ff9c8c' : '#ffbc66');
     this.setGameplayVisible(
       !['ready', 'completed', 'abandoned'].includes(status.state)
     );
@@ -120,10 +145,11 @@ export class HudOverlay {
     virtual: boolean,
     _camera: CameraMode = 'overview'
   ): void {
-    this.menu.setPosition(
-      width < 520 ? 10 : width - 218,
-      width < 520 ? 54 : 10
-    );
+    const { margin, menuX } = hudLayout(width);
+    this.status
+      .setPosition(margin, margin)
+      .setScale(Math.min(1, (width - 2 * margin - 88) / 206));
+    this.menu.setPosition(menuX, margin);
     this.prep
       .setPosition(width / 2, height - (virtual && width < 520 ? 150 : 38))
       .setScale(Math.min(1, (width - 20) / 340));

@@ -1027,6 +1027,9 @@ body {
   font-weight: 750;
 }
 .sio-menu-hitbox.daily-continue {
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #713208;
   font-size: clamp(19px, 5vmin, 46px);
   text-transform: uppercase;
 }

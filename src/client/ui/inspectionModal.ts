@@ -1,3 +1,4 @@
+import { panelSurface, panelType } from './panelSurface.ts';
 import { drawMug, drawDeskNotebook } from '../render/deskProps.ts';
 import type { CharacterPose } from '../core/characterPose.ts';
 import { getDeskNotebookSpread } from '../core/deskNotebook.ts';
@@ -30,7 +31,7 @@ export type InspectionModalCallbacks = {
 };
 
 type ButtonItem = {
-  readonly bg: Phaser.GameObjects.Rectangle;
+  readonly bg: Phaser.GameObjects.Image;
   readonly label: Phaser.GameObjects.Text;
   actionId: string;
   enabled: boolean;
@@ -59,18 +60,22 @@ export class InspectionModal {
 
   private readonly backdrop: Phaser.GameObjects.Rectangle;
   private readonly panel: Phaser.GameObjects.Container;
-  private readonly panelBg: Phaser.GameObjects.Rectangle;
+  private readonly panelBg: Phaser.GameObjects.Image;
+  private readonly previewLayer: Phaser.GameObjects.Container;
+  private readonly headerAccent: Phaser.GameObjects.Rectangle;
+  private readonly footerLine: Phaser.GameObjects.Rectangle;
+  private viewportWidth = 0;
+  private viewportHeight = 0;
+  private actionCount = 0;
   private readonly titleText: Phaser.GameObjects.Text;
-  private readonly closeTopBg: Phaser.GameObjects.Rectangle;
-  private readonly closeTopText: Phaser.GameObjects.Text;
-  private readonly previewBg: Phaser.GameObjects.Rectangle;
+  private readonly previewBg: Phaser.GameObjects.Image;
   private readonly previewGraphics: Phaser.GameObjects.Graphics;
   private readonly pillowNoteText: Phaser.GameObjects.Text;
   private readonly summaryText: Phaser.GameObjects.Text;
   private readonly actionButtons: ButtonItem[] = [];
-  private readonly reportBg: Phaser.GameObjects.Rectangle;
+  private readonly reportBg: Phaser.GameObjects.Image;
   private readonly reportText: Phaser.GameObjects.Text;
-  private readonly closeBottomBg: Phaser.GameObjects.Rectangle;
+  private readonly closeBottomBg: Phaser.GameObjects.Image;
   private readonly closeBottomText: Phaser.GameObjects.Text;
 
   private activeDef: RoomObjectDefinition | null = null;
@@ -87,7 +92,7 @@ export class InspectionModal {
     const depth = computeRenderDepth('hud', 0, 80);
 
     this.backdrop = scene.add
-      .rectangle(0, 0, scene.scale.width, scene.scale.height, 0x101318, 0.42)
+      .rectangle(0, 0, scene.scale.width, scene.scale.height, 0x07101c, 0.66)
       .setOrigin(0, 0)
       .setDepth(depth)
       .setInteractive();
@@ -98,47 +103,29 @@ export class InspectionModal {
 
     this.panel = scene.add.container(0, 0).setDepth(depth + 1);
 
-    this.panelBg = scene.add
-      .rectangle(0, 0, 324, 336, PALETTE.hudPanel, 0.96)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.85)
-      .setInteractive();
-
+    this.panelBg = panelSurface(
+      scene,
+      0,
+      0,
+      364,
+      382,
+      'navy',
+      20
+    ).setInteractive();
+    this.headerAccent = scene.add.rectangle(0, -161, 4, 22, 0xffa340);
     this.titleText = scene.add
-      .text(-144, -148, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '14px',
-        fontStyle: 'bold',
-        color: PALETTE.hudText,
-      })
+      .text(0, -161, '', { ...panelType, fontSize: '22px' })
       .setOrigin(0, 0.5);
-
-    this.closeTopBg = scene.add
-      .rectangle(140, -148, 30, 26, PALETTE.darkDetail, 0.7)
-      .setOrigin(0.5, 0.5)
-      .setInteractive({ useHandCursor: true });
-
-    this.closeTopText = scene.add
-      .text(140, -148, '✕', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '13px',
-        color: PALETTE.hudText,
-      })
-      .setOrigin(0.5, 0.5);
-
-    this.closeTopBg.on('pointerdown', () => callbacks.onClose());
-
-    this.previewBg = scene.add
-      .rectangle(0, -72, 288, 114, 0x191d23, 1)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.5);
-
+    this.previewBg = panelSurface(scene, 0, -72, 328, 130, 'well', 12);
+    this.previewLayer = scene.add.container();
+    this.footerLine = scene.add.rectangle(0, 123, 328, 1, 0x526882);
     this.previewGraphics = scene.add.graphics();
     this.clockNumbers = Array.from({ length: 12 }, (_, i) => {
       const angle = ((i + 1) / 12) * Math.PI * 2 - Math.PI / 2;
       return scene.add
         .text(Math.cos(angle) * 35, -72 + Math.sin(angle) * 35, String(i + 1), {
           fontFamily: 'Georgia, serif',
+          resolution: 2,
           fontSize: '10px',
           fontStyle: 'bold',
           color: '#242831',
@@ -150,6 +137,7 @@ export class InspectionModal {
       scene.add
         .text(-99 + side * 110, -112, '', {
           fontFamily: 'Georgia, serif',
+          resolution: 2,
           fontSize: '10px',
           color: '#302c28',
           wordWrap: { width: 88 },
@@ -157,11 +145,11 @@ export class InspectionModal {
         })
         .setVisible(false)
     );
-    this.panel.add([...this.notebookTexts]);
 
     this.pillowNoteText = scene.add
       .text(0, -72, '', {
         fontFamily: 'Georgia, serif',
+        resolution: 2,
         fontSize: '14px',
         fontStyle: 'italic',
         color: '#262a30',
@@ -171,31 +159,21 @@ export class InspectionModal {
       .setOrigin(0.5, 0.5)
       .setVisible(false);
 
-    this.summaryText = scene.add
-      .text(-144, -2, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '12px',
-        color: '#d4d6d2',
-        wordWrap: { width: 288 },
-        lineSpacing: 3,
-      })
-      .setOrigin(0, 0);
-
+    this.summaryText = scene.add.text(0, 7, '', {
+      ...panelType,
+      fontStyle: 'normal',
+      fontSize: '15px',
+      color: '#e0eaf7',
+      wordWrap: { width: 328 },
+      lineSpacing: 2,
+    });
     for (let i = 0; i < 2; i += 1) {
-      const btnX = i === 0 ? -74 : 74;
-      const bg = scene.add
-        .rectangle(btnX, 74, 140, 34, PALETTE.darkDetail, 0.9)
-        .setOrigin(0.5, 0.5)
-        .setStrokeStyle(1, PALETTE.hudBorder, 0.8)
-        .setInteractive({ useHandCursor: true });
+      const bg = panelSurface(scene, 0, 90, 158, 42, 'blue', 10).setInteractive(
+        { useHandCursor: true }
+      );
       const label = scene.add
-        .text(btnX, 74, '', {
-          fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-          fontSize: '12px',
-          color: PALETTE.hudText,
-        })
-        .setOrigin(0.5, 0.5);
-
+        .text(0, 90, '', { ...panelType, fontSize: '14px' })
+        .setOrigin(0.5);
       const item: ButtonItem = { bg, label, actionId: '', enabled: true };
       bg.on('pointerdown', () => {
         if (this.activeDef !== null && item.enabled && item.actionId !== '') {
@@ -204,24 +182,23 @@ export class InspectionModal {
       });
 
       this.actionButtons.push(item);
-      this.panel.add([bg, label]);
     }
 
-    this.reportBg = scene.add
-      .rectangle(8, 128, 108, 34, 0x151719, 0.98)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.playerAccent, 0.9)
-      .setInteractive({ useHandCursor: true });
-
+    this.reportBg = panelSurface(
+      scene,
+      0,
+      155,
+      158,
+      44,
+      'amber'
+    ).setInteractive({ useHandCursor: true });
     this.reportText = scene.add
-      .text(8, 128, 'Report', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#ff8213',
+      .text(0, 155, 'Report', {
+        ...panelType,
+        fontSize: '15px',
+        color: '#301b0c',
       })
-      .setOrigin(0.5, 0.5);
-
+      .setOrigin(0.5);
     this.reportBg.on('pointerdown', () => {
       if (this.activeDef !== null && this.reportEnabled) {
         const id = this.activeDef.id;
@@ -230,43 +207,32 @@ export class InspectionModal {
       }
     });
 
-    this.closeBottomBg = scene.add
-      .rectangle(106, 128, 76, 34, PALETTE.darkDetail, 0.85)
-      .setOrigin(0.5, 0.5)
-      .setStrokeStyle(1, PALETTE.hudBorder, 0.7)
-      .setInteractive({ useHandCursor: true });
-
+    this.closeBottomBg = panelSurface(scene, 0, 155, 158, 44, 'blue')
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', callbacks.onClose);
     this.closeBottomText = scene.add
-      .text(106, 128, 'Close', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-        fontSize: '11px',
-        color: PALETTE.hudMuted,
-      })
-      .setOrigin(0.5, 0.5);
-
-    this.closeBottomBg.on('pointerdown', () => callbacks.onClose());
-
-    this.panel.add([
-      this.panelBg,
-      this.titleText,
-      this.closeTopBg,
-      this.closeTopText,
-      this.previewBg,
+      .text(0, 155, 'Close', { ...panelType, fontSize: '15px' })
+      .setOrigin(0.5);
+    this.previewLayer.add([
       this.previewGraphics,
       ...this.clockNumbers,
       this.pillowNoteText,
+      ...this.notebookTexts,
+    ]);
+    this.panel.add([
+      this.panelBg,
+      this.headerAccent,
+      this.titleText,
+      this.previewBg,
+      this.previewLayer,
       this.summaryText,
-      this.reportBg,
-      this.reportText,
+      ...this.actionButtons.flatMap((item) => [item.bg, item.label]),
+      this.footerLine,
       this.closeBottomBg,
       this.closeBottomText,
+      this.reportBg,
+      this.reportText,
     ]);
-
-    for (const item of this.actionButtons) {
-      this.panel.bringToTop(item.bg);
-      this.panel.bringToTop(item.label);
-    }
-
     this.objects.push(this.backdrop, this.panel);
     this.setVisible(false);
     this.layout(scene.scale.width, scene.scale.height);
@@ -275,7 +241,7 @@ export class InspectionModal {
   setReportEnabled(enabled: boolean): void {
     this.reportEnabled = enabled;
     this.reportBg.setAlpha(enabled ? 1 : 0.35);
-    this.reportText.setAlpha(enabled ? 1 : 0.35);
+    this.reportText.setColor(enabled ? '#301b0c' : '#e3e7eb');
   }
 
   isOpen(): boolean {
@@ -318,7 +284,7 @@ export class InspectionModal {
     this.activeDef = def;
     this.activeState = state;
     this.activeOverrides = overrides;
-    this.titleText.setText(def.label.toUpperCase());
+    this.titleText.setText(def.label);
     this.summaryText.setText(
       describeObjectState(def.kind, state, clock, overrides)
     );
@@ -383,14 +349,52 @@ export class InspectionModal {
   }
 
   layout(viewportWidth: number, viewportHeight: number): void {
+    this.viewportWidth = viewportWidth;
+    this.viewportHeight = viewportHeight;
     this.backdrop.setSize(viewportWidth, viewportHeight);
+    this.arrangePanel();
+  }
+
+  private arrangePanel(): void {
+    const footerLift = this.actionCount ? 0 : 54;
+    const height = 382 - footerLift;
     const scale = Math.min(
-      1,
-      (viewportWidth - 20) / 324,
-      (viewportHeight - 20) / 336
+      this.viewportWidth >= 580 ? 1.16 : 1,
+      (this.viewportHeight - 16) / height
     );
-    this.panel.setPosition(viewportWidth / 2, viewportHeight / 2);
-    this.panel.setScale(scale);
+    const width = Math.min(364, (this.viewportWidth - 16) / scale);
+    const inner = width - 32;
+    const half = (inner - 10) / 2;
+    const column = (half + 10) / 2;
+    this.panel
+      .setScale(scale)
+      .setPosition(
+        this.viewportWidth / 2,
+        this.viewportHeight / 2 + (footerLift * scale) / 2
+      );
+    this.panelBg.setDisplaySize(width, height).setY(-footerLift / 2);
+    this.headerAccent.setX(-inner / 2 + 2);
+    this.titleText.setX(-inner / 2 + 13);
+    this.previewBg.setDisplaySize(inner, 130);
+    const previewScale = Math.min(1, (inner - 12) / 250);
+    this.previewLayer.setScale(previewScale).setY(-72 * (1 - previewScale));
+    this.summaryText.setX(-inner / 2).setWordWrapWidth(inner);
+    this.footerLine.setDisplaySize(inner, 1).setY(123 - footerLift);
+    this.closeBottomBg
+      .setDisplaySize(half, 44)
+      .setPosition(-column, 155 - footerLift);
+    this.closeBottomText.setPosition(-column, 155 - footerLift);
+    this.reportBg
+      .setDisplaySize(half, 44)
+      .setPosition(column, 155 - footerLift);
+    this.reportText.setPosition(column, 155 - footerLift);
+    for (const [i, button] of this.actionButtons.entries()) {
+      const x = this.actionCount === 1 ? 0 : i === 0 ? -column : column;
+      button.bg
+        .setDisplaySize(this.actionCount === 1 ? inner : half, 44)
+        .setX(x);
+      button.label.setX(x);
+    }
   }
 
   destroy(): void {
@@ -423,15 +427,10 @@ export class InspectionModal {
       btn.label.setText(action.shortLabel);
       btn.bg.setAlpha(action.enabled ? 1 : 0.4);
       btn.label.setAlpha(action.enabled ? 1 : 0.45);
-
-      if (actions.length === 1) {
-        btn.bg.setPosition(0, 74).setSize(288, 34);
-        btn.label.setPosition(0, 74);
-      } else {
-        const x = i === 0 ? -74 : 74;
-        btn.bg.setPosition(x, 74).setSize(140, 34);
-        btn.label.setPosition(x, 74);
-      }
+    }
+    if (this.actionCount !== actions.length) {
+      this.actionCount = actions.length;
+      this.arrangePanel();
     }
   }
 
@@ -608,7 +607,6 @@ export class InspectionModal {
           this.notebookTexts[1]
             ?.setText(`${spread.right}\n\n${spread.rightNumber}`)
             .setVisible(true);
-          for (const text of this.notebookTexts) this.panel.bringToTop(text);
         } else {
           const count = Math.max(1, Math.min(4, overrides?.deskMugCount ?? 1));
           const focused = state.deskFocus === 'mug';

@@ -154,8 +154,8 @@ fs.mkdirSync(out, { recursive: true });
         const s = window.game.scene.getScene('BedroomScene');
         const m = s.inspectionModal;
         return {
-          x: m.panel.x + m.closeTopBg.x * m.panel.scaleX,
-          y: m.panel.y + m.closeTopBg.y * m.panel.scaleY,
+          x: m.panel.x + m.closeBottomBg.x * m.panel.scaleX,
+          y: m.panel.y + m.closeBottomBg.y * m.panel.scaleY,
         };
       });
       await page.mouse.click(close.x, close.y);
