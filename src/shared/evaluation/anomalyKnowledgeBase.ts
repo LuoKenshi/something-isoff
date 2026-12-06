@@ -1,6 +1,6 @@
 import type { AnomalyKnowledgeEntry } from './naturalLanguageTypes.ts';
 
-export const ANOMALY_KNOWLEDGE_VERSION = 'kb-v2.0';
+export const ANOMALY_KNOWLEDGE_VERSION = 'kb-v2.1';
 
 /**
  * Authored, versioned semantic knowledge base for all 12 Phase 3/4.1 anomalies.
@@ -40,7 +40,7 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
       },
     ],
     supportingConcepts: ['player_still', 'not_copying', 'independent_action'],
-    disconfirmingConcepts: ['mirror_frame_subject'],
+    disconfirmingConcepts: ['mirror_frame_subject', 'reflection_normal_sync'],
     wrongBehaviorConcepts: ['reflection_missing'],
     positiveExamples: [
       'My reflection kept moving when I stopped.',
@@ -209,7 +209,7 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
       {
         canonicalDeductionId: 'door:loops-to-room',
         matchType: 'full',
-        anyOfGroups: [['door_subject'], ['door_loops_room', 'shows_bedroom']],
+        anyOfGroups: [['door_subject'], ['door_loops_room']],
       },
     ],
     supportingConcepts: ['door_loops_room', 'shows_bedroom'],
@@ -761,13 +761,13 @@ export const ANOMALY_KNOWLEDGE_BASE: readonly AnomalyKnowledgeEntry[] = [
         anyOfGroups: [
           ['clock_subject'],
           ['time_frozen', 'clock_watched_freeze'],
-          ['watched_condition', 'unobserved'],
+          ['watched_condition', 'resumes_unwatched'],
         ],
       },
     ],
     supportingConcepts: ['watched_condition', 'unobserved'],
     disconfirmingConcepts: ['time_backward'],
-    wrongBehaviorConcepts: [],
+    wrongBehaviorConcepts: ['clock_wrong_polarity'],
     positiveExamples: [
       'The clock stops ticking whenever I look at it and moves when I look away.',
       'Clock hands freeze while watched.',

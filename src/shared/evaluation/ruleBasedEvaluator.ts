@@ -21,6 +21,16 @@ export type RuleCandidateMatch = {
   readonly score: number;
 };
 
+export function isSupportedCandidate(candidate: RuleCandidateMatch): boolean {
+  return (
+    candidate.objectScopeMatch &&
+    candidate.missingConcepts.length === 0 &&
+    candidate.disconfirmingHits.length === 0 &&
+    candidate.wrongBehaviorHits.length === 0 &&
+    candidate.negatedRequiredHits.length === 0
+  );
+}
+
 export type RuleEvaluationOutput = {
   readonly extraction: SemanticExtractionResult;
   readonly candidates: readonly RuleCandidateMatch[];
@@ -101,7 +111,7 @@ function evaluateRuleRequirement(
 }
 
 /**
- * Deterministically evaluates player report semantics against the 12-anomaly
+ * Deterministically evaluates player report semantics against the anomaly
  * knowledge base rules without reading hidden active anomaly state.
  */
 export function evaluateReportRules(input: {

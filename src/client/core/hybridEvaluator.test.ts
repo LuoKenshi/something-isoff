@@ -78,8 +78,8 @@ void describe('Hybrid natural-language deduction pipeline', async () => {
         objectId: 'clock',
         text: 'The clock is not running backwards.',
         evidence: clockActive,
-      }).outcome,
-      'contradicted'
+      }).rejectionCategory,
+      'incorrect_interpretation'
     );
 
     assert.equal(
@@ -87,8 +87,8 @@ void describe('Hybrid natural-language deduction pipeline', async () => {
         objectId: 'clock',
         text: 'The clock hands are completely frozen.',
         evidence: clockActive,
-      }).outcome,
-      'contradicted'
+      }).rejectionCategory,
+      'incomplete_observation'
     );
 
     assert.equal(

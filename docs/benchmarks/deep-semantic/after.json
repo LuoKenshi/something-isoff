@@ -1,0 +1,719 @@
+[
+  {
+    "input": {
+      "objectId": "door",
+      "text": "nighttime with a lake outside",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A29",
+            "deductionId": "door:other-world",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "nighttime with a lake outside",
+      "normalizedText": "nighttime with a lake outside",
+      "tokens": [
+        "nighttime",
+        "with",
+        "a",
+        "lake",
+        "outside"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "door",
+        "clauses": [
+          {
+            "text": "nighttime with a lake outside",
+            "contextObjectId": "door",
+            "nouns": [
+              "nighttime",
+              "lake"
+            ],
+            "verbs": [],
+            "adjectives": [
+              "outside"
+            ],
+            "objects": [],
+            "actions": [],
+            "playerInvolvement": "unspecified",
+            "repeated": false,
+            "causal": false,
+            "relations": [
+              "outside"
+            ]
+          }
+        ],
+        "explicitObjects": []
+      },
+      "sanitizedText": "nighttime with a lake outside",
+      "normalizedText": "nighttime with a lake outside",
+      "tokens": [
+        "nighttime",
+        "with",
+        "a",
+        "lake",
+        "outside"
+      ],
+      "concepts": [
+        "door_other_world",
+        "door_subject"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 1,
+      "resolvedObjectContext": true
+    },
+    "candidates": [
+      {
+        "anomalyId": "A29",
+        "canonicalDeductionId": "door:other-world",
+        "matchType": "full",
+        "matchedConcepts": [
+          "door_subject",
+          "door_other_world"
+        ],
+        "missingConcepts": [],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.8608
+      },
+      {
+        "anomalyId": "A11",
+        "canonicalDeductionId": "door:handle-changes-sides",
+        "matchType": "full",
+        "matchedConcepts": [
+          "door_subject"
+        ],
+        "missingConcepts": [
+          "door_handle_switched"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.465
+      },
+      {
+        "anomalyId": "A30",
+        "canonicalDeductionId": "door:altered-bedroom",
+        "matchType": "full",
+        "matchedConcepts": [
+          "door_subject"
+        ],
+        "missingConcepts": [
+          "door_altered_bedroom"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "door_other_world"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.0843
+      },
+      {
+        "anomalyId": "A06",
+        "canonicalDeductionId": "door:loops-to-room",
+        "matchType": "full",
+        "matchedConcepts": [
+          "door_subject"
+        ],
+        "missingConcepts": [
+          "door_loops_room"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "door_other_world"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.075
+      },
+      {
+        "anomalyId": "A31",
+        "canonicalDeductionId": "door:brick-wall",
+        "matchType": "full",
+        "matchedConcepts": [
+          "door_subject"
+        ],
+        "missingConcepts": [
+          "door_brick_wall"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "door_other_world"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.075
+      }
+    ],
+    "interpretation": {
+      "status": "matched",
+      "routingCategory": "clear_match",
+      "canonicalDeductionId": "door:other-world",
+      "matchedAnomalyId": "A29",
+      "matchedSymptomTag": null,
+      "matchedConcepts": [
+        "door_subject",
+        "door_other_world"
+      ],
+      "missingConcepts": [],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A11",
+          "deductionId": "door:handle-changes-sides",
+          "score": 0.465
+        },
+        {
+          "anomalyId": "A30",
+          "deductionId": "door:altered-bedroom",
+          "score": 0.0843
+        }
+      ],
+      "confidence": 0.8608,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v4",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "door",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": true,
+      "creditedAnomaly": "A29",
+      "decision": "full"
+    },
+    "result": {
+      "languageResult": {
+        "status": "matched",
+        "routingCategory": "clear_match",
+        "canonicalDeductionId": "door:other-world",
+        "matchedAnomalyId": "A29",
+        "matchedSymptomTag": null,
+        "matchedConcepts": [
+          "door_subject",
+          "door_other_world"
+        ],
+        "missingConcepts": [],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A11",
+            "deductionId": "door:handle-changes-sides",
+            "score": 0.465
+          },
+          {
+            "anomalyId": "A30",
+            "deductionId": "door:altered-bedroom",
+            "score": 0.0843
+          }
+        ],
+        "confidence": 0.8608,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v4",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "full",
+      "matchedAnomalyId": "A29",
+      "canonicalDeductionId": "door:other-world",
+      "matchedSymptomTag": "full",
+      "groundedExplanation": "Instead of a hallway, opening the door looked out onto a starry night ocean.",
+      "evaluationState": "evaluated"
+    }
+  },
+  {
+    "input": {
+      "objectId": "lamp",
+      "text": "The lamp illuminates a part of the room floor across the room",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A24",
+            "deductionId": "lamp:opposite-light-pool",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "The lamp illuminates a part of the room floor across the room",
+      "normalizedText": "the lamp illuminates a part of the room floor across the room",
+      "tokens": [
+        "the",
+        "lamp",
+        "illuminates",
+        "a",
+        "part",
+        "of",
+        "the",
+        "room",
+        "floor",
+        "across",
+        "the",
+        "room"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "lamp",
+        "clauses": [
+          {
+            "text": "the lamp illuminates a part of the room floor across the room",
+            "contextObjectId": "lamp",
+            "nouns": [
+              "lamp",
+              "part",
+              "room",
+              "floor",
+              "room"
+            ],
+            "verbs": [
+              "illuminates"
+            ],
+            "adjectives": [],
+            "objects": [
+              "lamp"
+            ],
+            "actions": [],
+            "playerInvolvement": "unspecified",
+            "repeated": false,
+            "causal": false,
+            "relations": [
+              "distant"
+            ]
+          }
+        ],
+        "explicitObjects": [
+          "lamp"
+        ]
+      },
+      "sanitizedText": "The lamp illuminates a part of the room floor across the room",
+      "normalizedText": "the lamp illuminates a part of the room floor across the room",
+      "tokens": [
+        "the",
+        "lamp",
+        "illuminates",
+        "a",
+        "part",
+        "of",
+        "the",
+        "room",
+        "floor",
+        "across",
+        "the",
+        "room"
+      ],
+      "concepts": [
+        "lamp_subject",
+        "shows_bedroom",
+        "lamp_opposite_pool"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [
+        "lamp"
+      ],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 1,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A24",
+        "canonicalDeductionId": "lamp:opposite-light-pool",
+        "matchType": "full",
+        "matchedConcepts": [
+          "lamp_subject",
+          "lamp_opposite_pool"
+        ],
+        "missingConcepts": [],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.88
+      },
+      {
+        "anomalyId": "A12",
+        "canonicalDeductionId": "compound:time-infection",
+        "matchType": "partial",
+        "partialReason": "You noticed this object reverting on its own. Reversed time was causing your actions on the lamp and wardrobe to undo themselves.",
+        "symptomTag": "auto-revert",
+        "matchedConcepts": [
+          "lamp_subject"
+        ],
+        "missingConcepts": [
+          "action_reverted"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.3415
+      },
+      {
+        "anomalyId": "A25",
+        "canonicalDeductionId": "lamp:following-light-pool",
+        "matchType": "full",
+        "matchedConcepts": [
+          "lamp_subject"
+        ],
+        "missingConcepts": [
+          "lamp_follows_player"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "lamp_opposite_pool"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.115
+      },
+      {
+        "anomalyId": "A23",
+        "canonicalDeductionId": "lamp:light-without-power",
+        "matchType": "full",
+        "matchedConcepts": [
+          "lamp_subject"
+        ],
+        "missingConcepts": [
+          "lamp_light_without_power"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "lamp_opposite_pool"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.0937
+      },
+      {
+        "anomalyId": "A04",
+        "canonicalDeductionId": "lamp:wrong-shadow",
+        "matchType": "full",
+        "matchedConcepts": [],
+        "missingConcepts": [
+          "shadow_subject",
+          "shadow_toward_light"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.06
+      }
+    ],
+    "interpretation": {
+      "status": "matched",
+      "routingCategory": "clear_match",
+      "canonicalDeductionId": "lamp:opposite-light-pool",
+      "matchedAnomalyId": "A24",
+      "matchedSymptomTag": null,
+      "matchedConcepts": [
+        "lamp_subject",
+        "lamp_opposite_pool"
+      ],
+      "missingConcepts": [],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A12",
+          "deductionId": "compound:time-infection",
+          "score": 0.3415
+        },
+        {
+          "anomalyId": "A25",
+          "deductionId": "lamp:following-light-pool",
+          "score": 0.115
+        }
+      ],
+      "confidence": 0.88,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v4",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "lamp",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": true,
+      "creditedAnomaly": "A24",
+      "decision": "full"
+    },
+    "result": {
+      "languageResult": {
+        "status": "matched",
+        "routingCategory": "clear_match",
+        "canonicalDeductionId": "lamp:opposite-light-pool",
+        "matchedAnomalyId": "A24",
+        "matchedSymptomTag": null,
+        "matchedConcepts": [
+          "lamp_subject",
+          "lamp_opposite_pool"
+        ],
+        "missingConcepts": [],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A12",
+            "deductionId": "compound:time-infection",
+            "score": 0.3415
+          },
+          {
+            "anomalyId": "A25",
+            "deductionId": "lamp:following-light-pool",
+            "score": 0.115
+          }
+        ],
+        "confidence": 0.88,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v4",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "full",
+      "matchedAnomalyId": "A24",
+      "canonicalDeductionId": "lamp:opposite-light-pool",
+      "matchedSymptomTag": "full",
+      "groundedExplanation": "The lamp cast a pool of light across the opposite side of the room far away from the lamp itself.",
+      "evaluationState": "evaluated"
+    }
+  },
+  {
+    "input": {
+      "objectId": "clock",
+      "text": "Time is frozen",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A22",
+            "deductionId": "clock:watched-freeze",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "Time is frozen",
+      "normalizedText": "time is frozen",
+      "tokens": [
+        "time",
+        "is",
+        "frozen"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "clock",
+        "clauses": [
+          {
+            "text": "time is frozen",
+            "contextObjectId": "clock",
+            "nouns": [
+              "time"
+            ],
+            "verbs": [
+              "is"
+            ],
+            "adjectives": [
+              "frozen"
+            ],
+            "objects": [
+              "clock"
+            ],
+            "actions": [],
+            "playerInvolvement": "unspecified",
+            "repeated": false,
+            "causal": false,
+            "relations": []
+          }
+        ],
+        "explicitObjects": [
+          "clock"
+        ]
+      },
+      "sanitizedText": "Time is frozen",
+      "normalizedText": "time is frozen",
+      "tokens": [
+        "time",
+        "is",
+        "frozen"
+      ],
+      "concepts": [
+        "clock_subject",
+        "time_frozen"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 1,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A22",
+        "canonicalDeductionId": "clock:watched-freeze",
+        "matchType": "full",
+        "matchedConcepts": [
+          "clock_subject",
+          "time_frozen"
+        ],
+        "missingConcepts": [
+          "watched_condition"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.5667
+      },
+      {
+        "anomalyId": "A20",
+        "canonicalDeductionId": "clock:skips-minutes",
+        "matchType": "full",
+        "matchedConcepts": [
+          "clock_subject"
+        ],
+        "missingConcepts": [
+          "clock_skips_minutes"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.425
+      },
+      {
+        "anomalyId": "A21",
+        "canonicalDeductionId": "clock:two-times",
+        "matchType": "full",
+        "matchedConcepts": [
+          "clock_subject"
+        ],
+        "missingConcepts": [
+          "clock_two_times"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.425
+      },
+      {
+        "anomalyId": "A02",
+        "canonicalDeductionId": "clock:running-backwards",
+        "matchType": "full",
+        "matchedConcepts": [
+          "clock_subject"
+        ],
+        "missingConcepts": [
+          "time_backward"
+        ],
+        "disconfirmingHits": [
+          "time_frozen"
+        ],
+        "wrongBehaviorHits": [
+          "time_frozen"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0
+      },
+      {
+        "anomalyId": "A12",
+        "canonicalDeductionId": "compound:time-infection",
+        "matchType": "full",
+        "symptomTag": "causal-infection",
+        "matchedConcepts": [],
+        "missingConcepts": [
+          "time_backward",
+          "action_reverted"
+        ],
+        "disconfirmingHits": [
+          "time_frozen"
+        ],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0
+      }
+    ],
+    "interpretation": {
+      "status": "no_supported_match",
+      "routingCategory": "clear_rejection",
+      "rejectionCategory": "incomplete_observation",
+      "canonicalDeductionId": null,
+      "matchedAnomalyId": null,
+      "matchedConcepts": [
+        "clock_subject",
+        "time_frozen"
+      ],
+      "missingConcepts": [
+        "watched_condition"
+      ],
+      "contradictions": [],
+      "alternativeInterpretations": [],
+      "confidence": 0.18,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v4",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "clock",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": false,
+      "creditedAnomaly": null,
+      "decision": "incomplete_observation"
+    },
+    "result": {
+      "languageResult": {
+        "status": "no_supported_match",
+        "routingCategory": "clear_rejection",
+        "rejectionCategory": "incomplete_observation",
+        "canonicalDeductionId": null,
+        "matchedAnomalyId": null,
+        "matchedConcepts": [
+          "clock_subject",
+          "time_frozen"
+        ],
+        "missingConcepts": [
+          "watched_condition"
+        ],
+        "contradictions": [],
+        "alternativeInterpretations": [],
+        "confidence": 0.18,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v4",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "incorrect",
+      "matchedAnomalyId": null,
+      "canonicalDeductionId": null,
+      "rejectionCategory": "incomplete_observation",
+      "groundedExplanation": "You described the clock stopping. What were you doing when it stopped or started again?",
+      "evaluationState": "evaluated"
+    }
+  }
+]

@@ -1,0 +1,1623 @@
+[
+  {
+    "id": "A01",
+    "positive": "I stayed put and the other me took off",
+    "negative": "It took off after I did, a beat behind",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A01",
+      "explanation": "Your reflection began behaving independently after prolonged observation."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": "A13",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the mirror in this reality."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A01",
+      "reason": "not_in_reality",
+      "explanation": "Your reflection did not move independently in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A01",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A02",
+    "positive": "numbers going down instead of up",
+    "negative": "The dial froze suddenly",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A02",
+      "explanation": "The wall clock began running steadily backwards."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incomplete_observation",
+      "explanation": "You described the clock stopping. What were you doing when it stopped or started again?"
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A02",
+      "reason": "not_in_reality",
+      "explanation": "The clock did not run backwards in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A02",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A03",
+    "positive": "there's somebody else in that shot of our bedroom",
+    "negative": "All I see is snow on the set",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A03",
+      "explanation": "An unlisted Channel 0 broadcast showed this bedroom with an unexplained second figure inside."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A03",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the television in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A03",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A04",
+    "positive": "that dark patch from the chair runs toward the bulb",
+    "negative": "There's a shadow on the ground",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A04",
+      "explanation": "When lit, the lamp caused the chair shadow to fall directly toward the light source."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A04",
+      "explanation": "When lit, the lamp caused the chair shadow to fall directly toward the light source."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A04",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the lamp in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A04",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A05",
+    "positive": "inside the cupboard is a baby copy of it",
+    "negative": "Just a little box in the cupboard",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A05",
+      "explanation": "Opening the wardrobe revealed smaller copies of itself nested inside."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A05",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the wardrobe in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A05",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A06",
+    "positive": "opening it put me face to face with this very bedroom again",
+    "negative": "Out there was another bedroom with its furniture all rearranged",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A06",
+      "explanation": "Opening the door looked directly back into this same bedroom instead of a hallway."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": "A30",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the door in this reality."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A06",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the door in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A06",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A07",
+    "positive": "through the glass the rooftops hang down from the sky",
+    "negative": "The view looked fine till I turned my head upside down",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A07",
+      "explanation": "The outside hills, buildings, and sky beyond the window were completely upside down."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A07",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the window in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A07",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A08",
+    "positive": "under the pillow the letter read differently the next time",
+    "negative": "I found some paper under there",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A08",
+      "explanation": "A folded note hidden beneath the pillow rewrote itself across repeated inspections."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incomplete_observation",
+      "explanation": "You found the note, but its changing message was the unusual part."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A08",
+      "explanation": "A folded note hidden beneath the pillow rewrote itself across repeated inspections."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A08",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the bed in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A08",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A09",
+    "positive": "the cup and the book traded spots again",
+    "negative": "I set the cup on the other side myself",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A09",
+      "explanation": "Objects on the desk silently rearranged themselves whenever you looked away."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A09",
+      "explanation": "Objects on the desk silently rearranged themselves whenever you looked away."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A09",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the desk in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A09",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A10",
+    "positive": "while I was away the seat scooted somewhere else",
+    "negative": "The seat stayed put facing me",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A10",
+      "explanation": "The desk chair moved across the room on its own while unobserved."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": "A43",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the chair in this reality."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A10",
+      "reason": "not_in_reality",
+      "explanation": "The chair did not move on its own in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A10",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A11",
+    "positive": "the knob used to be on the right and now it's left",
+    "negative": "I turned the handle left",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A11",
+      "explanation": "The door handle moves from the right side to the left side."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A11",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the door in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A11",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A12",
+    "positive": "clock ticks backwards and my lamp keeps undoing the switch because of it",
+    "negative": "I turned off a lamp by the clock",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A12",
+      "explanation": "Reversed time was connected to the lamp and wardrobe undoing your recent actions."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A12",
+      "reason": "not_in_reality",
+      "explanation": "The clock did not run backwards in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A12",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A13",
+    "positive": "my double repeats each gesture a second late",
+    "negative": "my double has a stranger over its shoulder",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A13",
+      "explanation": "Your reflection was replaying your movements after a delay."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A13",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the mirror in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A13",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A14",
+    "positive": "the glass only shows the empty room where I should be",
+    "negative": "I see myself with different clothes",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A14",
+      "explanation": "The mirror reflected the room without showing you."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": "A15",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the mirror in this reality."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A14",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the mirror in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A14",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A15",
+    "positive": "my double is wearing a coat I didn't put on",
+    "negative": "it looks like me in there",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A15",
+      "explanation": "Your reflection showed an altered appearance and silhouette."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A15",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the mirror in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A15",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A16",
+    "positive": "someone else over the shoulder of my reflection",
+    "negative": "my reflection seems lonely",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A16",
+      "explanation": "Another figure was standing behind you inside the mirror."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A16",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the mirror in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A16",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A17",
+    "positive": "I walked away but the TV image of the room stayed stuck on one frame",
+    "negative": "the TV showed a different angle",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A17",
+      "explanation": "The television was stuck showing a frozen snapshot of the room from earlier."
+    },
+    "invalid": {
+      "outcome": "too_vague",
+      "inferred": null,
+      "reason": "too_vague",
+      "explanation": "Tell us what was unusual about the television."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A17",
+      "explanation": "The television was stuck showing a frozen snapshot of the room from earlier."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A17",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the television in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A17",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A18",
+    "positive": "in the tv picture the bed is gone while it's here in front of me",
+    "negative": "I switched off the tv",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A18",
+      "explanation": "The room shown on the television was missing furniture still present in the room."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "unrecognizable",
+      "explanation": "This report doesn't describe anything you observed."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A18",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the television in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A18",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A19",
+    "positive": "still got a picture even with the power off",
+    "negative": "nothing on screen after I turned it off",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A19",
+      "explanation": "The television continued displaying a broadcast picture after you switched it off."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A19",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the television in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A19",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A20",
+    "positive": "minute hand leaps ahead a bunch in one tick",
+    "negative": "clock is going the wrong way round",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A20",
+      "explanation": "The wall clock suddenly jumped ahead several minutes at intervals."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": "A02",
+      "reason": "not_in_reality",
+      "explanation": "The clock did not run backwards in this reality."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A20",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the clock in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A20",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A21",
+    "positive": "this dial's got two pairs of hands showing different hours",
+    "negative": "it has one big hand and one little hand",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A21",
+      "explanation": "The wall clock showed two conflicting sets of hands at the same time."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A21",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the clock in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A21",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A22",
+    "positive": "look at the dial and it quits ticking till I turn my back",
+    "negative": "clock is just slow",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A22",
+      "explanation": "The wall clock froze whenever you looked directly at it and resumed when you looked away."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A22",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the clock in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A22",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A23",
+    "positive": "even unplugged it's giving off light",
+    "negative": "there's no glow after switching off",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A23",
+      "explanation": "The bedside lamp stayed illuminated even though you switched it off."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A23",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the lamp in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A23",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A24",
+    "positive": "bright spot from here landed way over by the far wall",
+    "negative": "I moved the lamp across the room",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A24",
+      "explanation": "The lamp cast a pool of light across the opposite side of the room far away from the lamp itself."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A24",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the lamp in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A24",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A25",
+    "positive": "wherever I walk the bright patch keeps up with me",
+    "negative": "my shadow follows me",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A25",
+      "explanation": "A bright pool of lamplight followed you across the floor independently of your shadow."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A25",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the lamp in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A25",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A26",
+    "positive": "opened the closet and the bottom was full of water",
+    "negative": "bottle of water in there",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A26",
+      "explanation": "Inside the open wardrobe, the cabinet was flooded with water."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A26",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the wardrobe in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A26",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A27",
+    "positive": "the shirts are different every time I open it",
+    "negative": "I wore a different shirt",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A27",
+      "explanation": "Closing and reopening the wardrobe swapped its stored contents into different objects."
+    },
+    "invalid": {
+      "outcome": "too_vague",
+      "inferred": null,
+      "reason": "too_vague",
+      "explanation": "Tell us what was unusual about the wardrobe."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A27",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the wardrobe in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A27",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A28",
+    "positive": "clothes hanging in the air with no hangers",
+    "negative": "hangers are holding the clothes",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A28",
+      "explanation": "Coats inside the open wardrobe floated in mid-air without any bar or hangers."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A28",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the wardrobe in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A28",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A29",
+    "positive": "past the threshold I could see waves below the stars",
+    "negative": "the paint on the door looks like a lake",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A29",
+      "explanation": "Instead of a hallway, opening the door looked out onto a starry night ocean."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A29",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the door in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A29",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A30",
+    "positive": "beyond that door was our bedroom with everything in the wrong places",
+    "negative": "same room right down to where the furniture is",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A30",
+      "explanation": "Opening the door revealed a wrong, rearranged version of this bedroom on the other side."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": "A06",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the door in this reality."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A30",
+      "explanation": "Opening the door revealed a wrong, rearranged version of this bedroom on the other side."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A30",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the door in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A30",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A31",
+    "positive": "opened it straight into solid brickwork",
+    "negative": "door is made of wood",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A31",
+      "explanation": "A solid brick wall sat directly behind the open door frame blocking any exit."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A31",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the door in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A31",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A32",
+    "positive": "rain in one pane sunshine in the other",
+    "negative": "rain on both panes",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A32",
+      "explanation": "The left pane showed heavy rain while the right pane showed sunny clear skies at the same time."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A32",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the window in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A32",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A33",
+    "positive": "the view outside is actually of this bedroom from the street",
+    "negative": "there's another house outside",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A33",
+      "explanation": "The window did not look outdoors; looking through it showed the inside of this bedroom."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A33",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the window in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A33",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A34",
+    "positive": "each time I move sideways the moon stays lined up with me",
+    "negative": "I stayed still and saw the moon",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A34",
+      "explanation": "Outside the night window, the moon slid across the panes to follow where you walked."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A34",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the window in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A34",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A35",
+    "positive": "put the pillow aside but it put itself back",
+    "negative": "I put the pillow back myself",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A35",
+      "explanation": "The pillow kept putting itself back into place shortly after you lifted it."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A35",
+      "explanation": "The pillow kept putting itself back into place shortly after you lifted it."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A35",
+      "reason": "not_in_reality",
+      "explanation": "The pillow did not replace itself in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A35",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A36",
+    "positive": "a lump travelling around under the covers",
+    "negative": "there's a pillow on the quilt",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A36",
+      "explanation": "A shifting bulge moved beneath the bed covers as if something were underneath the blanket."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A36",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the bed in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A36",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A37",
+    "positive": "daylight between that pillow and the mattress",
+    "negative": "my pillow is resting on the sheet",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A37",
+      "explanation": "The bed pillow floated suspended in mid-air above the mattress."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A37",
+      "explanation": "The bed pillow floated suspended in mid-air above the mattress."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A37",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the bed in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A37",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A38",
+    "positive": "the foot of the bed stretches way out into the room",
+    "negative": "there is a second mattress on top",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A38",
+      "explanation": "The bed frame stretched impossibly longer out across the floor."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A38",
+      "explanation": "The bed frame stretched impossibly longer out across the floor."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A38",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the bed in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A38",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A39",
+    "positive": "I flip ahead and keep landing on the identical numbered pages",
+    "negative": "I read a page twice without turning it",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A39",
+      "explanation": "Every time you turned a page in the desk notebook, the page count rose while the exact same words repeated."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A39",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the desk in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A39",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A40",
+    "positive": "the writing changed right before me while the book lay open",
+    "negative": "I turned to another page with different words",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A40",
+      "explanation": "Words inside the desk notebook actively rewrote themselves right while you were reading."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "The change described does not match the recorded behaviour of the desk."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A40",
+      "explanation": "Words inside the desk notebook actively rewrote themselves right while you were reading."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A40",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the desk in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A40",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A41",
+    "positive": "tipped cup yet the coffee stays sideways in it",
+    "negative": "coffee came out when I tipped it",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A41",
+      "explanation": "The desk mug was tilted on its side while the liquid inside defied gravity without spilling."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A41",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the desk in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A41",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A42",
+    "positive": "there's a whole row of copies of the same mug now",
+    "negative": "one mug and one notebook",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A42",
+      "explanation": "Extra identical ceramic mugs multiplied across the desk surface."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A42",
+      "explanation": "Extra identical ceramic mugs multiplied across the desk surface."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A42",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the desk in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A42",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A43",
+    "positive": "swivels to point at me as I circle it",
+    "negative": "I can sit facing the chair",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A43",
+      "explanation": "The desk chair rotated by itself to stay facing you wherever you moved."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A43",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the chair in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A43",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A44",
+    "positive": "there's a gap under every leg even though its shadow is on the floor",
+    "negative": "legs resting firmly on the rug",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A44",
+      "explanation": "The desk chair hovered visibly in mid-air above the wooden floor."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "unrecognizable",
+      "explanation": "This report doesn't describe anything you observed."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A44",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the chair in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A44",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A45",
+    "positive": "seat disappears when I get close and comes back if I step back",
+    "negative": "chair hidden behind the wardrobe",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A45",
+      "explanation": "The chair vanished completely whenever you walked close to it and reappeared from a distance."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A45",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the chair in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A45",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A46",
+    "positive": "the diamonds on the cover turned into dots",
+    "negative": "blue quilt with a pattern on it",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A46",
+      "explanation": "The blanket pattern changes from diamonds to circles."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "unrecognizable",
+      "explanation": "This report doesn't describe anything you observed."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A46",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the bed in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A46",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A47",
+    "positive": "I can count two moons in the very same sky",
+    "negative": "one moon seen through two panes",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A47",
+      "explanation": "Two separate moons appear outside the window."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A47",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the window in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A47",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  },
+  {
+    "id": "A48",
+    "positive": "the bedroom picture on TV is turned on its side",
+    "negative": "I stood sideways to the screen",
+    "valid": {
+      "outcome": "full",
+      "inferred": "A48",
+      "explanation": "The television broadcasts the room upside down while the television stays upright."
+    },
+    "invalid": {
+      "outcome": "incorrect",
+      "inferred": null,
+      "reason": "incorrect_interpretation",
+      "explanation": "We could not identify that change. Describe what the object did differently."
+    },
+    "wrongSelection": {
+      "outcome": "full",
+      "inferred": "A48",
+      "explanation": "The television broadcasts the room upside down while the television stays upright."
+    },
+    "absent": {
+      "outcome": "incorrect",
+      "inferred": "A48",
+      "reason": "not_in_reality",
+      "explanation": "That did not happen with the television in this reality."
+    },
+    "hidden": {
+      "outcome": "insufficient_evidence",
+      "inferred": "A48",
+      "reason": "insufficient_evidence",
+      "explanation": "The game did not record this behaviour during your investigation."
+    }
+  }
+]

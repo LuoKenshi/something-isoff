@@ -149,6 +149,7 @@ const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
   broadcsting: 'broadcasting',
   brodcasting: 'broadcasting',
   skiping: 'skipping',
+  wording: 'words',
   skips: 'skipping',
   jumped: 'jump',
   jumps: 'jump',
@@ -161,6 +162,7 @@ const SAFE_TYPO_MAP: Readonly<Record<string, string>> = {
   floting: 'floating',
   brik: 'brick',
   briks: 'bricks',
+  brickwork: 'bricks',
   unpluged: 'unplugged',
   spotlight: 'spotlight',
   rainning: 'raining',
@@ -305,6 +307,8 @@ const PHRASE_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
   [/\bcushion\b/g, 'pillow'],
   [/\bstool\b|\bseat\b/g, 'chair'],
   [/\bnightstand\b|\bbedside\b/g, 'lamp table'],
+  [/\b(?:scooted|shifted position)\b/g, 'moved'],
+  [/\bglass panes?\b|\bwindowpanes?\b/g, 'window pane'],
   [/\bsmth\b|\bsth\b/g, 'something'],
   [/\bnxt\b/g, 'next'],
   [/\burself\b/g, 'yourself'],
@@ -418,7 +422,10 @@ export function resolveContextualPronouns(
  * Deterministic text normalization preserving negations, resolving contractions,
  * common informal shorthand, object aliases, and conservative typo corrections.
  */
-export function normalizeReportText(rawText: string): {
+export function normalizeReportText(
+  rawText: string,
+  onCorrection?: (original: string, replacement: string) => void
+): {
   readonly sanitizedText: string;
   readonly normalizedText: string;
   readonly tokens: readonly string[];
@@ -463,13 +470,16 @@ export function normalizeReportText(rawText: string): {
 
     const mapped = SAFE_TYPO_MAP[tok];
     if (typeof mapped === 'string') {
+      if (mapped !== tok) onCorrection?.(tok, mapped);
       for (const part of mapped.split(' ')) {
         if (part) tokens.push(part);
       }
       continue;
     }
 
-    tokens.push(correctDomainSpelling(tok));
+    const corrected = correctDomainSpelling(tok);
+    if (corrected !== tok) onCorrection?.(tok, corrected);
+    tokens.push(corrected);
   }
 
   const normalizedText = tokens

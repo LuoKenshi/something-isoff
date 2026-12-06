@@ -86,8 +86,8 @@ void describe('Phase 4.1.1 human playtest regressions, scoring balance & indepen
         objectId: 'lamp',
         text: 'shadow is not facing the lamp',
         evidence: lampObs,
-      }).outcome,
-      'contradicted'
+      }).rejectionCategory,
+      'incorrect_interpretation'
     );
 
     // Case 2: Selected Tall Wardrobe: "it closed on its own" -> A12 partial symptom

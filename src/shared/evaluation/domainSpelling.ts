@@ -47,7 +47,15 @@ const PROTECTED_WORDS = new Set(
   corner corners angle angles angel angels tilted tilting tipping tipped
   seconds minutes minute hour hours pointer pointers person people body bodies
   constructor prototype undefined null return returner react reaction reacted
-  red read reading readied blue green black white brown orange purple grey gray`
+  red read reading readied blue green black white brown orange purple grey gray
+  hanging hangs hanger hangers dangling neighbour neighbours neighbor neighbors
+  stare stared staring glance glanced glancing quits ticking ticked dials
+  refuses refused advances advanced illuminates illuminated illuminating panes
+  halves shirt shirts coat coats jacket jackets garment garments outfit outfits
+  nighttime lakes daylight clings clung morphs morphed morphing rewrites rewrote
+  rewriting circles circle diamonds diamond triangles triangle swaps swapping
+  trades exchanges reopens reopened reopening continues continued broadcasts
+  broadcasted broadcasting`
     .split(/\s+/)
     .filter(Boolean)
 );

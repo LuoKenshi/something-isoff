@@ -33,15 +33,16 @@ export type StructuredObservation = {
 const OBJECTS: Readonly<Record<string, RegExp>> = {
   mirror: /\b(?:mirror|reflection|reflected|double|mirrored)\b/,
   clock: /\b(?:clock|timepiece|dial|pointers?|hands?|time)\b/,
-  television: /\b(?:television|broadcast|screen|channel|feed)\b/,
+  television:
+    /\b(?:televisions?|broadcasts?|screens?|channels?|feeds?|footage|channel_zero)\b/,
   lamp: /\b(?:lamp|bulb|lamplight|illumination)\b/,
-  shadow: /\b(?:shadow|shadows|dark outline)\b/,
+  shadow: /\b(?:shadows?|dark\s+(?:outline|patch|silhouette|shape))\b/,
   wardrobe: /\bwardrobes?\b/,
-  door: /\b(?:doors?|doorway|exit|threshold|passage)\b/,
-  window: /\b(?:window|panes?|outside|exterior|scenery|landscape|sky|moon)\b/,
+  door: /\b(?:doors?|doorway|exit|threshold|passage|entrance|corridor|hallway)\b/,
+  window: /\b(?:window|panes?)\b/,
   bed: /\b(?:bed|mattress|blanket|quilt|duvet|sheet)\b/,
   pillow: /\bpillow\b/,
-  note: /\b(?:note|slip|paper|message)\b/,
+  note: /\b(?:note|slip|paper|letter|message)\b/,
   desk: /\bdesk\b/,
   notebook: /\b(?:notebook|book|pages?|writing|words|text)\b/,
   mug: /\b(?:mugs?|cups?|coffee|liquid|drink)\b/,
@@ -114,140 +115,167 @@ export function analyzeObservation(
   text: string,
   selectedObjectId = 'room'
 ): StructuredObservation {
-  const clauses: ObservationClause[] = text
+  const rawClauses = text
     .split(
-      /[.!?;]+|\b(?:but|yet|however|although)\b|\band\s+(?=(?:also\s+)?(?:it|the|my|did|does|is|are|was|were|not|never|stopped)\b)/
+      /[.!?;]+|\b(?:but|yet|however|although)\b|(?=\bwhile\b)|\band\s+(?=(?:also\s+)?(?:it|they|the|my|its|did|does|is|are|was|were|not|never|stopped)\b)/
     )
     .map((part) => part.trim())
-    .filter(Boolean)
-    .map((clause) => {
-      const objects = Object.entries(OBJECTS)
-        .filter(([, pattern]) => pattern.test(clause))
-        .map(([id]) => id);
-      const actions: ObservationAction[] = [];
-      for (const lexeme of LEXEMES) {
-        lexeme.pattern.lastIndex = 0;
-        for (const match of clause.matchAll(lexeme.pattern)) {
-          if (
-            [
-              'double',
-              'copy',
-              'change',
-              'turn',
-              'repeat',
-              'shift',
-              'close',
-            ].includes(lexeme.lemma) &&
-            !grammaticalAnnotations(clause).verbs.some((verb) =>
-              match[0].split(' ').includes(verb)
-            )
-          )
-            continue;
-          // These WordNet senses need a physical relation; power toggles and
-          // page turns are not exchanges or chair rotations.
-          if (
-            lexeme.action === 'exchange' &&
-            lexeme.lemma === 'switch' &&
-            /\b(?:on|off|power|channel)\b/.test(clause)
-          )
-            continue;
-          if (
-            lexeme.action === 'rotate' &&
-            lexeme.lemma === 'turn' &&
-            /\b(?:on|off|pages?|channel)\b/.test(clause)
-          )
-            continue;
-          actions.push({
-            kind: lexeme.action,
-            lemma: lexeme.lemma,
-            phrase: match[0],
-            index: match.index,
-            negated: isPredicateNegated(clause, match.index),
-          });
-        }
-      }
-      const number = /\b([1-9]|one|two|three|four|five|six|seven)\b/.exec(
-        clause
-      )?.[1];
-      const quantity =
-        number === undefined
-          ? undefined
-          : (NUMBER_WORDS[number] ?? Number(number));
-      const relations = [
-        ['inside', /\b(?:inside|within|contain(?:s|ed|ing)?|interior)\b/],
-        [
-          'above',
-          /\b(?:above|over|air gap|midair|mid air|clear of|off the floor)\b/,
-        ],
-        ['below', /\b(?:below|underneath|beneath|under)\b/],
-        [
-          'behind',
-          /\b(?:behind|over my shoulder|over my reflected shoulder)\b/,
-        ],
-        [
-          'towards',
-          /\b(?:toward(?:s)?|directed (?:at|into)|point(?:s|ing)? (?:at|into))\b/,
-        ],
-        ['away', /\b(?:away|opposite side|other side|far from)\b/],
-        ['before', /\b(?:before|earlier|previous|old)\b/],
-        ['after', /\b(?:after|later|late|behind|delay)\b/],
-      ];
-      const matchedRelations: string[] = [];
-      for (const relation of relations) {
-        const name = relation[0];
-        const pattern = relation[1];
+    .filter(Boolean);
+
+  let previousObjects: string[] = [];
+  const clauses: ObservationClause[] = rawClauses.map((clause) => {
+    const explicitHere = Object.entries(OBJECTS)
+      .filter(([, pattern]) => pattern.test(clause))
+      .map(([id]) => id);
+    const hasPronounRef =
+      /\b(?:it|its|itself|they|their|themselves|them|that|same)\b/.test(clause);
+    const objects =
+      explicitHere.length > 0
+        ? explicitHere
+        : hasPronounRef && previousObjects.length > 0
+          ? previousObjects
+          : [];
+    if (explicitHere.length > 0) {
+      previousObjects = explicitHere;
+    }
+
+    const actions: ObservationAction[] = [];
+    for (const lexeme of LEXEMES) {
+      lexeme.pattern.lastIndex = 0;
+      for (const match of clause.matchAll(lexeme.pattern)) {
         if (
-          typeof name === 'string' &&
-          pattern instanceof RegExp &&
-          pattern.test(clause)
+          [
+            'double',
+            'copy',
+            'change',
+            'turn',
+            'repeat',
+            'shift',
+            'close',
+          ].includes(lexeme.lemma) &&
+          !grammaticalAnnotations(clause).verbs.some((verb) =>
+            match[0].split(' ').includes(verb)
+          )
         )
-          matchedRelations.push(name);
+          continue;
+        // These WordNet senses need a physical relation; power toggles and
+        // page turns are not exchanges or chair rotations.
+        if (
+          lexeme.action === 'exchange' &&
+          lexeme.lemma === 'switch' &&
+          /\b(?:on|off|power|channel)\b/.test(clause)
+        )
+          continue;
+        if (
+          lexeme.action === 'rotate' &&
+          lexeme.lemma === 'turn' &&
+          /\b(?:on|off|pages?|channel|head)\b/.test(clause)
+        )
+          continue;
+        actions.push({
+          kind: lexeme.action,
+          lemma: lexeme.lemma,
+          phrase: match[0],
+          index: match.index,
+          negated: isPredicateNegated(clause, match.index),
+        });
       }
-      const involvementAbsent =
-        /\b(?:independently|automatically|without (?:me|my|touching)|never touched|not touching|not touch|by themselves|on their own)\b/.test(
+    }
+    const number = /\b([1-9]|one|two|three|four|five|six|seven)\b/.exec(
+      clause
+    )?.[1];
+    const quantity =
+      number === undefined
+        ? undefined
+        : (NUMBER_WORDS[number] ?? Number(number));
+    const relations = [
+      ['inside', /\b(?:inside|within|contain(?:s|ed|ing)?|interior)\b/],
+      [
+        'above',
+        /\b(?:above|over|air gap|daylight between|gap between|gap under(?:neath)?|midair|mid air|clear of|off the floor)\b/,
+      ],
+      ['below', /\b(?:below|underneath|beneath|under)\b/],
+      ['behind', /\b(?:behind|over my shoulder|over my reflected shoulder)\b/],
+      [
+        'towards',
+        /\b(?:toward(?:s)?|directed (?:at|into)|point(?:s|ing)? (?:at|into)|runs? toward(?:s)?|reach(?:es|ing)? toward(?:s)?)\b/,
+      ],
+      [
+        'outside',
+        /\b(?:outside|beyond|through|past the threshold|opens? (?:onto|to))\b/,
+      ],
+      [
+        'distant',
+        /\b(?:across (?:the|my|this) room|(?:opposite|other|far|wrong) (?:side|end|wall|corner)|far wall|wrong place|(?:away|far) from (?:the |its )?(?:lamp|source)|far (?:away|from)|nowhere near)\b/,
+      ],
+      ['away', /\b(?:away|opposite side|other side|far from)\b/],
+      ['before', /\b(?:before|earlier|previous|old)\b/],
+      ['after', /\b(?:after|later|late|behind|delay)\b/],
+    ];
+    const matchedRelations: string[] = [];
+    for (const relation of relations) {
+      const name = relation[0];
+      const pattern = relation[1];
+      if (
+        typeof name === 'string' &&
+        pattern instanceof RegExp &&
+        pattern.test(clause)
+      )
+        matchedRelations.push(name);
+    }
+    const involvementAbsent =
+      /\b(?:independently|automatically|without (?:me|my|touching)|never touched|not touching|not touch|by themselves|on their own)\b/.test(
+        clause
+      );
+    const involvementExplicit =
+      /\bi\s+(?:moved|put|placed|closed|opened|turned|rotated|twisted|flipped|replaced|pushed|swapped|stood|walked|tipped)\b/.test(
+        clause
+      );
+    return {
+      text: clause,
+      contextObjectId: selectedObjectId,
+      get nouns() {
+        return grammaticalAnnotations(clause).nouns;
+      },
+      get verbs() {
+        return grammaticalAnnotations(clause).verbs;
+      },
+      get adjectives() {
+        return grammaticalAnnotations(clause).adjectives;
+      },
+      objects,
+      actions,
+      ...(quantity !== undefined && Number.isFinite(quantity)
+        ? { quantity }
+        : {}),
+      playerInvolvement: involvementAbsent
+        ? 'absent'
+        : involvementExplicit
+          ? 'explicit'
+          : 'unspecified',
+      repeated:
+        /\b(?:keep(?:s)?|repeatedly|again|every|each|whenever|always|twice|between)\b/.test(
           clause
-        );
-      const involvementExplicit =
-        /\bi\s+(?:moved|put|placed|closed|opened|turned|replaced|pushed|swapped)\b/.test(
+        ),
+      causal:
+        /\b(?:because|caused?|made|whenever|as|when|undo(?:es|ing)?)\b/.test(
           clause
-        );
-      return {
-        text: clause,
-        contextObjectId: selectedObjectId,
-        get nouns() {
-          return grammaticalAnnotations(clause).nouns;
-        },
-        get verbs() {
-          return grammaticalAnnotations(clause).verbs;
-        },
-        get adjectives() {
-          return grammaticalAnnotations(clause).adjectives;
-        },
-        objects,
-        actions,
-        ...(quantity !== undefined && Number.isFinite(quantity)
-          ? { quantity }
-          : {}),
-        playerInvolvement: involvementAbsent
-          ? 'absent'
-          : involvementExplicit
-            ? 'explicit'
-            : 'unspecified',
-        repeated:
-          /\b(?:keep(?:s)?|repeatedly|again|every|each|whenever|always|twice)\b/.test(
-            clause
-          ),
-        causal:
-          /\b(?:because|caused?|made|whenever|as|when|undo(?:es|ing)?)\b/.test(
-            clause
-          ),
-        relations: matchedRelations,
-      };
-    });
+        ),
+      relations: matchedRelations,
+    };
+  });
   return {
     selectedObjectId,
     clauses,
-    explicitObjects: [...new Set(clauses.flatMap((c) => c.objects))],
+    explicitObjects: [
+      ...new Set(
+        rawClauses.flatMap((c) =>
+          Object.entries(OBJECTS)
+            .filter(([, pattern]) => pattern.test(c))
+            .map(([id]) => id)
+        )
+      ),
+    ],
   };
 }
 

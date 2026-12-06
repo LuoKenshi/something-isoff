@@ -10,6 +10,7 @@ import {
 } from './naturalLanguageTypes.ts';
 import {
   evaluateReportRules,
+  isSupportedCandidate,
   type RuleCandidateMatch,
 } from './ruleBasedEvaluator.ts';
 
@@ -17,7 +18,7 @@ const VAGUE_DESCRIPTOR_RE =
   /\b(?:weird|strange|odd|creepy|eerie|off|wrong|broken|glitch(?:ing|ed|y)?|buggy|suspicious|unusual|different|bizarre|messed up|acting up|something wrong)\b/;
 
 const OBSERVATION_CUE_RE =
-  /\b(?:saw|see|seen|look|looks|looking|notice|noticed|observ(?:e|ed|ing)|move|moves|moved|moving|chang(?:e|es|ed|ing)|turn(?:s|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|shut|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|act(?:s|ed|ing)?|happen(?:s|ed|ing)?|missing|gone|disappear(?:s|ed|ing)?|flicker(?:s|ed|ing)?|glow(?:s|ed|ing)?|pointing\s+(?:at|to|toward|towards|into)|fac(?:e|es|ing)|float(?:s|ed|ing)?|flood(?:s|ed|ing)?|water|writ(?:e|es|ing)|rewrit(?:e|es|ing)|word|words|text|note|message|hand|hands|time|clock|mirror|reflection|shadow|figure|person|someone|duplicate|duplicates|copy|copies|repeat(?:s|ed|ing)?|replac(?:e|es|ed|ing)|still|empty|void|dark|bright|light|lit|wall|floor|room|bedroom|atmosphere|ambience|luminescence|inside|outside|under|underneath|upside|backwards|reverse|tilted|spilled|rotated|spinning|same|frozen|stuck|stopped|moon|bricks?|rain(?:ing)?|sun(?:ny|shine)?|pool|ocean|stars?|power(?:ed)?|unplugged|blanket|sheet|mattress|bulge|stretched|longer|spilling|coffee|predict(?:s|ed|ion)?|date|dates|timestamp|page|pages|hover(?:s|ing)?)\b/;
+  /\b(?:saw|see|seen|look|looks|looking|notice|noticed|observ(?:e|ed|ing)|move|moves|moved|moving|chang(?:e|es|ed|ing)|turn(?:s|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|shut|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|act(?:s|ed|ing)?|happen(?:s|ed|ing)?|missing|gone|disappear(?:s|ed|ing)?|flicker(?:s|ed|ing)?|glow(?:s|ed|ing)?|pointing\s+(?:at|to|toward|towards|into)|fac(?:e|es|ing)|float(?:s|ed|ing)?|flood(?:s|ed|ing)?|water|writ(?:e|es|ing)|rewrit(?:e|es|ing)|word|words|text|note|message|hand|hands|time|clock|dial|tick(?:s|ed|ing)?|numbers?|mirror|reflection|shadow|figure|person|someone|duplicate|duplicates|copy|copies|repeat(?:s|ed|ing)?|replac(?:e|es|ed|ing)|still|empty|void|dark|bright|light|lit|wall|floor|room|bedroom|atmosphere|ambience|luminescence|inside|outside|under|underneath|upside|backwards|reverse|tilted|spilled|poured|drained|rotated|spinning|same|frozen|stuck|stopped|moon|bricks?|rain(?:ing)?|sun(?:ny|shine)?|pool|ocean|stars?|power(?:ed)?|unplugged|blanket|sheet|mattress|bulge|stretched|longer|spilling|coffee|predict(?:s|ed|ion)?|date|dates|timestamp|page|pages|hover(?:s|ing)?|dressed|wear(?:s|ing)?|outfit|clothes|clothing|coat|jacket|hat|image|shirts?|gap|daylight|knob|grip|edge|exit)\b/;
 
 const SPECIFIC_BEHAVIOR_CONCEPTS = new Set<string>([
   'door_handle_switched',
@@ -105,10 +106,9 @@ const REFERENCE_TOKENS = new Map(
 );
 
 function computeTokenJaccard(
-  reportTokens: readonly string[],
+  reportSet: ReadonlySet<string>,
   anomalyId: string
 ): number {
-  const reportSet = new Set(reportTokens);
   if (reportSet.size === 0) return 0;
 
   let best = 0;
@@ -157,7 +157,7 @@ function isTooVagueReport(
   // "Off" describes both vague unease and an ordinary power action. An
   // unfamiliar description of switching something off must reach interpretation.
   const descriptors = normalizedText.replace(
-    /\b(?:switch(?:ed|ing)?|turn(?:ed|ing)?)\s+(?:\w+\s+){0,3}off\b/g,
+    /\b(?:(?:off|power)\s+switch|(?:says?|is)\s+off|(?:switch(?:ed|ing)?|turn(?:ed|ing)?|power(?:ed)?|cut|shut)\s+(?:\w+\s+){0,4}off)\b/g,
     'power action'
   );
   if (VAGUE_DESCRIPTOR_RE.test(descriptors)) {
@@ -229,14 +229,21 @@ export function evaluateReportSemantics(
     original.result.status === 'matched' ||
     original.result.status === 'partially_matched' ||
     original.result.status === 'contradicted'
-  )
+  ) {
     return original;
+  }
   const subject = reportSubject(input.text, input.objectId);
-  if (subject === input.objectId) return original;
-  const alternate = evaluateScopedReport({ ...input, objectId: subject });
-  return alternate.result.status === 'matched'
-    ? { ...alternate, repairedSubject: subject }
-    : original;
+  if (subject !== input.objectId) {
+    const explicit = evaluateScopedReport({ ...input, objectId: subject });
+    if (
+      explicit.result.status === 'matched' ||
+      explicit.result.status === 'partially_matched' ||
+      explicit.result.status === 'contradicted'
+    ) {
+      return { ...explicit, repairedSubject: subject };
+    }
+  }
+  return original;
 }
 function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
   const explicitAdditional = input.additionalObjectIds ?? [];
@@ -262,7 +269,7 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
         missingConcepts: [],
-        contradictions: ["This report doesn't describe anything you observed."],
+        contradictions: [],
         alternativeInterpretations: [],
         confidence: 0,
         method: 'deterministic',
@@ -286,9 +293,7 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
         missingConcepts: [],
-        contradictions: [
-          'Your report combined multiple unrelated claims into a single deduction.',
-        ],
+        contradictions: [],
         alternativeInterpretations: [],
         confidence: 0.1,
         method: 'deterministic',
@@ -299,19 +304,9 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
     };
   }
 
-  // 3. Direct logical contradictions or explicit negation of target mechanics
-  if (
-    extraction.contradictionReasons.length > 0 ||
-    (negatedTargetConcepts.length > 0 &&
-      candidates.every((c) => c.missingConcepts.length > 0))
-  ) {
-    const reasons =
-      extraction.contradictionReasons.length > 0
-        ? extraction.contradictionReasons
-        : negatedTargetConcepts.map(
-            (c) => `Your report explicitly negated key behaviour (${c}).`
-          );
-
+  // Only incompatible assertions in the report constitute a contradiction.
+  if (extraction.contradictionReasons.length > 0) {
+    const reasons = extraction.contradictionReasons;
     return {
       needsAiAssistance: false,
       rankedCandidates: candidates,
@@ -337,55 +332,37 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
   // 4. Explicit wrong-behavior or disconfirmed claims (e.g. frozen clock, missing reflection, wardrobe void)
   // Only apply object-specific misconception rejection when the player actually targeted
   // that object (or mentioned it in a room-level report), never blocking generic unfamiliar phrasing for AI routing.
-  const hasFullCandidateMatch = candidates.some(
-    (c) => c.missingConcepts.length === 0
+  const hasSupported = candidates.some(isSupportedCandidate);
+  const denied = negatedTargetConcepts.length > 0;
+  const incompleteClock =
+    input.objectId === 'clock' &&
+    extraction.concepts.includes('time_frozen') &&
+    !denied;
+  const wrongBehavior = candidates.some(
+    (candidate) =>
+      (candidate.disconfirmingHits.length > 0 ||
+        candidate.wrongBehaviorHits.length > 0) &&
+      (input.objectId !== 'room' ||
+        KNOWLEDGE_BY_ANOMALY_ID.get(candidate.anomalyId)?.primaryObjectIds.some(
+          (id) => extraction.mentionedObjectIds.includes(id)
+        ))
   );
-  const wrongOrDisconfirmedCandidate = hasFullCandidateMatch
-    ? candidates[0]
-    : candidates.find((c) => {
-        if (
-          c.disconfirmingHits.length === 0 &&
-          c.wrongBehaviorHits.length === 0
-        ) {
-          return false;
-        }
-        if (input.objectId !== 'room') {
-          return true;
-        }
-        const kb = KNOWLEDGE_BY_ANOMALY_ID.get(c.anomalyId);
-        return (
-          kb !== undefined &&
-          kb.primaryObjectIds.some((id) =>
-            extraction.mentionedObjectIds.includes(id)
-          )
-        );
-      });
-  if (
-    wrongOrDisconfirmedCandidate !== undefined &&
-    (wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0 ||
-      wrongOrDisconfirmedCandidate.wrongBehaviorHits.length > 0)
-  ) {
+  if (!hasSupported && (denied || incompleteClock || wrongBehavior)) {
     return {
       needsAiAssistance: false,
       rankedCandidates: candidates,
       result: {
-        status:
-          wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0
-            ? 'contradicted'
-            : 'no_supported_match',
+        status: 'no_supported_match',
         routingCategory: 'clear_rejection',
-        rejectionCategory:
-          wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0
-            ? 'contradicted'
-            : 'incorrect_interpretation',
+        rejectionCategory: incompleteClock
+          ? 'incomplete_observation'
+          : 'incorrect_interpretation',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
-        missingConcepts: wrongOrDisconfirmedCandidate.missingConcepts,
-        contradictions:
-          wrongOrDisconfirmedCandidate.disconfirmingHits.length > 0
-            ? ['Your report contains conflicting descriptions.']
-            : [],
+        missingConcepts: incompleteClock ? ['watched_condition'] : [],
+        ...(denied ? { deniedConcepts: negatedTargetConcepts } : {}),
+        contradictions: [],
         alternativeInterpretations: [],
         confidence: 0.18,
         method: 'deterministic',
@@ -446,7 +423,7 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
         matchedAnomalyId: null,
         matchedConcepts: extraction.concepts,
         missingConcepts: [],
-        contradictions: ["This report doesn't describe anything you observed."],
+        contradictions: [],
         alternativeInterpretations: [],
         confidence: 0,
         method: 'deterministic',
@@ -458,11 +435,12 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
   }
 
   // 6. Enrich candidate scores with lexical similarity on canonical descriptions/examples
+  const reportTokens = new Set(extraction.tokens);
   const enriched = candidates.map((candidate) => {
     const kb = KNOWLEDGE_BY_ANOMALY_ID.get(candidate.anomalyId);
     const lexicalBonus =
       kb !== undefined
-        ? computeTokenJaccard(extraction.tokens, candidate.anomalyId) * 0.14
+        ? computeTokenJaccard(reportTokens, candidate.anomalyId) * 0.14
         : 0;
     const adjustedScore = Math.min(
       1,
@@ -475,8 +453,8 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
   });
   enriched.sort((a, b) => b.score - a.score);
 
-  const best = enriched[0];
-  if (best === undefined || best.missingConcepts.length > 0) {
+  const best = enriched.find(isSupportedCandidate) ?? enriched[0];
+  if (best === undefined || !hasSupported) {
     // Check if an unmentioned object is clearly described on the wrong selected object
     const anyCrossObjectHint = ANOMALY_KNOWLEDGE_BASE.find((entry) =>
       entry.matchRules.some((rule) =>
@@ -504,10 +482,9 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
         routingCategory: looksMeaningful
           ? 'potentially_meaningful_unmatched'
           : 'clear_rejection',
-        rejectionCategory: looksMeaningful
-          ? 'not_in_reality'
-          : anyCrossObjectHint !== undefined
-            ? 'not_in_reality'
+        rejectionCategory:
+          looksMeaningful || anyCrossObjectHint !== undefined
+            ? 'incorrect_interpretation'
             : 'unrecognizable',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
@@ -536,7 +513,7 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
   const competingDistinct = enriched.find((other) => {
     if (
       other.canonicalDeductionId === best.canonicalDeductionId ||
-      other.missingConcepts.length > 0 ||
+      !isSupportedCandidate(other) ||
       best.score - other.score >= 0.08
     ) {
       return false;
@@ -558,7 +535,7 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
       result: {
         status: 'ambiguous',
         routingCategory: 'ambiguous',
-        rejectionCategory: 'too_vague',
+        rejectionCategory: 'incomplete_observation',
         canonicalDeductionId: null,
         matchedAnomalyId: null,
         matchedConcepts: best.matchedConcepts,
@@ -595,7 +572,8 @@ function evaluateScopedReport(input: ReportInput): SemanticEvaluationOutput {
       missingConcepts: best.missingConcepts,
       contradictions: [],
       alternativeInterpretations: enriched
-        .slice(1, 3)
+        .filter((candidate) => candidate.anomalyId !== best.anomalyId)
+        .slice(0, 2)
         .map((c): AlternativeInterpretation => ({
           anomalyId: c.anomalyId,
           deductionId: c.canonicalDeductionId,

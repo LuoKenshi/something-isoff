@@ -27,8 +27,8 @@ const OBJECT_MENTION_PATTERNS: readonly (readonly [string, RegExp])[] = [
   ],
   ['lamp', /\blamp\b|\blight\b|\bbulb\b/],
   ['wardrobe', /\bwardrobe\b/],
-  ['door', /\bdoor\b|\bdoorway\b|\bhallway\b/],
-  ['window', /\bwindow\b|\bhills?\b|\brooftops?\b|\bsky\b|\boutside\b/],
+  ['door', /\bdoor\b|\bdoorway\b|\bhallway\b|\bexit\b|\bthreshold\b/],
+  ['window', /\bwindow\b|\bhills?\b|\brooftops?\b|\bsky\b/],
   ['bed', /\bbed\b|\bpillow\b/],
   ['desk', /\bdesk\b|\bmug\b|\bcup\b/],
   ['chair', /\bchair\b/],
@@ -42,13 +42,15 @@ export function reportSubject(text: string, selected: string): string {
   for (const match of text
     .toLowerCase()
     .matchAll(
-      /\b(mirror|clock|television|tv|lamp|wardrobe|door|window|bed|pillow|desk|chair|notebook|book|mug)\b/g
+      /\b(mirror|clock|television|screen|tv|lamp|wardrobe|door|window|bed|pillow|desk|chair|notebook|book|mug)\b/g
     )) {
     const noun = match[0];
     names.add(
       ['notebook', 'book', 'mug'].includes(noun)
-        ? 'desk'
-        : noun === 'tv'
+        ? selected === 'notebook'
+          ? 'notebook'
+          : 'desk'
+        : noun === 'tv' || noun === 'screen'
           ? 'television'
           : noun === 'pillow'
             ? 'bed'
@@ -114,11 +116,20 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'lamp_subject',
     patterns: [/\blamp\b/, /\blight\s*source\b/, /\bbulb\b/],
   },
-  { concept: 'shadow_subject', patterns: [/\bshadow\b/, /\bshadows\b/] },
+  {
+    concept: 'shadow_subject',
+    patterns: [/\bshadows?\b/, /\bdark\s+(?:outline|patch|silhouette|shape)\b/],
+  },
   { concept: 'wardrobe_subject', patterns: [/\bwardrobe\b/] },
   {
     concept: 'door_subject',
-    patterns: [/\bdoor\b/, /\bdoorway\b/, /\bhallway\b/, /\bthreshold\b/],
+    patterns: [
+      /\bdoor\b/,
+      /\bdoorway\b/,
+      /\bhallway\b/,
+      /\bthreshold\b/,
+      /\bexit\b/,
+    ],
   },
   {
     concept: 'window_subject',
@@ -170,8 +181,9 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'note_subject',
     patterns: [
       /\bnote\b/,
-      /\bmessage\b/,
+      /\bmessages?\b/,
       /\bpaper\b/,
+      /\bslip\b/,
       /\bletter\b/,
       /\bwriting\b/,
       /\bwords\b/,
@@ -194,7 +206,9 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   },
   {
     concept: 'desk_whole_moved',
-    patterns: [/\b(?:the\s+)?desk\s+moved\b/],
+    patterns: [
+      /^(?:(?:i (?:saw|noticed)|then) )?(?:the |my )?desk (?:itself )?moved\b/,
+    ],
   },
   { concept: 'chair_subject', patterns: [/\bchair\b/] },
   {
@@ -213,6 +227,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'not_copying',
     patterns: [
+      /\b(?:reflection|image|double)\b.{0,16}\bnot mov(?:e|ing)\b.{0,18}\b(?:while|when|as) i (?:move|walk)/,
       /\bnot\s+(?:copy|copying|mimic|mimicking|mirroring|mirror|matching|following)\b/,
       /\bstopped\s+(?:copying|following|mirroring|mimicking)\b/,
       /\bdoes\s+not\s+(?:copy|follow|mimic|match|mirror)\b/,
@@ -239,7 +254,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bwave\b/,
       /\braised\s+(?:(?:an?|its|his|her)\s+)?(?:arm|hand)\b/,
       /\blifted\s+(?:(?:an?|its|his|her)\s+)?(?:arm|hand)\b/,
-      /\bwalk(?:ed|s|ing)?\s+(?:around|away|alone|independently)\b/,
+      /\b(?:reflection|double|other\s+me|figure|mirror)\b.{0,22}\b(?:took\s+off|walk(?:ed|s|ing)?\s+(?:around|away|alone|independently))\b/,
       /\bmoved\s+(?:without\s+me|when\s+i\s+was\s+not|while\s+i\s+stood)\b/,
       /\bwithout\s+me\s+(?:moving|doing)\b/,
       /\btakes?\s+steps\b/,
@@ -253,7 +268,9 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bwhen\s+i\s+(?:was\s+)?still\b/,
       /\bstanding\s+still\b/,
       /\bstood\s+still\b/,
+      /\bstayed?\s+put\b/,
       /\bi\s+(?:was|am|did)\s+not\s+mov(?:e|ing)\b/,
+      /\bi\s+(?:never|did\s+not)\s+(?:waved?|mov(?:e|ed))\b/,
       /\bwithout\s+me\s+moving\b/,
     ],
   },
@@ -265,10 +282,11 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\breflection\s+(?:has\s+)?(?:disappeared|vanished|gone)\b|\b(?:disappeared|vanished)\b/,
       /\bmissing\s+reflection\b/,
       /\binvisible\b/,
-      /\bempty\s+mirror\b|\bmirror\s+(?:is\s+)?empty\b/,
+      /\bempty\s+mirror\b|\bmirror\s+(?:is\s+)?empty\b|\bempty\s+room\s+where\s+i\s+should\s+be\b/,
       /\bnot\s+(?:in|showing\s+in)\s+(?:the\s+)?mirror\b/,
       /\b(?:do|does|did)\s+not\s+(?:show|reflect)\s+(?:me|anyone|a\s+reflection|my\s+reflection|the\s+character)\b/,
       /\bno\s+(?:one|body|person|character)\s+in\s+(?:the\s+)?mirror\b/,
+      /\bno\s+image\s+of\s+(?:me|myself)\b/,
       /\bcan\s+not\s+see\s+(?:myself|my\s+reflection)\b/,
       /\bno\s+character\b/,
     ],
@@ -282,7 +300,8 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bcopies\s+(?:me|my\s+movements?)\s+(?:late|later|after)\b/,
       /\brepeats?\s+(?:me|my\s+movements?|after)\b/,
       /\bafter\s+(?:a\s+while|a\s+few\s+seconds?|several\s+seconds?|a\s+moment)\b/,
-      /\bseconds?\s+(?:late|later|behind|after)\b/,
+      /\bafter\s+i\s+(?:did|moved|waved|stopped|finished)\b/,
+      /\b(?:seconds?|beats?)\s+(?:late|later|behind|after)\b/,
       /\bcatches?\s+up\b/,
     ],
     negatable: true,
@@ -292,7 +311,9 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     patterns: [
       /\bhat\b|\bcrest\b|\bcap\b|\bhood\b/,
       /\boutfit\b|\bclothes\b|\bclothing\b|\bjacket\b|\bappearance\b/,
+      /\bdressed\s+differently\b/,
       /\bwearing\s+(?:something\s+else|different|a\s+hat|another|red|crimson)\b/,
+      /\bwearing\s+(?:a\s+|an\s+)?(?:coat|jacket|hat|outfit|clothes)\s+i\s+(?:did|do)\s+not\s+put\s+on\b/,
       /\bdifferent\s+(?:outfit|clothes|clothing|appearance|head|shape|hat|silhouette|coat|look|color|person)\b/,
       /\bwrong\s+(?:outfit|clothes|appearance|hat|silhouette|coat)\b/,
       /\bhead\s+shape\b/,
@@ -337,8 +358,8 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bfrozen\b/,
       /\bfreez(?:e|es|ing)\b/,
       /\bstuck\b/,
-      /\bstops?\s+ticking\b/,
-      /\bstopped\s+ticking\b/,
+      /\b(?:stops?|quits?)\s+ticking\b/,
+      /\bstopped(?:\s+ticking)?\b(?!\s+(?:copying|moving me|looking|watching|turning|working on))/,
       /\bnot\s+ticking\b/,
       /\bhands?\s+(?:are\s+)?(?:not\s+moving|stopped|still|frozen|paus(?:e|es|ed|ing))\b/,
     ],
@@ -422,6 +443,8 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'tv_missing_furniture',
     patterns: [
       /\bmissing\b/,
+      /\b(?:empty\s+space\s+where\s+(?:it|the\s+\w+)\s+belongs)\b/,
+      /\b(?:in|on)\s+(?:the\s+)?(?:television(?:\s+picture)?|screen|broadcast|feed)\b.{0,28}\b(?:gone|missing|absent)\b/,
       /\b(?:is|are|was)\s+not\s+(?:on|in)\s+(?:the\s+)?(?:screen|television|broadcast|feed)\b/,
       /\bnot\s+(?:visible|there|shown)\s+(?:on|in)\s+(?:the\s+)?(?:screen|television|broadcast)\b/,
       /\bgone\s+(?:from|on)\s+(?:the\s+)?(?:screen|television|broadcast)\b/,
@@ -431,10 +454,9 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'tv_still_on_when_off',
     patterns: [
-      /\bstill\s+(?:showing|broadcasting|playing|displaying|on|lit|running)\b/,
-      /\bwhile\s+(?:it\s+is\s+)?(?:powered\s+)?off\b/,
-      /\beven\s+(?:when|after|though)\s+(?:it\s+is\s+)?(?:turned\s+|switched\s+|powered\s+)?off\b/,
-      /\bafter\s+(?:i\s+)?(?:turned|switched|powered)\s+(?:it\s+|the\s+television\s+)?off\b/,
+      /\bstill\s+(?:showing|broadcasting|playing|displaying|on|lit|running|got\s+a\s+picture)\b/,
+      /\bwhile\s+(?:it\s+is\s+)?(?:powered\s+)?off\b.{0,24}\b(?:picture|broadcast|showing|displaying|screen|on|lit)\b/,
+      /\beven\s+(?:when|after|though)\s+(?:it\s+is\s+)?(?:turned\s+|switched\s+|powered\s+)?off\b.{0,24}\b(?:picture|broadcast|showing|displaying|screen|on|lit)\b/,
       /\bpower\s+(?:is\s+)?off\b.{0,24}\b(?:still|picture|image|screen|showing|broadcasting)\b/,
       /\b(?:off|unpowered)\b.{0,20}\bstill\s+(?:showing|broadcasting|lit|playing|on|visible|picture)\b/,
     ],
@@ -462,23 +484,14 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     ],
     negatable: true,
   },
-  {
-    concept: 'watched_condition',
-    patterns: [
-      /\bwhen\s+(?:i\s+)?(?:am\s+)?(?:look(?:ing)?\s+at|watch(?:ing)?)\b/,
-      /\bwhile\s+(?:i\s+)?(?:am\s+)?(?:look(?:ing)?|watch(?:ing)?)\b/,
-      /\bwatched\b/,
-      /\bwhenever\s+i\s+(?:look|watch)\b/,
-      /\blooking\s+at\s+it\b/,
-    ],
-  },
+
   {
     concept: 'shadow_toward_light',
     patterns: [
       /\btowards?\s+(?:the\s+)?(?:direction\s+of\s+(?:the\s+)?)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
       /\bfac(?:e|es|ing)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source)\b/,
-      /\b(?:points?|pointed|pointing|aims?|aimed|aiming|faces?|facing|leans?|leaning|stretches?|stretching|falls?|falling|goes|going|directed|cast|casting)\b.{0,28}\b(?:at|to|toward|towards|into|direction\s+of|side\s+of)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
-      /\bshadow\b.{0,30}\b(?:wrong\s+(?:way|direction|side|angle)|opposite\s+(?:way|direction|side)|on\s+the\s+wrong\s+side|direction\s+of\s+(?:the\s+)?(?:lamp|light|bulb|source)|toward(?:s)?\s+(?:the\s+)?(?:lamp|light|bulb|source))\b/,
+      /\b(?:points?|pointed|pointing|aims?|aimed|aiming|faces?|facing|leans?|leaning|reaches?|reaching|runs?|running|stretches?|stretching|falls?|falling|goes|going|directed|cast|casting)\b.{0,28}\b(?:at|to|toward|towards|into|direction\s+of|side\s+of)\s+(?:the\s+)?(?:lit\s+|table\s+)?(?:lamp|light|bulb|source|itself)\b/,
+      /\b(?:shadow|dark\s+outline|dark\s+patch)\b.{0,30}\b(?:wrong\s+(?:way|direction|side|angle)|opposite\s+(?:way|direction|side)|on\s+the\s+wrong\s+side|direction\s+of\s+(?:the\s+)?(?:lamp|light|bulb|source)|toward(?:s)?\s+(?:the\s+)?(?:lamp|light|bulb|source))\b/,
       /\b(?:light|lamp)\s+and\s+shadow\b.{0,25}\b(?:opposite|reversed?|wrong\s+way)\b/,
       /\bwrong\s+(?:way|direction|angle|side)\b/,
       /\bopposite\s+(?:way|direction)\b/,
@@ -508,7 +521,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\brecursive\b/,
       /\binfinite\b/,
       /\brussian\s+doll\b|\bmatryoshka\b/,
-      /\bwardrobe\s+contains?\s+(?:a\s+|an\s+|more\s+)?(?:smaller|small|tiny|mini|miniature|another)\b/,
+      /\bwardrobe\s+contains?\s+(?:a\s+|an\s+|more\s+)?(?:smaller|small|tiny|mini|miniature|another)\s+(?:wardrobes?|copies|replicas?|versions?|duplicates?|itself)\b/,
     ],
     negatable: true,
   },
@@ -519,24 +532,17 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'lamp_light_without_power',
     patterns: [
-      /\b(?:still\s+)?(?:on|lit|glowing|shining|bright|illuminated)\b.{0,28}\b(?:switched\s+off|turned\s+off|powered\s+off|unplugged|off|no\s+power|without\s+power)\b/,
-      /\b(?:switched\s+off|turned\s+off|powered\s+off|when\s+off|while\s+off|no\s+power|without\s+power)\b.{0,28}\b(?:still\s+)?(?:on|lit|glowing|shining|bright|stays?\s+on|stays?\s+lit|illuminated)\b/,
+      /\b(?:still\s+)?(?:on|lit|glowing|shining|bright|illuminated|giving\s+off\s+light)\b.{0,28}\b(?:switched\s+off|turned\s+off|powered\s+off|unplugged|off|no\s+power|without\s+power)\b/,
+      /\b(?:switched\s+off|turned\s+off|powered\s+off|when\s+off|while\s+off|no\s+power|without\s+power|even\s+unplugged)\b.{0,28}\b(?:still\s+)?(?:on|lit|glowing|shining|bright|stays?\s+on|stays?\s+lit|illuminated|giving\s+off\s+light)\b/,
       /\bturning\s+(?:the\s+)?(?:lamp\s+)?off\b.{0,30}\b(?:not\s+stop|still|keeps?|shining|glowing|lit)\b/,
       /\brefus(?:e|es|ed|ing)\s+to\s+(?:turn|switch|shut)\s+off\b|\bwon.?t\s+turn\s+off\b|\bstays?\s+lit\b|\blight\s+without\s+power\b/,
     ],
   },
-  {
-    concept: 'lamp_opposite_pool',
-    patterns: [
-      /\b(?:opposite|far|wrong)\s+side(?:\s+of\s+(?:the\s+)?room)?\b/,
-      /\b(?:light\s+pool|pool\s+of\s+light|spotlight|glow|bright\s+spot|lit\s+patch)\b.{0,30}\b(?:opposite|across\s+the\s+room|away\s+from\s+(?:the\s+)?lamp|far\s+side|other\s+side|wrong\s+place)\b/,
-      /\bshining\s+(?:across|far\s+from|nowhere\s+near)\b/,
-    ],
-  },
+
   {
     concept: 'lamp_follows_player',
     patterns: [
-      /\b(?:light|light\s+pool|pool\s+of\s+light|spotlight|glow|circle\s+of\s+light)\b.{0,30}\b(?:follow(?:s|ed|ing)?|track(?:s|ed|ing)?|chas(?:e|es|ed|ing)|mov(?:e|es|ed|ing)\s+with)\s+(?:me|you|my\s+character|the\s+player|around)\b/,
+      /\b(?:light|light\s+pool|pool\s+of\s+light|spotlight|glow|circle\s+of\s+light|bright\s+(?:patch|spot)|lit\s+(?:patch|spot))\b.{0,30}\b(?:follow(?:s|ed|ing)?|track(?:s|ed|ing)?|chas(?:e|es|ed|ing)|keeps?\s+up\s+with|mov(?:e|es|ed|ing)\s+with)\s+(?:me|you|my\s+character|the\s+player|around)\b/,
       /\bfollow(?:s|ed|ing)?\s+me\b.{0,24}\b(?:shadow|independent|independently|lamp|light)\b|\bindependent\s+of\s+(?:my\s+|the\s+)?shadow\b/,
     ],
   },
@@ -552,7 +558,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'wardrobe_changing_contents',
     patterns: [
-      /\b(?:contents?|items?|clothes?|inside)\b.{0,45}\b(?:chang(?:e|es|ed|ing)|swaps?|swapped|swapping|different|replaced)\b.{0,45}\b(?:every\s+time|each\s+time|reopen(?:ed|ing)?|open(?:ed|ing)?|again)\b/,
+      /\b(?:contents?|items?|clothes?|shirts?|garments?|outfits?|inside)\b.{0,45}\b(?:chang(?:e|es|ed|ing)|swaps?|swapped|swapping|different|replaced)\b.{0,45}\b(?:every\s+time|each\s+time|reopen(?:ed|ing)?|open(?:ed|ing)?|again)\b/,
       /\b(?:every|each)\s+time\s+i\s+(?:open|reopen|close)\b.{0,60}\b(?:different|new|changed?|swaps?|swapped|other)\b/,
       /\breopen(?:ed|ing)?\b.{0,40}\b(?:different|changed?|new|other|swaps?|swapped|swapping)\b/,
     ],
@@ -566,13 +572,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\b(?:no|without)\s+(?:a\s+)?(?:rod|bar|hanger|hangers)\b/,
     ],
   },
-  {
-    concept: 'door_other_world',
-    patterns: [
-      /\b(?:other|outer|alien|different)\s+world\b/,
-      /\bocean\b|\bsea\b|\bstars?\b|\bstarry\b|\bcosmos\b|\bouter\s+space\b|\bnight\s+sky\b/,
-    ],
-  },
+
   {
     concept: 'door_altered_bedroom',
     patterns: [
@@ -610,7 +610,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
   {
     concept: 'window_following_moon',
     patterns: [
-      /\bmoon\b.{0,55}\b(?:follow(?:s|ed|ing)?|track(?:s|ed|ing)?|mov(?:e|es|ed|ing)\s+with|slid(?:e|es|ing)\s+(?:across|with)|chas(?:e|es|ed|ing))\b/,
+      /\bmoon\b.{0,55}\b(?:follow(?:s|ed|ing)?|track(?:s|ed|ing)?|mov(?:e|es|ed|ing)\s+with|slid(?:e|es|ing)\s+(?:across|with)|chas(?:e|es|ed|ing)|stays?\s+lined\s+up\s+with\s+me|lines?\s+up\s+with\s+me)\b/,
       /\bfollowing\s+moon\b/,
     ],
   },
@@ -623,6 +623,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\b(?:leads?|goes?|opens?)\s+back\s+(?:here|in)\b/,
       /\bleads?\s+(?:back\s+)?(?:to|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
       /\bopens?\s+(?:to|onto|into)\s+(?:the\s+|this\s+|same\s+)?(?:very\s+|exact\s+)?(?:bedroom|room)\b/,
+      /\bface\s+to\s+face\s+with\s+(?:this|the)\s+(?:very\s+)?(?:bedroom|room)\b/,
       /\bthrough\s+(?:the\s+)?(?:open\s+)?doorway\s+(?:is|sits|lies)\s+(?:this|the|same)\b/,
       /\bsees?\s+(?:the\s+|this\s+)?(?:same\s+)?(?:bedroom|room)\b/,
       /\bback\s+into\s+(?:the\s+)?(?:bedroom|room)\b/,
@@ -648,6 +649,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bsky\s+(?:sits?\s+|lies?\s+|is\s+)?(?:on\s+the\s+bottom|at\s+the\s+bottom|below|under|underneath|beneath)\b/,
       /\bhills?\s+(?:are\s+)?hanging\b/,
       /\broofs?\s+(?:are\s+)?hanging\b/,
+      /\b(?:rooftops?|houses?|buildings?|hills?)\s+hang(?:ing)?\s+(?:down\s+)?from\s+(?:the\s+)?(?:sky|top)\b/,
       /\bhanging\s+from\s+(?:the\s+)?top\b/,
       /\bground\s+(?:is\s+)?on\s+top\b/,
       /\bwrong\s+way\s+up\b/,
@@ -672,12 +674,14 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
       /\bchang(?:e|es|ed|ing)\b/,
       /\balter(?:s|ed|ing)?\b/,
       /\bsays?\s+something\s+different\b/,
-      /\bdifferent\s+(?:message|note|text|words|writing)\b/,
+      /\bdifferent\s+(?:messages?|notes?|text|words|writing)\b/,
       /\bnew\s+(?:message|note|text|words)\b/,
       /\bupdates?\b|\bupdated\b/,
       /\brewrit(?:e|es|ing)\b/,
+      /\bread\s+differently\b/,
+      /\bwill\s+not\s+stay\s+the\s+same\b/,
       /\btext\s+(?:under\s+(?:the\s+)?pillow\s+)?keeps?\s+shifting\b/,
-      /\bnot\s+the\s+same\s+(?:message|note|words|text)\b/,
+      /\bnot\s+the\s+same\s+(?:messages?|notes?|words|text)\b/,
     ],
     negatable: true,
   },
@@ -703,6 +707,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'bed_floating_pillow',
     patterns: [
       /\bfloating\s+pillow\b/,
+      /\b(?:daylight|air|space|gap)\s+between\s+(?:that\s+|the\s+)?pillow\s+and\b/,
       /\bpillow\b.{0,32}\b(?:float(?:s|ed|ing)?|hover(?:s|ed|ing)?|levitat(?:e|es|ing)|in\s+mid\s*air|above\s+(?:the\s+)?(?:bed|mattress|sheet))\b/,
     ],
   },
@@ -727,22 +732,21 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     patterns: [
       /(?=.*\b(?:book|notebook)\b)\b(?:notes?|words?|writing|sentences?|text)\b.{0,35}\b(?:chang(?:e|es|ed|ing)|rewrit(?:e|es|ing))\b/,
       /\b(?:notebook|book|page|words?|text)\b.{0,36}\b(?:rewrit(?:e|es|ing)|rearrang(?:e|es|ing)|morph(?:s|ed|ing)?|shift(?:s|ed|ing)?|chang(?:e|es|ed|ing))\b.{0,36}\b(?:while\s+i\s+(?:watch|look|read)|as\s+i\s+(?:read|look|watch)|on\s+(?:its|their)\s+own|by\s+(?:itself|themselves)|in\s+front\s+of\s+me)\b/,
-      /\brewrit(?:e|es|ing)\s+(?:itself|themselves)\b|\brewriting\s+book\b/,
+      /\b(?:notebook|book|page)\b.{0,25}\brewrit(?:e|es|ing)\s+(?:itself|themselves)\b|\brewriting\s+book\b/,
     ],
   },
   {
     concept: 'desk_impossible_mug',
     patterns: [
-      /\btilt(?:ed|s|ing)?\b.{0,38}\b(?:not\s+spill(?:ing)?|does\s+not\s+spill|never\s+spills?|sideways|liquid|coffee|stay)\b/,
-      /\b(?:coffee|liquid)\b.{0,38}\b(?:sideways|vertical|against\s+gravity|not\s+spilling|tipped|tilted|defying\s+gravity)\b/,
-      /\b(?:mug|cup)\b.{0,28}\b(?:tipped|tilted|on\s+its\s+side)\b/,
+      /\btilt(?:ed|s|ing)?\b.{0,38}\b(?:not\s+spill(?:ing)?|does\s+not\s+spill|never\s+spills?|against\s+gravity|def(?:y|ies)\s+gravity|clings?|stays?\s+sideways)\b/,
+      /\b(?:coffee|liquid)\b.{0,38}\b(?:against\s+gravity|not\s+spilling|without\s+(?:a\s+)?spill|clings?|defying\s+gravity|upright.{0,20}surface)\b/,
     ],
   },
   {
     concept: 'desk_duplicating_mug',
     patterns: [
       /\b(?:two|three|four|[2-9]|extra|more|multiple)\s+(?:identical|duplicate|matching)\s+(?:mugs|cups)\b/,
-      /\b(?:extra|more|multiple)\s+copies\s+of\s+(?:the\s+)?(?:mug|cup)\b/,
+      /\b(?:extra|more|multiple|row\s+of)\s+copies\s+of\s+(?:the\s+)?(?:same\s+)?(?:mug|cup)\b/,
       /\banother\s+(?:mug|cup)\s+(?:appeared|appears|appearing)\b/,
       /\b(?:mug|cup)\s+(?:is\s+)?(?:copying|copied|copies)\s+itself\b/,
       /\bmore\s+(?:mugs|cups)\s+than\s+before\b/,
@@ -761,6 +765,7 @@ const CONCEPT_RULES: readonly ConceptPatternRule[] = [
     concept: 'chair_floating',
     patterns: [
       /\b(?:chair|seat)\b.{0,30}\b(?:float(?:s|ed|ing)?|hover(?:s|ed|ing)?|levitat(?:e|es|ing)|in\s+mid\s*air|off\s+the\s+floor|above\s+(?:the\s+)?(?:floor|ground|shadow))\b/,
+      /\bgap\s+under(?:neath)?\s+(?:every|all|the|its)\s+(?:legs?|feet)\b/,
       /\bfloating\s+chair\b/,
     ],
   },
@@ -870,6 +875,16 @@ const CONTRADICTION_PAIRS: readonly (readonly [string, string, string])[] = [
     'reflection_missing',
     'Claimed reflection both acts actively and is missing.',
   ],
+  [
+    'reflection_missing',
+    'reflection_present',
+    'Claimed reflection is both absent and clearly present.',
+  ],
+  [
+    'window_two_moons',
+    'window_single_moon',
+    'Claimed there are both two moons and only one moon.',
+  ],
 ];
 
 function isClauseNegatedForPattern(
@@ -926,6 +941,14 @@ export function extractSemanticConcepts(
 
   for (const clause of clauses) {
     for (const rule of CONCEPT_RULES) {
+      // Scenery beyond a door belongs to the doorway. "Outside" alone
+      // cannot also turn that observation into a claim about a window.
+      if (
+        options?.selectedObjectId === 'door' &&
+        rule.concept.startsWith('window_') &&
+        !/\bwindow\b/.test(clause)
+      )
+        continue;
       for (const pattern of rule.patterns) {
         const match = pattern.exec(clause);
         if (match === null) continue;
@@ -935,6 +958,58 @@ export function extractSemanticConcepts(
           rule.concept === 'moved_position' &&
           /\bwithout\s+(?:anyone|anybody|someone|me|you)\s+(?:\w+\s+){0,2}$/.test(
             clause.slice(0, match.index)
+          )
+        )
+          continue;
+
+        // Player-actor actions ("I never waved", "I turned my head upside down")
+        // describe player motion, not mirror or world inversion.
+        if (
+          (rule.concept === 'independent_action' ||
+            rule.concept === 'upside_down') &&
+          /\b(?:i|we)\s+(?:(?:never|did\s+not|do\s+not)\s+)?(?:waved?|walked?|moved?|turned\s+my\s+head|tilted\s+my\s+head)\b/.test(
+            clause.slice(0, match.index + match[0].length)
+          ) &&
+          /\b(?:i|we)\s+(?:(?:never|did\s+not|do\s+not)\s+)?$/.test(
+            clause.slice(Math.max(0, match.index - 20), match.index)
+          )
+        )
+          continue;
+
+        // Delayed reflection markers ("a beat behind", "after I did") must not
+        // misclassify delayed mirroring as independent mirror action (A01).
+        if (
+          rule.concept === 'independent_action' &&
+          /\b(?:late|later|delay(?:ed|s|ing)?|lag(?:s|ged|ging)?|beats?\s+behind|seconds?\s+(?:behind|after|late)|after\s+i\s+(?:did|moved|waved|stopped|finished)|catches?\s+up)\b/.test(
+            clause
+          )
+        )
+          continue;
+
+        if (
+          rule.concept === 'upside_down' &&
+          /\bi\s+(?:turned|tilted|tipped)\s+my\s+head\b/.test(clause)
+        )
+          continue;
+
+        if (
+          rule.concept === 'wardrobe_flooded' &&
+          /\b(?:bottle|glass|cup|jar|bucket|jug|container)\s+of\s+water|\bwater\s+bottle\b/.test(
+            clause
+          )
+        )
+          continue;
+
+        if (
+          rule.concept === 'window_split_weather' &&
+          /\b(?:later|then|changed\s+from|stopped)\b/.test(clause)
+        )
+          continue;
+
+        if (
+          rule.concept === 'desk_impossible_mug' &&
+          /\b(?:came\s+out|spilled\s+normally|poured\s+out|drained)\b/.test(
+            clause
           )
         )
           continue;
@@ -972,7 +1047,14 @@ export function extractSemanticConcepts(
   }
 
   for (const concept of concepts) {
-    if (negatedConcepts.has(concept)) {
+    if (
+      negatedConcepts.has(concept) &&
+      !(
+        concept === 'moved_position' &&
+        concepts.has('not_copying') &&
+        /\b(?:when|while|as) i (?:move|walk)/.test(contextual.text)
+      )
+    ) {
       contradictionReasons.push(
         `Statement both asserts and negates ${concept}.`
       );
@@ -982,6 +1064,40 @@ export function extractSemanticConcepts(
   for (const [a, b, msg] of CONTRADICTION_PAIRS) {
     if (concepts.has(a) && concepts.has(b)) {
       contradictionReasons.push(msg);
+    }
+  }
+
+  if (
+    concepts.has('chair_floating') &&
+    /\b(?:legs?|feet)\s+(?:are\s+)?(?:firmly\s+)?(?:touching|resting on|planted on)\s+the\s+(?:ground|floor)\b/.test(
+      contextual.text
+    )
+  ) {
+    contradictionReasons.push(
+      'The chair is described as both airborne and grounded.'
+    );
+  }
+
+  // Re-check competing claims within each described time frame. A temporal
+  // word elsewhere in the report cannot excuse a contradiction in one frame.
+  if (
+    contradictionReasons.length &&
+    !/\bat the same (?:moment|time)\b/.test(contextual.text)
+  ) {
+    const frames = contextual.text
+      .split(
+        /\b(?:then|later|afterwards|until|before that|after that)\b|(?:[,;.]|\band\b)\s*(?=(?:(?:when|whenever|while|after|before)\b|[^,;.]{1,45}\b(?:whenever|when|while) (?:i|you)\b))/
+      )
+      .filter((part) => part.trim());
+    if (frames.length > 1) {
+      const withinFrames = frames.flatMap(
+        (frame) => extractSemanticConcepts(frame, options).contradictionReasons
+      );
+      contradictionReasons.splice(
+        0,
+        contradictionReasons.length,
+        ...new Set(withinFrames)
+      );
     }
   }
 
@@ -1012,19 +1128,23 @@ export function extractSemanticConcepts(
 
   // Detect shotgun guessing when distinct unrelated abnormality signatures pile into one report
   const signatureBuckets: readonly boolean[] = [
-    concepts.has('independent_action') || concepts.has('not_copying'),
-    concepts.has('time_backward') ||
+    (concepts.has('independent_action') || concepts.has('not_copying')) &&
+      (concepts.has('mirror_subject') || concepts.has('reflection_subject')),
+    (concepts.has('time_backward') ||
       concepts.has('time_frozen') ||
-      concepts.has('time_fast_or_slow'),
+      concepts.has('time_fast_or_slow')) &&
+      concepts.has('clock_subject') &&
+      !concepts.has('tv_frozen_room'),
     concepts.has('second_figure') && concepts.has('tv_subject'),
     concepts.has('shadow_toward_light'),
     concepts.has('nested_interior'),
     concepts.has('door_loops_room'),
-    concepts.has('upside_down'),
-    concepts.has('note_changes') &&
-      (concepts.has('bed_subject') ||
-        concepts.has('desk_subject') ||
-        concepts.has('notebook_subject')),
+    concepts.has('upside_down') &&
+      !concepts.has('tv_rotated_room') &&
+      (concepts.has('window_subject') || !concepts.has('tv_subject')),
+    !concepts.has('desk_rewriting_book') &&
+      concepts.has('note_changes') &&
+      (concepts.has('bed_subject') || concepts.has('pillow_subject')),
     concepts.has('duplicate_or_disappear') && !concepts.has('nested_interior'),
     concepts.has('delayed_reflection'),
     concepts.has('wrong_appearance') &&

@@ -1,0 +1,48 @@
+A01|mirror|I stayed put and the other me took off|It took off after I did, a beat behind
+A02|clock|numbers going down instead of up|The dial froze suddenly
+A03|television|there's somebody else in that shot of our bedroom|All I see is snow on the set
+A04|lamp|that dark patch from the chair runs toward the bulb|There's a shadow on the ground
+A05|wardrobe|inside the cupboard is a baby copy of it|Just a little box in the cupboard
+A06|door|opening it put me face to face with this very bedroom again|Out there was another bedroom with its furniture all rearranged
+A07|window|through the glass the rooftops hang down from the sky|The view looked fine till I turned my head upside down
+A08|bed|under the pillow the letter read differently the next time|I found some paper under there
+A09|desk|the cup and the book traded spots again|I set the cup on the other side myself
+A10|chair|while I was away the seat scooted somewhere else|The seat stayed put facing me
+A11|door|the knob used to be on the right and now it's left|I turned the handle left
+A12|clock|clock ticks backwards and my lamp keeps undoing the switch because of it|I turned off a lamp by the clock
+A13|mirror|my double repeats each gesture a second late|my double has a stranger over its shoulder
+A14|mirror|the glass only shows the empty room where I should be|I see myself with different clothes
+A15|mirror|my double is wearing a coat I didn't put on|it looks like me in there
+A16|mirror|someone else over the shoulder of my reflection|my reflection seems lonely
+A17|television|I walked away but the TV image of the room stayed stuck on one frame|the TV showed a different angle
+A18|television|in the tv picture the bed is gone while it's here in front of me|I switched off the tv
+A19|television|still got a picture even with the power off|nothing on screen after I turned it off
+A20|clock|minute hand leaps ahead a bunch in one tick|clock is going the wrong way round
+A21|clock|this dial's got two pairs of hands showing different hours|it has one big hand and one little hand
+A22|clock|look at the dial and it quits ticking till I turn my back|clock is just slow
+A23|lamp|even unplugged it's giving off light|there's no glow after switching off
+A24|lamp|bright spot from here landed way over by the far wall|I moved the lamp across the room
+A25|lamp|wherever I walk the bright patch keeps up with me|my shadow follows me
+A26|wardrobe|opened the closet and the bottom was full of water|bottle of water in there
+A27|wardrobe|the shirts are different every time I open it|I wore a different shirt
+A28|wardrobe|clothes hanging in the air with no hangers|hangers are holding the clothes
+A29|door|past the threshold I could see waves below the stars|the paint on the door looks like a lake
+A30|door|beyond that door was our bedroom with everything in the wrong places|same room right down to where the furniture is
+A31|door|opened it straight into solid brickwork|door is made of wood
+A32|window|rain in one pane sunshine in the other|rain on both panes
+A33|window|the view outside is actually of this bedroom from the street|there's another house outside
+A34|window|each time I move sideways the moon stays lined up with me|I stayed still and saw the moon
+A36|bed|a lump travelling around under the covers|there's a pillow on the quilt
+A35|bed|put the pillow aside but it put itself back|I put the pillow back myself
+A37|bed|daylight between that pillow and the mattress|my pillow is resting on the sheet
+A38|bed|the foot of the bed stretches way out into the room|there is a second mattress on top
+A39|desk|I flip ahead and keep landing on the identical numbered pages|I read a page twice without turning it
+A40|desk|the writing changed right before me while the book lay open|I turned to another page with different words
+A41|desk|tipped cup yet the coffee stays sideways in it|coffee came out when I tipped it
+A42|desk|there's a whole row of copies of the same mug now|one mug and one notebook
+A43|chair|swivels to point at me as I circle it|I can sit facing the chair
+A44|chair|there's a gap under every leg even though its shadow is on the floor|legs resting firmly on the rug
+A45|chair|seat disappears when I get close and comes back if I step back|chair hidden behind the wardrobe
+A46|bed|the diamonds on the cover turned into dots|blue quilt with a pattern on it
+A47|window|I can count two moons in the very same sky|one moon seen through two panes
+A48|television|the bedroom picture on TV is turned on its side|I stood sideways to the screen

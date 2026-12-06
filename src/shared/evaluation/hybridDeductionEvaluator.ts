@@ -12,6 +12,7 @@ import type {
   LanguageEvaluationResult,
   RejectionReasonCategory,
 } from './naturalLanguageTypes.ts';
+import { isSupportedCandidate } from './ruleBasedEvaluator.ts';
 import {
   evaluateReportSemantics,
   type SemanticEvaluationOutput,
@@ -149,12 +150,9 @@ function buildIncorrectInterpretationExplanation(
     ) {
       return 'The wardrobe contained smaller copies of itself, not an empty space.';
     }
-    const kb = KNOWLEDGE_BY_ANOMALY_ID.get(actualOnSelected.anomalyId);
-    if (kb !== undefined) {
-      return `Instead: ${kb.playerExplanation}`;
-    }
+    return `The change described does not match the recorded behaviour of the ${resolveDisplayObjectNoun(reportedObjectId, matchedConcepts)}.`;
   }
-  return buildDidNotOccurExplanation(reportedObjectId, matchedConcepts);
+  return 'We could not identify that change. Describe what the object did differently.';
 }
 
 function mapLanguageResultToEvidenceOutcome(
@@ -211,18 +209,40 @@ function mapLanguageResultToEvidenceOutcome(
     languageResult.status === 'ambiguous' ||
     languageResult.status === 'no_supported_match'
   ) {
-    if (languageResult.rejectionCategory === 'incorrect_interpretation') {
+    if (
+      languageResult.rejectionCategory === 'incomplete_observation' ||
+      languageResult.status === 'ambiguous'
+    ) {
+      return {
+        languageResult,
+        outcome: 'incorrect',
+        matchedAnomalyId: null,
+        canonicalDeductionId: null,
+        rejectionCategory: 'incomplete_observation',
+        groundedExplanation: languageResult.missingConcepts.includes(
+          'watched_condition'
+        )
+          ? 'You described the clock stopping. What were you doing when it stopped or started again?'
+          : 'More than one change fits this description. What else did you notice?',
+      };
+    }
+    if (
+      languageResult.rejectionCategory === 'incorrect_interpretation' &&
+      languageResult.routingCategory === 'clear_rejection'
+    ) {
       return {
         languageResult,
         outcome: 'incorrect',
         matchedAnomalyId: null,
         canonicalDeductionId: null,
         rejectionCategory: 'incorrect_interpretation',
-        groundedExplanation: buildIncorrectInterpretationExplanation(
-          evidence,
-          reportedObjectId,
-          languageResult.matchedConcepts
-        ),
+        groundedExplanation: languageResult.deniedConcepts?.length
+          ? 'Your report rules out a change. What did you see happen instead?'
+          : buildIncorrectInterpretationExplanation(
+              evidence,
+              reportedObjectId,
+              languageResult.matchedConcepts
+            ),
       };
     }
 
@@ -388,13 +408,7 @@ function evaluateSupportedCandidates(
   // select among complete, non-contradicted readings already supported by words.
   // It cannot fill a missing concept, rescue vague text or expand object scope.
   const supported = semantic.rankedCandidates.filter(
-    (candidate) =>
-      candidate.objectScopeMatch &&
-      candidate.missingConcepts.length === 0 &&
-      candidate.disconfirmingHits.length === 0 &&
-      candidate.wrongBehaviorHits.length === 0 &&
-      candidate.negatedRequiredHits.length === 0 &&
-      candidate.score >= 0.65
+    (candidate) => isSupportedCandidate(candidate) && candidate.score >= 0.65
   );
   const alternatives = supported
     .map((candidate) => {

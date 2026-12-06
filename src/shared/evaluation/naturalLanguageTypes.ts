@@ -1,7 +1,7 @@
 import type { StructuredObservation } from './structuredObservation.ts';
 
 export const MAX_REPORT_LENGTH = 300;
-export const EVALUATOR_VERSION = 'nl-eval-v3';
+export const EVALUATOR_VERSION = 'nl-eval-v4';
 
 export type LanguageMatchOutcome =
   | 'matched'
@@ -84,6 +84,7 @@ export type AlternativeInterpretation = {
 export type LanguageEvaluationResult = {
   readonly status: LanguageMatchOutcome;
   readonly routingCategory?: HybridRoutingCategory;
+  readonly deniedConcepts?: readonly string[];
   readonly rejectionCategory?: RejectionReasonCategory;
   readonly canonicalDeductionId: string | null;
   readonly matchedAnomalyId: string | null;
