@@ -420,6 +420,14 @@ void describe('AnomalyEngine', async () => {
     assert.equal(a23Ov.lampUnpoweredGlow, true);
     assert.equal(engine.getInstance('A23')?.symptomVisible, true);
 
+    // Inspecting an unlit lamp cannot establish a visible light pool.
+    for (const id of ['A24', 'A25']) {
+      engine.loadScenario(createSingleAnomalyScenario(id));
+      engine.update(baseTick({ lampIsOn: false }));
+      engine.notifyObjectInspected('lamp');
+      assert.equal(engine.getInstance(id)?.symptomVisible, false, id);
+    }
+
     // A24: Unnatural Light (opposite side pool)
     engine.loadScenario(createSingleAnomalyScenario('A24'));
     for (let i = 0; i < 15; i += 1) {
@@ -434,8 +442,15 @@ void describe('AnomalyEngine', async () => {
     assert.ok(a24Ov.lampLightPoolPosition.x < 350);
     assert.equal(engine.getInstance('A24')?.symptomVisible, true);
 
-    // A25: Following Light tracks player position
+    // A25 needs relative movement while the light is visible.
     engine.loadScenario(createSingleAnomalyScenario('A25'));
+    engine.notifyObjectAction('lamp', 'primary', true, false);
+    for (let i = 0; i < 25; i++) {
+      engine.update(
+        baseTick({ lampIsOn: true, playerGround: { x: 250, y: 340 } })
+      );
+    }
+    assert.equal(engine.getInstance('A25')?.symptomVisible, false);
     engine.update(
       baseTick({ dt: 0.1, lampIsOn: true, playerGround: { x: 250, y: 340 } })
     );

@@ -364,8 +364,8 @@ export class AnomalyEngine {
         (inst.def.id === 'A24' || inst.def.id === 'A25') &&
         objectId === 'lamp'
       ) {
+        // The update loop checks whether the light pool was actually visible.
         inst.interactionCount += 1;
-        inst.lifecycle = this.promoteToObservable(inst.lifecycle);
       }
 
       if (
@@ -550,7 +550,7 @@ export class AnomalyEngine {
         case 'A25': {
           if (objectId === 'lamp' && actionId === 'primary') {
             inst.interactionCount += 1;
-            if (nextIsOn) {
+            if (inst.def.id === 'A24' && nextIsOn) {
               inst.lifecycle = this.promoteToObservable(inst.lifecycle);
             }
           }
@@ -934,10 +934,7 @@ export class AnomalyEngine {
             }
             inst.lastObservedPlayerX = ctx.playerGround.x;
             inst.lastObservedPlayerY = ctx.playerGround.y;
-            if (
-              inst.lampMovedPoolDistance >= 28 ||
-              inst.elapsedActiveSeconds >= 2.0
-            ) {
+            if (inst.lampMovedPoolDistance >= 28) {
               inst.lifecycle = this.promoteToObservable(inst.lifecycle);
             }
             inst.debugDetail = `light pool tracking player (dist ${Math.round(inst.lampMovedPoolDistance)}px)`;
