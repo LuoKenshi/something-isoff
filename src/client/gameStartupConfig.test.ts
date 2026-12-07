@@ -68,7 +68,7 @@ void describe('expanded loading screen and main menu artwork configuration', () 
     );
     assert.match(gameHtml, /id="loading-screen"/);
     assert.match(gameHtml, /src="\/branding\/sio-loading-screen\.png"/);
-    assert.match(gameHtml, /href="\/branding\/sio-main-menu\.png"/);
+    assert.match(gameHtml, /href="\/branding\/sio-loading-screen\.png"/);
     assert.match(gameHtml, /id="loading-retry-button"/);
 
     const gameTs = readFileSync(
@@ -77,6 +77,7 @@ void describe('expanded loading screen and main menu artwork configuration', () 
     );
     assert.doesNotMatch(gameTs, /^import\s+.*from\s+['"]phaser['"]/m);
     assert.match(gameTs, /import\('\.\/createGame\.ts'\)/);
+    assert.match(gameTs, /StartMenuOverlay/);
 
     const menuTs = readFileSync(
       resolve(ROOT_DIR, 'src/client/ui/startMenuOverlay.ts'),

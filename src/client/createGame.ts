@@ -2,10 +2,12 @@ import * as Phaser from 'phaser';
 import { PALETTE } from './core/palette.ts';
 import { BedroomScene } from './scenes/BedroomScene.ts';
 import { Boot } from './scenes/Boot.ts';
+import type { StartMenuOverlay } from './ui/startMenuOverlay.ts';
 
 export type GameStartupOptions = {
   readonly onProgress?: (fraction: number, label: string) => void;
   readonly onReady?: () => void;
+  readonly externalMenuOverlay?: StartMenuOverlay;
 };
 
 /** Phaser 4 has no game-config resolution option. Size its buffer explicitly. */

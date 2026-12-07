@@ -41,11 +41,14 @@ export class SoundCueService {
     try {
       this.ctx = new AudioContext();
       void this.ctx.resume().catch(() => undefined);
-      for (const { file } of Object.values(CLIPS)) void this.load(file);
     } catch {
       /* Audio is optional in restricted WebViews. */
     }
   };
+  preloadAll(): void {
+    if (this.destroyed || !this.enabled || !this.ctx) return;
+    for (const { file } of Object.values(CLIPS)) void this.load(file);
+  }
   private readonly visibility = () => {
     if (document.hidden) this.stopVoices();
   };

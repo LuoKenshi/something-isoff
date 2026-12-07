@@ -1,6 +1,5 @@
 import * as Phaser from 'phaser';
 import { DEFAULT_ANOMALY_REGISTRY } from '../core/anomalyDefinitions.ts';
-import { KNOWLEDGE_BY_ANOMALY_ID } from '../core/anomalyKnowledgeBase.ts';
 import { getReportableObjectLabel } from '../core/deduction.ts';
 import type {
   LockedDeductionOutcome,
@@ -450,17 +449,12 @@ export class ResultsModal {
       card.className = 'nl-missed-card';
 
       const def = DEFAULT_ANOMALY_REGISTRY.get(anomaly.anomalyId);
-      const kb = KNOWLEDGE_BY_ANOMALY_ID.get(anomaly.anomalyId);
 
       const title = document.createElement('div');
       title.className = 'nl-missed-title';
       title.textContent = def?.internalName ?? anomaly.internalName;
 
-      const desc = document.createElement('div');
-      desc.className = 'nl-card-explanation';
-      desc.textContent = kb?.playerExplanation ?? anomaly.symptomSummary;
-
-      card.append(title, desc);
+      card.append(title);
       this.scrollEl.appendChild(card);
     }
   }

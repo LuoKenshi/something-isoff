@@ -1,4 +1,9 @@
 import { StartupController } from './core/startupController.ts';
+import { StartMenuOverlay } from './ui/startMenuOverlay.ts';
+import { dailySaveKey } from './services/daily.ts';
+import { readCheckpoint } from './services/dailyCheckpoint.ts';
+import { dailyId } from '../shared/daily.ts';
+import './game.css';
 
 type DestroyableGame = {
   destroy: (removeCanvas: boolean, noReturn?: boolean) => void;
@@ -97,6 +102,10 @@ function bootstrapGame(): void {
   const controller = new StartupController();
   let activeGame: DestroyableGame | null = null;
   let starting = false;
+  let menuOverlay: StartMenuOverlay | null = null;
+  let enginePromise: Promise<boolean> | null = null;
+  let warmupTimerId: number | null = null;
+  let queuedAction: (() => void) | null = null;
 
   const destroyActiveGame = (): void => {
     const current = activeGame;
@@ -134,12 +143,118 @@ function bootstrapGame(): void {
     }
   };
 
+  const isAttemptActive = (attemptId: number): boolean => {
+    const snap = controller.getSnapshot();
+    return snap.attemptId === attemptId && snap.phase !== 'error';
+  };
+
+  const startEngineInBackground = (attemptId: number): Promise<boolean> => {
+    if (enginePromise !== null) return enginePromise;
+
+    enginePromise = (async () => {
+      try {
+        const gameModule = await import('./createGame.ts');
+        if (!isAttemptActive(attemptId)) return false;
+
+        await new Promise<void>((resolve, reject) => {
+          const onWindowError = (event: ErrorEvent): void => {
+            reject(
+              event.error instanceof Error
+                ? event.error
+                : new Error(event.message || 'Startup error')
+            );
+          };
+          const onUnhandledRejection = (event: PromiseRejectionEvent): void => {
+            reject(
+              event.reason instanceof Error
+                ? event.reason
+                : new Error('Unhandled startup rejection')
+            );
+          };
+          window.addEventListener('error', onWindowError);
+          window.addEventListener('unhandledrejection', onUnhandledRejection);
+
+          const cleanupListeners = () => {
+            window.removeEventListener('error', onWindowError);
+            window.removeEventListener(
+              'unhandledrejection',
+              onUnhandledRejection
+            );
+          };
+
+          try {
+            activeGame = gameModule.createGame(containerEl, {
+              ...(menuOverlay !== null
+                ? { externalMenuOverlay: menuOverlay }
+                : {}),
+              onReady: () => {
+                cleanupListeners();
+                resolve();
+              },
+            });
+          } catch (err) {
+            cleanupListeners();
+            reject(
+              err instanceof Error ? err : new Error('Failed to create game')
+            );
+          }
+        });
+        return true;
+      } catch (error) {
+        console.error('Background engine initialization failed:', error);
+        destroyActiveGame();
+        containerEl.replaceChildren();
+        enginePromise = null;
+        return false;
+      }
+    })();
+
+    return enginePromise;
+  };
+
+  const handlePendingMenuActivation = (
+    attemptId: number,
+    deferredAction: () => void
+  ): void => {
+    if (warmupTimerId !== null) {
+      window.clearTimeout(warmupTimerId);
+      warmupTimerId = null;
+    }
+    queuedAction = deferredAction;
+    menuOverlay?.setBusy(true);
+    if (loadingScreenEl instanceof HTMLElement) {
+      loadingScreenEl.hidden = false;
+      loadingScreenEl.classList.remove('is-hidden');
+    }
+    void startEngineInBackground(attemptId).then((ok) => {
+      menuOverlay?.setBusy(false);
+      if (loadingScreenEl instanceof HTMLElement) {
+        dismissLoadingScreen(loadingScreenEl);
+      }
+      if (!ok) {
+        queuedAction = null;
+        return;
+      }
+      const action = queuedAction;
+      queuedAction = null;
+      action?.();
+    });
+  };
+
   const runStartup = async (): Promise<void> => {
     if (starting) {
       return;
     }
     starting = true;
+    enginePromise = null;
+    if (warmupTimerId !== null) {
+      window.clearTimeout(warmupTimerId);
+      warmupTimerId = null;
+    }
+    queuedAction = null;
     destroyActiveGame();
+    menuOverlay?.destroy();
+    menuOverlay = null;
     containerEl.replaceChildren();
 
     const attemptId = controller.beginAttempt();
@@ -149,77 +264,51 @@ function bootstrapGame(): void {
     }
     syncUi();
 
-    let rejectOnRuntimeError: ((error: Error) => void) | null = null;
-    const onWindowError = (event: ErrorEvent): void => {
-      if (event.error instanceof Error) {
-        rejectOnRuntimeError?.(event.error);
-      } else {
-        rejectOnRuntimeError?.(new Error(event.message || 'Startup error'));
-      }
-    };
-    const onUnhandledRejection = (event: PromiseRejectionEvent): void => {
-      rejectOnRuntimeError?.(
-        event.reason instanceof Error
-          ? event.reason
-          : new Error('Unhandled startup rejection')
-      );
-    };
-
-    window.addEventListener('error', onWindowError);
-    window.addEventListener('unhandledrejection', onUnhandledRejection);
-
     try {
       if (loadingImgEl instanceof HTMLImageElement) {
         await decodeElementImage(loadingImgEl);
       }
       if (!controller.isCurrentAttempt(attemptId)) return;
 
-      controller.reportProgress(attemptId, 0.25, 'Loading game engine');
+      controller.reportProgress(attemptId, 0.45, 'Loading main menu');
       syncUi();
 
-      const [gameModule, evaluatorModule] = await Promise.all([
-        import('./createGame.ts'),
-        import('../shared/evaluation/semanticEvaluator.ts'),
-        preloadRequiredImage(MAIN_MENU_ARTWORK_PATH),
-      ]);
+      await preloadRequiredImage(MAIN_MENU_ARTWORK_PATH);
       if (!controller.isCurrentAttempt(attemptId)) return;
 
-      controller.reportProgress(attemptId, 0.55, 'Preparing interpreter');
+      controller.reportProgress(attemptId, 0.9, 'Opening menu');
       syncUi();
 
-      try {
-        evaluatorModule.evaluateReportSemantics({
-          objectId: 'clock',
-          text: 'clock moves backwards',
-        });
-      } catch (err) {
-        console.error('Interpreter warm-up failed:', err);
-        throw err;
-      }
-      if (!controller.isCurrentAttempt(attemptId)) return;
-
-      controller.reportProgress(attemptId, 0.68, 'Initializing renderer');
-      syncUi();
-
-      await new Promise<void>((resolve, reject) => {
-        rejectOnRuntimeError = reject;
-        try {
-          activeGame = gameModule.createGame(containerEl, {
-            onProgress: (fraction, label) => {
-              if (controller.reportProgress(attemptId, fraction, label)) {
-                syncUi();
-              }
-            },
-            onReady: () => {
-              resolve();
-            },
+      let pendingDaily = false;
+      let pendingTutorial = false;
+      menuOverlay = new StartMenuOverlay(null, {
+        canContinue: () => !!readCheckpoint(dailySaveKey(dailyId()), dailyId()),
+        onStartSession: () => {
+          pendingDaily = true;
+          handlePendingMenuActivation(attemptId, () => {
+            if (pendingDaily) {
+              pendingDaily = false;
+              const todayBtn = document.querySelector<HTMLButtonElement>(
+                '[data-menu-action="today"]'
+              );
+              todayBtn?.click();
+            }
           });
-        } catch (err) {
-          reject(
-            err instanceof Error ? err : new Error('Failed to create game')
-          );
-        }
+        },
+        onStartTutorial: () => {
+          pendingTutorial = true;
+          handlePendingMenuActivation(attemptId, () => {
+            if (pendingTutorial) {
+              pendingTutorial = false;
+              const tutBtn = document.querySelector<HTMLButtonElement>(
+                '[data-menu-action="tutorial"]'
+              );
+              tutBtn?.click();
+            }
+          });
+        },
       });
+      menuOverlay.setVisible(true, 'home');
 
       if (!controller.markReady(attemptId)) return;
       syncUi();
@@ -227,6 +316,17 @@ function bootstrapGame(): void {
       if (loadingScreenEl instanceof HTMLElement) {
         dismissLoadingScreen(loadingScreenEl);
       }
+
+      // Progressively warm up Phaser + BedroomScene shortly after Main Menu paints
+      // so the initial menu frame stays responsive on slower mobile CPUs.
+      window.requestAnimationFrame(() => {
+        warmupTimerId = window.setTimeout(() => {
+          warmupTimerId = null;
+          if (isAttemptActive(attemptId)) {
+            void startEngineInBackground(attemptId);
+          }
+        }, 180);
+      });
     } catch (error) {
       console.error('Game initialization failed:', error);
       destroyActiveGame();
@@ -237,9 +337,6 @@ function bootstrapGame(): void {
       );
       syncUi();
     } finally {
-      window.removeEventListener('error', onWindowError);
-      window.removeEventListener('unhandledrejection', onUnhandledRejection);
-      rejectOnRuntimeError = null;
       starting = false;
     }
   };

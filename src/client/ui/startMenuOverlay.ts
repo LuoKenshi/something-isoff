@@ -4,6 +4,8 @@ import { readBoard } from '../services/daily.ts';
 export type StartMenuCallbacks = {
   readonly onStartSession: () => void;
   readonly canContinue: () => boolean;
+  readonly primaryLabel?: () => string;
+  readonly primaryAction?: () => void;
   readonly onStartTutorial: () => void;
   readonly onToggleReducedMotion?: (enabled: boolean) => void;
 };
@@ -48,8 +50,8 @@ export class StartMenuOverlay {
   private lastOpenerAction: HomeMenuAction | null = null;
 
   constructor(
-    _scene: Phaser.Scene,
-    private readonly callbacks: StartMenuCallbacks
+    _scene: Phaser.Scene | null,
+    private callbacks: StartMenuCallbacks
   ) {
     this.root.className = 'start-menu-backdrop start-menu-backdrop--home';
     this.root.hidden = true;
@@ -72,6 +74,36 @@ export class StartMenuOverlay {
 
     (document.getElementById('app') ?? document.body).append(this.root);
     this.setPage('home');
+  }
+
+  updateCallbacks(nextCallbacks: StartMenuCallbacks): void {
+    this.callbacks = nextCallbacks;
+    this.refreshPrimaryAction();
+  }
+
+  refreshPrimaryAction(): void {
+    const todayBtn = this.homeButtons.get('today');
+    if (todayBtn === undefined) return;
+    const customLabel = this.callbacks.primaryLabel?.();
+    const isContinue = this.callbacks.canContinue();
+    const label = customLabel ?? (isContinue ? 'Continue' : "Today's Mystery");
+    if (
+      isContinue ||
+      (customLabel !== undefined && customLabel !== "Today's Mystery")
+    ) {
+      todayBtn.textContent = label;
+      todayBtn.classList.add('daily-continue');
+    } else {
+      todayBtn.textContent = '';
+      todayBtn.classList.remove('daily-continue');
+    }
+    todayBtn.setAttribute('aria-label', label);
+  }
+
+  setBusy(busy: boolean): void {
+    for (const btn of this.homeButtons.values()) {
+      btn.disabled = busy;
+    }
   }
 
   isVisible(): boolean {
@@ -186,11 +218,22 @@ export class StartMenuOverlay {
       btn.type = 'button';
       btn.className = item.className;
       btn.dataset['menuAction'] = item.action;
-      if (item.action === 'today' && this.callbacks.canContinue()) {
-        btn.textContent = 'Continue';
-        btn.classList.add('daily-continue');
+      if (item.action === 'today') {
+        const customLabel = this.callbacks.primaryLabel?.();
+        const isContinue = this.callbacks.canContinue();
+        const resolvedLabel =
+          customLabel ?? (isContinue ? 'Continue' : item.label);
+        if (
+          isContinue ||
+          (customLabel !== undefined && customLabel !== "Today's Mystery")
+        ) {
+          btn.textContent = resolvedLabel;
+          btn.classList.add('daily-continue');
+        }
+        btn.setAttribute('aria-label', resolvedLabel);
+      } else {
+        btn.setAttribute('aria-label', item.label);
       }
-      btn.setAttribute('aria-label', btn.textContent || item.label);
       btn.addEventListener('click', item.onActivate);
       this.homeButtons.set(item.action, btn);
       frame.append(btn);

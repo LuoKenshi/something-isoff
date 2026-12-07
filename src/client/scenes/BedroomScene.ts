@@ -156,12 +156,22 @@ function readStartupOptions(raw: unknown): GameStartupOptions | null {
           readyFn();
         }
       : undefined;
-  if (onProgress === undefined && onReady === undefined) {
+  const externalMenuOverlay =
+    'externalMenuOverlay' in raw &&
+    raw.externalMenuOverlay instanceof StartMenuOverlay
+      ? raw.externalMenuOverlay
+      : undefined;
+  if (
+    onProgress === undefined &&
+    onReady === undefined &&
+    externalMenuOverlay === undefined
+  ) {
     return null;
   }
   return {
     ...(onProgress !== undefined ? { onProgress } : {}),
     ...(onReady !== undefined ? { onReady } : {}),
+    ...(externalMenuOverlay !== undefined ? { externalMenuOverlay } : {}),
   };
 }
 
@@ -250,6 +260,9 @@ export class BedroomScene extends Phaser.Scene {
   private latestOverrides: AnomalyVisualOverrides | undefined = undefined;
   private lastDeductionStatus: string | null = null;
   private tutorialDistanceMoved = 0;
+  private interpreterWarmedUp = false;
+  private interpreterUnavailable = false;
+  private interpreterWarmupTimerId: number | null = null;
 
   private inRangeSet = new Set<string>();
   private selectedTargetId: string | null = null;
@@ -559,17 +572,23 @@ export class BedroomScene extends Phaser.Scene {
       },
     });
 
-    this.startMenuOverlay = new StartMenuOverlay(this, {
+    const menuCallbacks = {
       canContinue: () => !!readCheckpoint(dailySaveKey(dailyId()), dailyId()),
       onStartSession: () => {
         void this.openDaily();
       },
       onStartTutorial: () => this.startSessionManifest(SESSION_TUTORIAL),
-      onToggleReducedMotion: (reduced) => {
+      onToggleReducedMotion: (reduced: boolean) => {
         this.transitionOverlay?.setReducedMotion(reduced);
         this.inspectionModal?.setReducedMotion(reduced);
       },
-    });
+    };
+    if (startupOptions?.externalMenuOverlay !== undefined) {
+      this.startMenuOverlay = startupOptions.externalMenuOverlay;
+      this.startMenuOverlay.updateCallbacks(menuCallbacks);
+    } else {
+      this.startMenuOverlay = new StartMenuOverlay(this, menuCallbacks);
+    }
 
     this.debugOverlay = new DebugOverlay(this, this.room, builtRoom.objects, {
       onResetInvestigation: () => this.resetPracticeScenario(),
@@ -798,7 +817,17 @@ export class BedroomScene extends Phaser.Scene {
       this.transitionOverlay?.setReducedMotion(true);
       this.inspectionModal?.setReducedMotion(true);
     }
-    this.returnToReadyMenu('home');
+    const keepExternalMenuPage =
+      startupOptions?.externalMenuOverlay !== undefined &&
+      startupOptions.externalMenuOverlay.isVisible();
+    if (keepExternalMenuPage) {
+      this.applyScenarioForPhase(SCENARIO_NORMAL, 'orientation');
+      this.resetPlayerToPosition(this.room.playerSpawn);
+      this.startMenuOverlay?.refreshPrimaryAction();
+      this.syncSessionHud();
+    } else {
+      this.returnToReadyMenu('home');
+    }
     this.applyResponsiveLayout(this.scale.width, this.scale.height, true);
     startupOptions?.onProgress?.(0.92, 'Preparing menu');
 
@@ -1395,7 +1424,9 @@ export class BedroomScene extends Phaser.Scene {
       this.tutorialController.start();
     } else {
       this.tutorialController.stop();
+      this.scheduleInterpreterWarmup();
     }
+    this.soundService?.preloadAll();
 
     // Place player cleanly at spawn when beginning a fresh session
     this.resetPlayerToPosition(this.room.playerSpawn);
@@ -1422,7 +1453,53 @@ export class BedroomScene extends Phaser.Scene {
     this.applyScenarioForPhase(SCENARIO_NORMAL, 'orientation');
     this.resetPlayerToPosition(this.room.playerSpawn);
     this.startMenuOverlay?.setVisible(true, page);
+    this.startMenuOverlay?.refreshPrimaryAction();
     this.syncSessionHud();
+  }
+
+  private scheduleInterpreterWarmup(): void {
+    if (this.interpreterWarmedUp || this.interpreterWarmupTimerId !== null) {
+      return;
+    }
+    this.interpreterWarmupTimerId = window.setTimeout(() => {
+      this.interpreterWarmupTimerId = null;
+      this.ensureInterpreterReady();
+    }, 120);
+  }
+
+  private ensureInterpreterReady(): boolean {
+    if (this.interpreterWarmedUp) {
+      return true;
+    }
+    if (this.interpreterWarmupTimerId !== null) {
+      window.clearTimeout(this.interpreterWarmupTimerId);
+      this.interpreterWarmupTimerId = null;
+    }
+    try {
+      evaluateHybridReportSync({
+        objectId: 'clock',
+        text: 'clock moves backwards',
+        evidence: { isAnomalousReality: false, activeAnomalies: [] },
+      });
+      this.interpreterWarmedUp = true;
+      this.interpreterUnavailable = false;
+      return true;
+    } catch (err) {
+      this.interpreterUnavailable = true;
+      console.error('Interpreter warm-up failed:', err);
+      this.hudOverlay?.updateStatus({
+        state: this.sessionManager.getState(),
+        phaseLabel: 'Interpreter error',
+        remainingSeconds: null,
+        draftCount: this.sessionManager.getDraftsForCurrentReality().length,
+        maxDrafts: this.sessionManager.getManifest().maxDeductionsPerReality,
+        declaredStable: false,
+        canReport: false,
+        submitLabel: 'Unavailable',
+        canSubmit: false,
+      });
+      return false;
+    }
   }
 
   private openPauseMenu(): void {
@@ -1600,6 +1677,7 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private canRecordDeductionNow(): boolean {
+    if (this.interpreterUnavailable) return false;
     const state = this.sessionManager.getState();
     return (
       state === 'investigating' ||
@@ -1991,7 +2069,13 @@ export class BedroomScene extends Phaser.Scene {
     editingDraft?: DraftDeduction
   ): void {
     this.pauseMenu?.close();
-    if (this.reportModal === null || !this.canRecordDeductionNow()) return;
+    if (
+      this.reportModal === null ||
+      !this.canRecordDeductionNow() ||
+      !this.ensureInterpreterReady()
+    ) {
+      return;
+    }
 
     const mode =
       this.sessionManager.getManifest().mode === 'practice'
@@ -2260,6 +2344,12 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private confirmSubmitCurrentReality(): void {
+    if (
+      this.sessionManager.getManifest().mode !== 'tutorial' &&
+      !this.ensureInterpreterReady()
+    ) {
+      return;
+    }
     const capturedSnapshots = this.anomalyEngine.getSnapshots();
 
     if (this.tutorialController.isActive()) {
@@ -2463,6 +2553,10 @@ export class BedroomScene extends Phaser.Scene {
   private cleanup(): void {
     this.saveDaily();
     window.removeEventListener('pagehide', this.saveDaily);
+    if (this.interpreterWarmupTimerId !== null) {
+      window.clearTimeout(this.interpreterWarmupTimerId);
+      this.interpreterWarmupTimerId = null;
+    }
     this.evaluationGeneration += 1;
     this.checkingEvaluation = false;
     if (this.onPostRenderReadyHandler !== null) {
