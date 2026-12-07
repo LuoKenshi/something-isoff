@@ -1,0 +1,309 @@
+{
+  "stage": "final",
+  "measuredAt": "2026-12-07T10:07:27.903Z",
+  "bundle": {
+    "totalRuntimeBytes": 6424923,
+    "splashEntryJsBytes": 9359,
+    "gameEntryJsBytes": 28262,
+    "deferredEngineJsBytes": 2100187,
+    "deferredInterpreterJsBytes": 0,
+    "brandingAssetsBytes": 4207761,
+    "starterAssetsBytes": 0,
+    "audioAssetsBytes": 51064,
+    "files": [
+      {
+        "path": "createGame.js",
+        "bytes": 2100187
+      },
+      {
+        "path": "branding/sio-main-menu.png",
+        "bytes": 1570790
+      },
+      {
+        "path": "branding/sio-loading-screen.png",
+        "bytes": 1496545
+      },
+      {
+        "path": "branding/sio-start-screen.jpg",
+        "bytes": 1069224
+      },
+      {
+        "path": "branding/sio-start-screen.webp",
+        "bytes": 71202
+      },
+      {
+        "path": "game.js",
+        "bytes": 28262
+      },
+      {
+        "path": "game.css",
+        "bytes": 19015
+      },
+      {
+        "path": "default.js",
+        "bytes": 9359
+      },
+      {
+        "path": "audio/door-open.mp3",
+        "bytes": 6140
+      },
+      {
+        "path": "game.html",
+        "bytes": 4928
+      },
+      {
+        "path": "audio/door-close.mp3",
+        "bytes": 4700
+      },
+      {
+        "path": "audio/pillow.mp3",
+        "bytes": 4556
+      },
+      {
+        "path": "audio/wardrobe-open.mp3",
+        "bytes": 4556
+      },
+      {
+        "path": "audio/lamp-switch.mp3",
+        "bytes": 4268
+      },
+      {
+        "path": "audio/wardrobe-close.mp3",
+        "bytes": 4268
+      },
+      {
+        "path": "splash.html",
+        "bytes": 3677
+      },
+      {
+        "path": "audio/curtains.mp3",
+        "bytes": 3404
+      },
+      {
+        "path": "audio/page-turn.mp3",
+        "bytes": 3116
+      },
+      {
+        "path": "audio/report-save.mp3",
+        "bytes": 2396
+      },
+      {
+        "path": "audio/footstep-rug.mp3",
+        "bytes": 2252
+      },
+      {
+        "path": "audio/sources.json",
+        "bytes": 2124
+      },
+      {
+        "path": "audio/footstep-wood.mp3",
+        "bytes": 2108
+      },
+      {
+        "path": "audio/book-close.mp3",
+        "bytes": 1964
+      },
+      {
+        "path": "audio/book-open.mp3",
+        "bytes": 1532
+      },
+      {
+        "path": "audio/tv-power.mp3",
+        "bytes": 1388
+      },
+      {
+        "path": "audio/clock-tick.mp3",
+        "bytes": 812
+      },
+      {
+        "path": "audio/inspect.mp3",
+        "bytes": 812
+      },
+      {
+        "path": "modulepreload-polyfill.js",
+        "bytes": 670
+      },
+      {
+        "path": "audio/tv-channel.mp3",
+        "bytes": 668
+      }
+    ]
+  },
+  "desktop": {
+    "splash": {
+      "cold": {
+        "warm": false,
+        "interactiveMs": 190,
+        "domInteractiveMs": 59,
+        "fcpMs": null,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "interactiveMs": 145,
+        "domInteractiveMs": 83,
+        "fcpMs": null,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js"
+        ]
+      }
+    },
+    "game": {
+      "cold": {
+        "warm": false,
+        "loadingArtMs": 188,
+        "menuInteractiveMs": 437,
+        "menuToPrepMs": 2074,
+        "domInteractiveMs": 33,
+        "fcpMs": 288,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status",
+          "/createGame.js",
+          "/api/daily/status",
+          "/api/daily/status"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "loadingArtMs": 137,
+        "menuInteractiveMs": 204,
+        "menuToPrepMs": 714,
+        "domInteractiveMs": 66,
+        "fcpMs": 164,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status",
+          "/createGame.js",
+          "/api/daily/status",
+          "/api/daily/status"
+        ]
+      }
+    }
+  },
+  "mobileSlow": {
+    "splash": {
+      "cold": {
+        "warm": false,
+        "interactiveMs": 5622,
+        "domInteractiveMs": 212,
+        "fcpMs": 400,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "interactiveMs": 434,
+        "domInteractiveMs": 194,
+        "fcpMs": null,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js"
+        ]
+      }
+    },
+    "game": {
+      "cold": {
+        "warm": false,
+        "loadingArtMs": 7842,
+        "menuInteractiveMs": 15982,
+        "menuToPrepMs": 12973,
+        "domInteractiveMs": 216,
+        "fcpMs": 712,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status",
+          "/createGame.js"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status",
+          "/createGame.js",
+          "/api/daily/status",
+          "/api/daily/status"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "loadingArtMs": 346,
+        "menuInteractiveMs": 458,
+        "menuToPrepMs": 2702,
+        "domInteractiveMs": 255,
+        "fcpMs": 348,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.png",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/branding/sio-main-menu.png",
+          "/api/daily/status",
+          "/createGame.js",
+          "/api/daily/status",
+          "/api/daily/status"
+        ]
+      }
+    }
+  }
+}

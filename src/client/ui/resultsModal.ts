@@ -308,6 +308,14 @@ export class ResultsModal {
 
     if (this.viewMode === 'summary') {
       this.renderSummaryView(s);
+      if (this.sharePreviewOpen || this.shareResultMessage !== null) {
+        const shareTarget =
+          this.scrollEl.querySelector('.sio-share-preview') ??
+          this.scrollEl.querySelector('.sio-share-feedback');
+        if (shareTarget !== null) {
+          shareTarget.scrollIntoView({ block: 'end' });
+        }
+      }
     } else {
       this.renderReviewView(s);
     }

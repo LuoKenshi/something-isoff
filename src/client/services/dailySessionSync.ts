@@ -66,8 +66,7 @@ function toSyncState(state: SessionState): DailyAttemptSessionState | null {
   if (
     state === 'orientation' ||
     state === 'investigating' ||
-    state === 'finalizing_deductions' ||
-    state === 'reality_transition'
+    state === 'finalizing_deductions'
   ) {
     return state;
   }
@@ -463,7 +462,7 @@ export class DailySessionSync {
 
   private handleServerCheckpointResponse(
     resp: DailyCheckpointResponse,
-    previousRealityIndex: number
+    _previousRealityIndex: number
   ): void {
     const updated = resp.attempt;
     if (updated.status === 'expired') {
@@ -490,12 +489,14 @@ export class DailySessionSync {
       return;
     }
 
+    const prevServerReality =
+      this.activeAttempt?.currentRealityIndex ?? updated.currentRealityIndex;
     const prevRevision = this.activeAttempt?.revision ?? updated.revision;
     this.activeAttempt = updated;
 
-    // Reconcile if server auto-locked an expired 30s finalization window!
+    // Reconcile only when the server itself advanced past our last known server reality
     if (
-      updated.currentRealityIndex !== previousRealityIndex ||
+      updated.currentRealityIndex > prevServerReality ||
       resp.autoLockedReality !== undefined ||
       updated.revision > prevRevision + 1
     ) {

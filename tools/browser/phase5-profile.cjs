@@ -35,31 +35,18 @@ function createDistServer() {
       res.end(JSON.stringify({ challenge: 'daily-v1-2026-12-07' }));
       return;
     }
-    if (urlPath === '/api/daily/status') {
-      res.writeHead(200, {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
-      });
-      res.end(
-        JSON.stringify({
-          challengeId: 'daily-v1-2026-12-07',
-          utcDate: '2026-12-07',
-          displayNumber: 7,
-          replayEnabled: true,
-          lockoutEnforced: false,
-          authenticated: true,
-          username: 'proep_dev',
-          attemptState: 'not_started',
-          canContinue: false,
-          isExpired: false,
-        })
-      );
-      return;
-    }
     if (urlPath === '/api/daily/leaderboard') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(
-        JSON.stringify({ challenge: 'daily-v1-2026-12-07', entries: [] })
+        JSON.stringify({
+          challengeId: 'daily-v1-2026-12-07',
+          displayNumber: 7,
+          utcDate: '2026-12-07',
+          entries: [],
+          totalParticipants: 0,
+          callerEntry: null,
+          personalStats: null,
+        })
       );
       return;
     }

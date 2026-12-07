@@ -1283,3 +1283,14 @@ body {
   font-size: 13px;
   text-align: center;
 }
+@media (max-width: 420px) {
+  .sio-leaderboard-row {
+    grid-template-columns: 30px minmax(0, 1fr) 34px 40px;
+    gap: 4px;
+    padding: 8px 8px;
+    font-size: 12.5px;
+  }
+  .sio-lb-acc {
+    font-size: 11.5px;
+  }
+}

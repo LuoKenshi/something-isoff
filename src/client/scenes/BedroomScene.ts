@@ -702,6 +702,7 @@ export class BedroomScene extends Phaser.Scene {
             realityIndex: realityIdx,
           });
           this.syncSessionHud();
+          void this.flushDailyToServer(true);
         },
         onSessionCompleted: (summary) => {
           this.finishDaily(true);
@@ -1700,7 +1701,9 @@ export class BedroomScene extends Phaser.Scene {
     this.evaluationGeneration += 1;
     this.checkingEvaluation = false;
     this.submittingDailyReality = false;
-    this.dailySync?.clearActiveSession();
+    if (manifest.mode !== 'standard') {
+      this.dailySync?.clearActiveSession();
+    }
     this.resultsModal?.setCheckingEvaluation(false);
     const check = validateSessionManifest(
       manifest,
