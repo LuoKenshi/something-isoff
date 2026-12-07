@@ -1,0 +1,819 @@
+[
+  {
+    "input": {
+      "objectId": "desk",
+      "text": "the mug is tilted and no coffee is pouring out",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A41",
+            "deductionId": "desk:impossible-mug",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "the mug is tilted and no coffee is pouring out",
+      "normalizedText": "the mug is tilted and no coffee is pouring out",
+      "tokens": [
+        "the",
+        "mug",
+        "is",
+        "tilted",
+        "and",
+        "no",
+        "coffee",
+        "is",
+        "pouring",
+        "out"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "desk",
+        "clauses": [
+          {
+            "text": "the mug is tilted and no coffee is pouring out",
+            "contextObjectId": "desk",
+            "nouns": [
+              "mug",
+              "coffee"
+            ],
+            "verbs": [
+              "is",
+              "tilted",
+              "is",
+              "pouring"
+            ],
+            "adjectives": [],
+            "objects": [
+              "mug"
+            ],
+            "actions": [
+              {
+                "kind": "spill",
+                "lemma": "pour",
+                "phrase": "pouring",
+                "index": 35,
+                "negated": false
+              }
+            ],
+            "playerInvolvement": "unspecified",
+            "repeated": false,
+            "causal": false,
+            "relations": []
+          }
+        ],
+        "explicitObjects": [
+          "mug"
+        ]
+      },
+      "sanitizedText": "the mug is tilted and no coffee is pouring out",
+      "normalizedText": "the mug is tilted and no coffee is pouring out",
+      "tokens": [
+        "the",
+        "mug",
+        "is",
+        "tilted",
+        "and",
+        "no",
+        "coffee",
+        "is",
+        "pouring",
+        "out"
+      ],
+      "concepts": [
+        "desk_subject",
+        "desk_items_subject"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [
+        "desk"
+      ],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 0,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A41",
+        "canonicalDeductionId": "desk:impossible-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_impossible_mug"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.46
+      },
+      {
+        "anomalyId": "A09",
+        "canonicalDeductionId": "desk:rearranges-unobserved",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_items_subject"
+        ],
+        "missingConcepts": [
+          "moved_position"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4512
+      },
+      {
+        "anomalyId": "A42",
+        "canonicalDeductionId": "desk:duplicating-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_duplicating_mug"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4437
+      },
+      {
+        "anomalyId": "A40",
+        "canonicalDeductionId": "desk:rewriting-book",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_rewriting_book"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4397
+      },
+      {
+        "anomalyId": "A39",
+        "canonicalDeductionId": "desk:endless-page",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_endless_page"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4337
+      }
+    ],
+    "interpretation": {
+      "status": "no_supported_match",
+      "routingCategory": "potentially_meaningful_unmatched",
+      "rejectionCategory": "incorrect_interpretation",
+      "canonicalDeductionId": null,
+      "matchedAnomalyId": null,
+      "matchedConcepts": [
+        "desk_subject",
+        "desk_items_subject"
+      ],
+      "missingConcepts": [
+        "desk_impossible_mug"
+      ],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A41",
+          "deductionId": "desk:impossible-mug",
+          "score": 0.46
+        },
+        {
+          "anomalyId": "A09",
+          "deductionId": "desk:rearranges-unobserved",
+          "score": 0.4512
+        },
+        {
+          "anomalyId": "A42",
+          "deductionId": "desk:duplicating-mug",
+          "score": 0.4437
+        }
+      ],
+      "confidence": 0.46,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v4",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "desk",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": false,
+      "creditedAnomaly": null,
+      "decision": "incorrect_interpretation"
+    },
+    "result": {
+      "languageResult": {
+        "status": "no_supported_match",
+        "routingCategory": "potentially_meaningful_unmatched",
+        "rejectionCategory": "incorrect_interpretation",
+        "canonicalDeductionId": null,
+        "matchedAnomalyId": null,
+        "matchedConcepts": [
+          "desk_subject",
+          "desk_items_subject"
+        ],
+        "missingConcepts": [
+          "desk_impossible_mug"
+        ],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A41",
+            "deductionId": "desk:impossible-mug",
+            "score": 0.46
+          },
+          {
+            "anomalyId": "A09",
+            "deductionId": "desk:rearranges-unobserved",
+            "score": 0.4512
+          },
+          {
+            "anomalyId": "A42",
+            "deductionId": "desk:duplicating-mug",
+            "score": 0.4437
+          }
+        ],
+        "confidence": 0.46,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v4",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "incorrect",
+      "matchedAnomalyId": null,
+      "canonicalDeductionId": null,
+      "rejectionCategory": "incorrect_interpretation",
+      "groundedExplanation": "We could not identify that change. Describe what the object did differently.",
+      "evaluationState": "evaluated"
+    }
+  },
+  {
+    "input": {
+      "objectId": "wardrobe",
+      "text": "As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A05",
+            "deductionId": "wardrobe:nested-copies",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "normalizedText": "as i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "tokens": [
+        "as",
+        "i",
+        "keep",
+        "opening",
+        "the",
+        "wardrobe",
+        ",",
+        "i",
+        "keep",
+        "seeing",
+        "duplicate",
+        "frames",
+        "smaller",
+        "and",
+        "smaller"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "wardrobe",
+        "clauses": [
+          {
+            "text": "as i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+            "contextObjectId": "wardrobe",
+            "nouns": [
+              "i",
+              "wardrobe",
+              "i",
+              "duplicate"
+            ],
+            "verbs": [
+              "keep",
+              "opening",
+              "keep",
+              "seeing",
+              "frames"
+            ],
+            "adjectives": [
+              "smaller",
+              "smaller"
+            ],
+            "objects": [
+              "wardrobe"
+            ],
+            "actions": [
+              {
+                "kind": "duplicate",
+                "lemma": "duplicate",
+                "phrase": "duplicate",
+                "index": 46,
+                "negated": false
+              }
+            ],
+            "playerInvolvement": "unspecified",
+            "repeated": true,
+            "causal": true,
+            "relations": []
+          }
+        ],
+        "explicitObjects": [
+          "wardrobe"
+        ]
+      },
+      "sanitizedText": "As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "normalizedText": "as i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "tokens": [
+        "as",
+        "i",
+        "keep",
+        "opening",
+        "the",
+        "wardrobe",
+        ",",
+        "i",
+        "keep",
+        "seeing",
+        "duplicate",
+        "frames",
+        "smaller",
+        "and",
+        "smaller"
+      ],
+      "concepts": [
+        "wardrobe_subject",
+        "duplicate_or_disappear"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [
+        "wardrobe"
+      ],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 1,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A05",
+        "canonicalDeductionId": "wardrobe:nested-copies",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "nested_interior"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4983
+      },
+      {
+        "anomalyId": "A26",
+        "canonicalDeductionId": "wardrobe:flooded-interior",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "wardrobe_flooded"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4512
+      },
+      {
+        "anomalyId": "A27",
+        "canonicalDeductionId": "wardrobe:changing-contents",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "wardrobe_changing_contents"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4415
+      },
+      {
+        "anomalyId": "A28",
+        "canonicalDeductionId": "wardrobe:floating-clothes",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "wardrobe_floating_clothes"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.439
+      },
+      {
+        "anomalyId": "A12",
+        "canonicalDeductionId": "compound:time-infection",
+        "matchType": "partial",
+        "partialReason": "You noticed this object reverting on its own. Reversed time was causing your actions on the lamp and wardrobe to undo themselves.",
+        "symptomTag": "auto-revert",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "action_reverted"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.3471
+      }
+    ],
+    "interpretation": {
+      "status": "no_supported_match",
+      "routingCategory": "potentially_meaningful_unmatched",
+      "rejectionCategory": "incorrect_interpretation",
+      "canonicalDeductionId": null,
+      "matchedAnomalyId": null,
+      "matchedConcepts": [
+        "wardrobe_subject",
+        "duplicate_or_disappear"
+      ],
+      "missingConcepts": [
+        "nested_interior"
+      ],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A05",
+          "deductionId": "wardrobe:nested-copies",
+          "score": 0.4983
+        },
+        {
+          "anomalyId": "A26",
+          "deductionId": "wardrobe:flooded-interior",
+          "score": 0.4512
+        },
+        {
+          "anomalyId": "A27",
+          "deductionId": "wardrobe:changing-contents",
+          "score": 0.4415
+        }
+      ],
+      "confidence": 0.4983,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v4",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "wardrobe",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": false,
+      "creditedAnomaly": null,
+      "decision": "incorrect_interpretation"
+    },
+    "result": {
+      "languageResult": {
+        "status": "no_supported_match",
+        "routingCategory": "potentially_meaningful_unmatched",
+        "rejectionCategory": "incorrect_interpretation",
+        "canonicalDeductionId": null,
+        "matchedAnomalyId": null,
+        "matchedConcepts": [
+          "wardrobe_subject",
+          "duplicate_or_disappear"
+        ],
+        "missingConcepts": [
+          "nested_interior"
+        ],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A05",
+            "deductionId": "wardrobe:nested-copies",
+            "score": 0.4983
+          },
+          {
+            "anomalyId": "A26",
+            "deductionId": "wardrobe:flooded-interior",
+            "score": 0.4512
+          },
+          {
+            "anomalyId": "A27",
+            "deductionId": "wardrobe:changing-contents",
+            "score": 0.4415
+          }
+        ],
+        "confidence": 0.4983,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v4",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "incorrect",
+      "matchedAnomalyId": null,
+      "canonicalDeductionId": null,
+      "rejectionCategory": "incorrect_interpretation",
+      "groundedExplanation": "We could not identify that change. Describe what the object did differently.",
+      "evaluationState": "evaluated"
+    }
+  },
+  {
+    "input": {
+      "objectId": "desk",
+      "text": "The book is stuck on 2 pages",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A39",
+            "deductionId": "desk:endless-page",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "The book is stuck on 2 pages",
+      "normalizedText": "the book is stuck on 2 pages",
+      "tokens": [
+        "the",
+        "book",
+        "is",
+        "stuck",
+        "on",
+        "2",
+        "pages"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "desk",
+        "clauses": [
+          {
+            "text": "the book is stuck on 2 pages",
+            "contextObjectId": "desk",
+            "nouns": [
+              "book",
+              "pages"
+            ],
+            "verbs": [
+              "is",
+              "stuck"
+            ],
+            "adjectives": [],
+            "objects": [
+              "notebook"
+            ],
+            "actions": [],
+            "quantity": 2,
+            "playerInvolvement": "unspecified",
+            "repeated": false,
+            "causal": false,
+            "relations": []
+          }
+        ],
+        "explicitObjects": [
+          "notebook"
+        ]
+      },
+      "sanitizedText": "The book is stuck on 2 pages",
+      "normalizedText": "the book is stuck on 2 pages",
+      "tokens": [
+        "the",
+        "book",
+        "is",
+        "stuck",
+        "on",
+        "2",
+        "pages"
+      ],
+      "concepts": [
+        "desk_subject",
+        "desk_items_subject",
+        "time_frozen"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 0,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A39",
+        "canonicalDeductionId": "desk:endless-page",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_endless_page"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4465
+      },
+      {
+        "anomalyId": "A40",
+        "canonicalDeductionId": "desk:rewriting-book",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_rewriting_book"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4465
+      },
+      {
+        "anomalyId": "A42",
+        "canonicalDeductionId": "desk:duplicating-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_duplicating_mug"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4367
+      },
+      {
+        "anomalyId": "A09",
+        "canonicalDeductionId": "desk:rearranges-unobserved",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_items_subject"
+        ],
+        "missingConcepts": [
+          "moved_position"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4358
+      },
+      {
+        "anomalyId": "A41",
+        "canonicalDeductionId": "desk:impossible-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_impossible_mug"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.435
+      }
+    ],
+    "interpretation": {
+      "status": "no_supported_match",
+      "routingCategory": "potentially_meaningful_unmatched",
+      "rejectionCategory": "incorrect_interpretation",
+      "canonicalDeductionId": null,
+      "matchedAnomalyId": null,
+      "matchedConcepts": [
+        "desk_subject",
+        "desk_items_subject",
+        "time_frozen"
+      ],
+      "missingConcepts": [
+        "desk_endless_page"
+      ],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A39",
+          "deductionId": "desk:endless-page",
+          "score": 0.4465
+        },
+        {
+          "anomalyId": "A40",
+          "deductionId": "desk:rewriting-book",
+          "score": 0.4465
+        },
+        {
+          "anomalyId": "A42",
+          "deductionId": "desk:duplicating-mug",
+          "score": 0.4367
+        }
+      ],
+      "confidence": 0.4465,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v4",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "desk",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": false,
+      "creditedAnomaly": null,
+      "decision": "incorrect_interpretation"
+    },
+    "result": {
+      "languageResult": {
+        "status": "no_supported_match",
+        "routingCategory": "potentially_meaningful_unmatched",
+        "rejectionCategory": "incorrect_interpretation",
+        "canonicalDeductionId": null,
+        "matchedAnomalyId": null,
+        "matchedConcepts": [
+          "desk_subject",
+          "desk_items_subject",
+          "time_frozen"
+        ],
+        "missingConcepts": [
+          "desk_endless_page"
+        ],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A39",
+            "deductionId": "desk:endless-page",
+            "score": 0.4465
+          },
+          {
+            "anomalyId": "A40",
+            "deductionId": "desk:rewriting-book",
+            "score": 0.4465
+          },
+          {
+            "anomalyId": "A42",
+            "deductionId": "desk:duplicating-mug",
+            "score": 0.4367
+          }
+        ],
+        "confidence": 0.4465,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v4",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "incorrect",
+      "matchedAnomalyId": null,
+      "canonicalDeductionId": null,
+      "rejectionCategory": "incorrect_interpretation",
+      "groundedExplanation": "We could not identify that change. Describe what the object did differently.",
+      "evaluationState": "evaluated"
+    }
+  }
+]

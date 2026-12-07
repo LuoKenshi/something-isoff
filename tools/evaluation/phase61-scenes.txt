@@ -1,0 +1,48 @@
+A01|mirror|I stood there like a statue and my twin waved anyway|I waved back at myself
+A02|clock|the minute pointer is undoing the last few minutes|my watch is five minutes behind it
+A03|television|on the telly I'm sharing this bedroom with a stranger|two anchors reading the news
+A04|lamp|my silhouette ends at the lightbulb instead of leading away|the dark bit stretches away from the bulb
+A05|wardrobe|inside each cupboard another little cupboard fits like nesting dolls|there are two drawers alongside each other
+A06|door|I should be in the corridor but the exit takes me right back here|outside there's an unfamiliar bed and different furniture
+A07|window|the houses are hanging roofs down out there|I looked out while bending over
+A08|bed|the slip under my cushion told me something else this time|same scrap each check
+A09|desk|the book wound up where my drink had been sitting|I traded their spots
+A10|chair|looked back and the seat had wandered over by the wall|I pushed it to the wall
+A11|door|reached for the knob but now it's on the other edge|I twisted the knob the other way
+A12|clock|time ticking backwards keeps undoing what I do to the closet|opened the closet while checking the time
+A13|mirror|my double catches up a moment after each step|it never copied me at all
+A14|mirror|I can see the wall in the glass right through where my face should be|my reflection is wearing a different shirt
+A15|mirror|the outfit in the glass isn't the one I've got on|somebody else is behind me
+A16|mirror|there's company behind me only in the glass|my own face looks unfamiliar
+A17|television|the screen kept the old view after I walked out of shot|I paused a movie
+A18|television|there's a hole in the TV picture where the wardrobe ought to be|the wardrobe blocks my view of the TV
+A19|television|hit the power button off and the show carried right on|it went black when I hit power
+A20|clock|every tick eats a chunk of minutes|the second hand moves each second
+A21|clock|two different readings on that same dial at once|the small hand is on a different number than the big one
+A22|clock|its hands wait until I turn away to get going again|it stopped when the batteries died
+A23|lamp|killed the switch and that bulb kept burning|there's daylight with the lamp off
+A24|lamp|the brightest bit of floor is way over there away from its bulb|I carried the bulb to that corner
+A25|lamp|the patch of brightness sticks with my feet as I walk|my shadow moves with me
+A26|wardrobe|opened the cupboard on a little indoor swimming pool|there's a jug of water on the shelf
+A27|wardrobe|each peek shows a whole new set of clothes|I changed my own clothes
+A28|wardrobe|jackets just hanging in space with nothing holding them|the jackets hang on hooks
+A29|door|beyond the doorway it's moonlight reflecting on a stretch of sea|there was a painting of waves on the door
+A30|door|the exit shows our room again except everything's in the wrong spot|the exit shows an exact copy
+A31|door|swung the door and ran smack into brick masonry|brick pattern painted on the door
+A32|window|one half is pouring while it's bright sunshine next to it|first rain then the sun came out
+A33|window|I looked out and saw this room as if I was standing outdoors|I can see the neighbour's window
+A34|window|walking sideways can't shake the moon off my shoulder|the moon hasn't moved in the sky
+A35|bed|put the cushion aside and it jumped right back in place|I put the cushion back
+A36|bed|something seems to crawl along under the duvet|I hid the pillow under the covers
+A37|bed|a slice of empty air separates the cushion from the sheets|the cushion is squashed against the sheets
+A38|bed|the mattress grew until the foot nearly reached the telly|I walked the length of the mattress
+A39|desk|can't get past this spread no matter how much I flip|there are just two sheets sitting open
+A40|desk|sentences rearrange themselves under my eyes on that open spread|I turn a page and the next chapter is different
+A41|desk|the cup's practically horizontal yet every drop hangs in there|knocked the drink over and the coffee went everywhere
+A42|desk|one cup became a whole set of twins|one cup and its reflection
+A43|chair|the seat swivels around to keep pointing my way|I turn to keep looking at the chair
+A44|chair|the legs hang above the carpet with daylight underneath|the legs are planted firmly on the rug
+A45|chair|the closer I get the less chair there is till it's gone|something blocked my sight of the chair
+A46|bed|the shapes sewn on the quilt changed while I was out|the quilt has several different shapes
+A47|window|there's a pair of moons sharing the same sky|the same moon shows through both panes
+A48|television|the room on screen has its floor up one side|I tilted my head to watch the screen

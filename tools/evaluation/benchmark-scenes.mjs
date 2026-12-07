@@ -3,8 +3,12 @@ import { fixture } from './inspect-report.mjs';
 import { evaluateHybridReportSync } from '../../src/shared/evaluation/hybridDeductionEvaluator.ts';
 const stage = process.argv[2];
 if (!['before', 'after'].includes(stage)) throw Error('Choose before or after');
+const phase61 = process.argv[3] === 'phase61';
 const lines = readFileSync(
-  new URL('./heldout-scenes.txt', import.meta.url),
+  new URL(
+    phase61 ? './phase61-scenes.txt' : './heldout-scenes.txt',
+    import.meta.url
+  ),
   'utf8'
 )
   .trim()
@@ -46,7 +50,11 @@ if (new Set(rows.map((row) => row.id)).size !== 48)
   throw Error('Expected 48 distinct anomalies');
 rows.sort((a, b) => a.id.localeCompare(b.id));
 writeFileSync(
-  'docs/benchmarks/deep-semantic/scenes-' + stage + '.json',
+  (phase61
+    ? 'docs/benchmarks/phase61/scenes-'
+    : 'docs/benchmarks/deep-semantic/scenes-') +
+    stage +
+    '.json',
   JSON.stringify(rows, null, 2) + '\n'
 );
 console.log('Recorded', rows.length, 'scenes');
