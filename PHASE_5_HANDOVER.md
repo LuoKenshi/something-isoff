@@ -1,9 +1,10 @@
 # Phase 5 Development Handover Checkpoint — Something isoff
 
-**Timestamp**: 2026-12-07T11:10:00+01:00  
+**Timestamp**: 2026-12-07T11:50:00+01:00  
 **Workspace**: `C:\dev\Something isoff` (never use the outdated OneDrive template directory)  
 **Git Branch**: `feat/daily-game-completion`  
-**Latest Pushed Commit (prior to upcoming Batch 6 commit)**: `1583930` (`feat(phase5): authoritative daily backend, server replay, leaderboards, Reddit posts & streaks`)  
+**Status**: **Phase 5 Implementation, Verification, Private Devvit Upload/Install & Documentation Complete**  
+**Latest Commit Before Final Docs Push**: `cf72d20` (`feat(phase5): verify E2E flow, refine responsive UI/scroll & add handover checkpoint`)  
 **Previous Interpreter Baseline Commit**: `392f9e2` on `fix/deep-semantic-interpreter` (merged/integrated into `feat/daily-game-completion`)
 
 ---
@@ -44,6 +45,7 @@ Recent commit history on `feat/daily-game-completion`:
 ## 3. Verification Status Classification
 
 ### A. Fully Implemented AND Verified (Unit + Static + Browser E2E + Visual Inspection)
+
 - **Progressive Startup & Asset Optimization (`6fd2b53` + final build)**:
   - Unused starter assets removed (`public/assets/bg.png`, `public/assets/logo.png`, `public/snoo.png`, duplicate `.jpg` menu/loading copies, unused starter scenes). Original `sio-start-screen.jpg`, `sio-loading-screen.png`, and `sio-main-menu.png` remain byte-identical.
   - Inline `splash.html` runs ~9.3 KB JS (`default.js`) + launch image preload without Phaser/engine/interpreter/audio.
@@ -64,30 +66,23 @@ Recent commit history on `feat/daily-game-completion`:
   - `dailyPosts.ts`, `scheduler.ts`, `menu.ts`, `triggers.ts`, `devvit.json`.
   - Verified by `src/server/core/dailyPosts.test.ts` (2 tests) and E2E mock gateway (`1` pinned APP comment + `1` USER comment post with preview and duplicate guard).
 
-### B. Implemented, NOT Yet Live-Verified Against Real `r/something_isoff_dev`
-- Real Devvit Redis runtime behavior under `npx devvit upload` / `devvit playtest` against `r/something_isoff_dev`.
-- Live Reddit `submitCustomPost`, moderator menu actions (`Create / Recover Daily Mystery`, `Reset My Dev Test Attempt`), pinned comment distinguishing, and live `runAs: 'USER'` `SUBMIT_COMMENT` flow inside actual Reddit Desktop / Mobile WebViews.
-- `devvit.json` production setting flips (`enforceDailyLockout: true`, `enableDailyScheduler: true`) — intentionally left `false` by default for safe development.
+### B. Uploaded & Installed on `r/something_isoff_dev` (`v0.0.7`), Interactive Live Subreddit UI Check Still Manual
 
-### C. Partially Implemented / Remaining Documentation & Polish
-- `README.md` has Windows Devvit playtest instructions, **needs Phase 5 Daily Mystery guide** (Redis architecture summary, moderator actions, app settings flags, live testing walkthrough).
-- `docs/PHASE_5_ARCHITECTURE.md` **has not yet been created**.
-- `docs/PHASE_5_PROGRESS.md` **needs final Batch 6 completion update** once remaining benchmarks & live Devvit upload/checks finish.
-- **Not yet re-run in Phase 5**: `tools/evaluation/benchmark-scenes.mjs` and `tools/browser/refinement-performance.cjs` (or `tools/evaluation/heldout-v3.mjs` read-only regression check).
+- Executed `npx.cmd devvit upload` (`Automatically bumped app version to: 0.0.7`, built and uploaded 3 WebView assets) and `npx.cmd devvit install something_isoff_dev something-isoff@0.0.7` (`Successfully installed version 0.0.7!`) as `u/ProEplayz`.
+- Note: Interactive Reddit desktop/mobile web-browser UI clicks on the live `r/something_isoff_dev` post, moderator menu clicks in Reddit UI, live Redis runtime persistence, and live `runAs: 'USER'` `SUBMIT_COMMENT` post creation await human/moderator interaction in Reddit's web UI (`devvit.json` keeps `enforceDailyLockout: false` and `enableDailyScheduler: false` until ready for public launch).
+
+### C. Completed Documentation & Regression Parity
+
+- Created `docs/PHASE_5_ARCHITECTURE.md` and updated `README.md` + `docs/PHASE_5_PROGRESS.md`.
+- Verified zero interpreter regression vs `392f9e2`: `48/48` exact `heldout-scenes.txt` parity against `docs/benchmarks/deep-semantic/scenes-after.json` and `360/360` (`144/144` full + `216/216` reject) on `tools/evaluation/heldout-v3.mjs`.
 
 ---
 
 ## 4. Exact Current Task & Modified Files
 
-- **Current Task**: Completing **Batch 6** — specifically:
-  1. Commit and push already-verified Batch 6 client/E2E/benchmark work cleanly.
-  2. Run regression checks (`tools/evaluation/benchmark-scenes.mjs`, read-only heldout check).
-  3. Attempt live Devvit CLI verification (`npx devvit whoami`, `npx devvit upload` / `devvit install something_isoff_dev`, checking port `5678` free and never running `devvit publish`).
-  4. Write `docs/PHASE_5_ARCHITECTURE.md` and update `README.md` + `docs/PHASE_5_PROGRESS.md` (and `PHASE_5_HANDOVER.md`).
-  5. Re-run all verification gates (`prettier` check on touched files, `tsc --build`, `eslint`, `npm run test:unit`, `npm run build`, `phase5-e2e.mjs`) after the last edit and push.
-- **Files Modified / Untracked in Working Tree Right Now**:
-  - Modified: `src/client/game.css`, `src/client/scenes/BedroomScene.ts`, `src/client/services/dailySessionSync.ts`, `src/client/ui/resultsModal.ts`, `tools/browser/phase5-profile.cjs`
-  - Untracked: `tools/browser/phase5-e2e.mjs`, `docs/benchmarks/phase5/startup-final.json`, `docs/screenshots/phase5/*`, `PHASE_5_HANDOVER.md`
+- **Current Task**: Final post-doc verification gate (`test:types`, `eslint`, `test:unit`, `build`, `phase5-e2e.mjs`) and final push to `origin/feat/daily-game-completion`.
+- **Files Modified / Added in Final Docs Commit**:
+  - `docs/PHASE_5_ARCHITECTURE.md`, `docs/PHASE_5_PROGRESS.md`, `README.md`, `PHASE_5_HANDOVER.md`.
 
 ---
 
@@ -105,23 +100,25 @@ Recent commit history on `feat/daily-game-completion`:
 ## 6. Redis Schema & API Contracts
 
 ### Devvit Redis Keyspace (all daily keys expire after `DAILY_RETENTION_SECONDS = 90 days` except lifetime user stats as configured)
-| Key Pattern | Type | Purpose |
-|---|---|---|
-| `daily:manifest:v1:<challengeId>` | JSON string | Immutable UTC daily 3-reality `SessionManifest` + metadata + active anomaly IDs (`<challengeId> = YYYY-MM-DD`). |
-| `daily:official:v1:<challengeId>:<userId>` | JSON string | Official `StoredAttemptRecord` (rev, timers, pause state, drafts, locked results, completed summary). |
-| `daily:devAttempt:v1:<challengeId>:<userId>` | JSON string | Isolated `dev-replay` attempt record when `enforceDailyLockout: false` or developer allowlisted. |
-| `daily:trace:v1:<attemptId>` | JSON string | Server-stored chronological `RealityActionEvent[]` trace per reality for deterministic verification. |
-| `daily:board:v1:<challengeId>` | ZSET | Official daily leaderboard (`score` -> `userId`), installation-scoped Top 50 + caller rank lookup. |
-| `daily:boardMeta:v1:<challengeId>` | Hash | Per-user board display metadata (`username`, `score`, `accuracyPercent`, `correctDiscoveries`, `completedAtMs`). |
-| `daily:community:v1:<challengeId>` | JSON / Hash | Aggregate community metrics (`completions`, `totalScore`, `totalAccuracy`, `perfectScores`). |
-| `daily:userStats:v1:<userId>` | JSON string | Lifetime `DailyPersonalStats` (`currentStreak`, `bestStreak`, `personalBestScore`, `personalBestAccuracy`, `totalCompleted`, `lastCompletedUtcDate`). |
-| `daily:finalizedGuard:v1:<challengeId>:<userId>` | String (NX) | Idempotency guard preventing double-counting official completion metrics. |
-| `daily:post:v1:<challengeId>` | JSON string | Created Reddit post ID (`t3_...`), `pinnedCommentId` (`t1_...`), `displayNumber`, `creatorType`. |
-| `daily:postLock:v1:<challengeId>` | String (NX) | Mutex preventing concurrent duplicate daily post creation. |
-| `daily:postById:v1:<postId>` | JSON string | Reverse map `t3_... -> { challengeId, utcDate, displayNumber }` so older daily posts detect UTC expiry. |
-| `daily:shared:v1:<challengeId>:<userId>` | String (NX) | Prevents duplicate user scorecard comments per daily challenge. |
+
+| Key Pattern                                      | Type        | Purpose                                                                                                                                               |
+| ------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `daily:manifest:v1:<challengeId>`                | JSON string | Immutable UTC daily 3-reality `SessionManifest` + metadata + active anomaly IDs (`<challengeId> = YYYY-MM-DD`).                                       |
+| `daily:official:v1:<challengeId>:<userId>`       | JSON string | Official `StoredAttemptRecord` (rev, timers, pause state, drafts, locked results, completed summary).                                                 |
+| `daily:devAttempt:v1:<challengeId>:<userId>`     | JSON string | Isolated `dev-replay` attempt record when `enforceDailyLockout: false` or developer allowlisted.                                                      |
+| `daily:trace:v1:<attemptId>`                     | JSON string | Server-stored chronological `RealityActionEvent[]` trace per reality for deterministic verification.                                                  |
+| `daily:board:v1:<challengeId>`                   | ZSET        | Official daily leaderboard (`score` -> `userId`), installation-scoped Top 50 + caller rank lookup.                                                    |
+| `daily:boardMeta:v1:<challengeId>`               | Hash        | Per-user board display metadata (`username`, `score`, `accuracyPercent`, `correctDiscoveries`, `completedAtMs`).                                      |
+| `daily:community:v1:<challengeId>`               | JSON / Hash | Aggregate community metrics (`completions`, `totalScore`, `totalAccuracy`, `perfectScores`).                                                          |
+| `daily:userStats:v1:<userId>`                    | JSON string | Lifetime `DailyPersonalStats` (`currentStreak`, `bestStreak`, `personalBestScore`, `personalBestAccuracy`, `totalCompleted`, `lastCompletedUtcDate`). |
+| `daily:finalizedGuard:v1:<challengeId>:<userId>` | String (NX) | Idempotency guard preventing double-counting official completion metrics.                                                                             |
+| `daily:post:v1:<challengeId>`                    | JSON string | Created Reddit post ID (`t3_...`), `pinnedCommentId` (`t1_...`), `displayNumber`, `creatorType`.                                                      |
+| `daily:postLock:v1:<challengeId>`                | String (NX) | Mutex preventing concurrent duplicate daily post creation.                                                                                            |
+| `daily:postById:v1:<postId>`                     | JSON string | Reverse map `t3_... -> { challengeId, utcDate, displayNumber }` so older daily posts detect UTC expiry.                                               |
+| `daily:shared:v1:<challengeId>:<userId>`         | String (NX) | Prevents duplicate user scorecard comments per daily challenge.                                                                                       |
 
 ### Server HTTP Routes
+
 - **Public Game API (`/api/*` in `src/server/routes/api.ts`)**:
   - `GET /api/daily` — Active post challenge identity & expiry info.
   - `GET /api/daily/status` — Lockout status, active attempt summary, completed summary/rank, personal & community stats.
@@ -151,16 +148,17 @@ Recent commit history on `feat/daily-game-completion`:
   - **Splash JS / Initial Game JS**: `splashEntryJs` `9,359 B`; `gameEntryJs` `28,262 B` (lightweight menu); deferred `createGame.js` `2,100,187 B`; `0` audio files fetched before gameplay.
   - **Desktop Cold (`menuInteractiveMs`)**: `1759 ms` -> `437 ms` (`-75.2%`); **Desktop Warm**: `685 ms` -> `204 ms` (`-70.2%`).
   - **Throttled Mobile (3G + 4x CPU) Cold (`menuInteractiveMs`)**: `27,514 ms` -> `15,982 ms` (`-41.9%`); **Mobile Warm**: `2,965 ms` -> `458 ms` (`-84.6%`).
-  - *(Note: `mobileGameCold.menuToPrepMs` increased `906 ms -> 12,973 ms` intentionally because `createGame.js` WAS moved out of initial startup into background/Today's Mystery progression so the menu appears 11.5s faster cold and ~2.5s faster warm.)*
+  - _(Note: `mobileGameCold.menuToPrepMs` increased `906 ms -> 12,973 ms` intentionally because `createGame.js` WAS moved out of initial startup into background/Today's Mystery progression so the menu appears 11.5s faster cold and ~2.5s faster warm.)_
 - **Pre-existing Legacy Prettier Warnings**: 50 untouched pre-Phase-5 files fail global `prettier --check "src/**/*.{ts,tsx,css,html}"` (e.g., `semanticEvaluator.ts`, `roomRenderer.ts`). **Do not blindly reformat unrelated legacy files**; run Prettier specifically on files touched in Phase 5.
 - **Headless SwiftShader Speed in E2E**: Software WebGL renders ~2–5 fps under Playwright load, so `phase5-e2e.mjs` `waitForOrientation` uses a `25,000ms` timeout for the 1.1s `reality_transition` (`dt` capped at `0.05s/frame`, requiring `22` frames). This is test-environment WebGL throttling, not a product bug.
-- **Live Reddit Verification Environment**: Not yet executed against `r/something_isoff_dev` in this session; check `npx devvit whoami` and network connectivity on port `5678` (use `dev-local.ps1` env settings: `NODE_OPTIONS='--dns-result-order=ipv4first'`, `SIO_SKIP_CLIENT_MAPS='1'`). Never run `devvit publish`.
+- **Live Reddit Verification Environment**: Uploaded private `something-isoff@0.0.7` (`npx devvit upload`) and installed onto `r/something_isoff_dev` (`npx devvit install something_isoff_dev something-isoff@0.0.7`). Interactive Reddit WebView gameplay, moderator menu click-throughs, live Redis post state, and `runAs: 'USER'` comment permissions require manual browser inspection inside `r/something_isoff_dev`. Never run `devvit publish`.
 
 ---
 
-## 8. Completed & Remaining Tests
+## 8. Completed & Remaining Verification
 
-### Already Completed (after latest code edits to `resultsModal.ts` & `game.css`)
+### Completed Checks
+
 - `npm.cmd run test:types` (`tsc --build`): **PASS** (0 errors).
 - `npx.cmd eslint "src/**/*.{ts,tsx}"`: **PASS** (0 errors/warnings).
 - `npm.cmd run test:unit`: **133 / 133 PASS across 26 suites** (`29.6s`), including:
@@ -168,30 +166,19 @@ Recent commit history on `feat/daily-game-completion`:
   - `dailyService.test.ts` (5/5)
   - `dailyPosts.test.ts` (2/2)
   - All anomaly engine (`A01`–`A48`), interpreter (`Phase 4.1`, `Phase 4.2`), camera/depth/physics/generation (`1,000+` seeds) suites.
+- Read-only heldout parity check: `48/48` scenes match `docs/benchmarks/deep-semantic/scenes-after.json` (`392f9e2` baseline) and `360/360` (`144/144` full + `216/216` reject) on `tools/evaluation/heldout-v3.mjs`.
 - `$env:SIO_SKIP_CLIENT_MAPS='1'; npm.cmd run build`: **PASS** (`2396ms`).
 - `node --experimental-strip-types --no-warnings=ExperimentalWarning tools/browser/phase5-e2e.mjs`: **PASS** (`ok: true`, all 6 viewports verified, reload Continue, 3 realities submitted, Leaderboard, Share preview+comment, strict lockout, 0 console/page errors).
-- `node tools/browser/phase5-profile.cjs final`: **PASS** (generated `docs/benchmarks/phase5/startup-final.json`).
-- Visual screenshot verification via `read_file` on `splash-mobile-390x844.png`, `menu-continue-1280x800.png`, `menu-locked-1280x800.png`, `results-summary-1280x800.png`, `share-preview-1280x800.png`, `results-review-1280x800.png`, `leaderboard-after-run-1280x800.png`, `leaderboard-compact-288x512.png`.
+- `node tools/browser/phase5-profile.cjs final`: **PASS** (`docs/benchmarks/phase5/startup-final.json`).
+- `npx.cmd devvit upload` + `npx.cmd devvit install something_isoff_dev something-isoff@0.0.7`: **PASS** (`Successfully installed version 0.0.7!`).
 
-### Still To Run
-1. `node tools/evaluation/benchmark-scenes.mjs` and read-only check against `tools/evaluation/heldout-v3.mjs` / `tools/browser/refinement-performance.cjs` (remember `AGENTS.md`: never tune to `heldout-v3.mjs`).
-2. `npx.cmd devvit whoami` -> `npx.cmd devvit upload` and `npx.cmd devvit install something_isoff_dev` (DO NOT run `devvit publish`).
-3. Final post-doc-edit pass of `prettier --check <phase5-files>`, `npm.cmd run test:types`, `npx.cmd eslint "src/**/*.{ts,tsx}"`, `npm.cmd run test:unit`, `$env:SIO_SKIP_CLIENT_MAPS='1'; npm.cmd run build`, and `node --experimental-strip-types --no-warnings=ExperimentalWarning tools/browser/phase5-e2e.mjs`.
+### Remaining Manual / Production Steps
+
+1. Manual interactive browser playtest on `r/something_isoff_dev` (triggering **Create / Recover Daily Mystery** and verifying Desktop/Mobile Reddit WebView behavior + live Redis persistence + `Share to Comments`).
+2. Before public hackathon launch, enable `enforceDailyLockout: true` and `enableDailyScheduler: true` in subreddit App Settings and confirm Reddit App Review approval for `permissions.reddit.asUser: ["SUBMIT_COMMENT"]`.
 
 ---
 
-## 9. Priority Remaining Tasks & Exact Instructions for Codex
+## 9. Handoff Summary
 
-1. **Commit & Push Validated Batch 6 Code First** (already verified cleanly):
-   - Stage `src/client/game.css`, `src/client/scenes/BedroomScene.ts`, `src/client/services/dailySessionSync.ts`, `src/client/ui/resultsModal.ts`, `tools/browser/phase5-profile.cjs`, `tools/browser/phase5-e2e.mjs`, `docs/benchmarks/phase5/startup-final.json`, `docs/screenshots/phase5/`, `PHASE_5_HANDOVER.md`.
-   - Commit on `feat/daily-game-completion` and push (`git -c http.sslBackend=openssl push origin feat/daily-game-completion`).
-2. **Run Regression & Evaluation Benchmarks (Read-Only)**:
-   - Run `node tools/evaluation/benchmark-scenes.mjs` and check `tools/browser/refinement-performance.cjs` / `tools/evaluation/heldout-v3.mjs` without altering anomaly rules or interpreter thresholds. Record observed numbers.
-3. **Attempt Live `r/something_isoff_dev` Verification**:
-   - Check port `5678` is free, set `$env:DEVVIT_APP_NAME='something-isoff'`, `$env:DEVVIT_SUBREDDIT='something_isoff_dev'`, `$env:NODE_OPTIONS='--dns-result-order=ipv4first'`, `$env:SIO_SKIP_CLIENT_MAPS='1'`.
-   - Run `npx.cmd devvit whoami`. If signed in, upload private version (`npx.cmd devvit upload`) and install on `something_isoff_dev` (`npx.cmd devvit install something_isoff_dev`). Never expose tokens/secrets and never run `devvit publish`. Report any Reddit OAuth or human-in-the-loop playtest steps required accurately.
-4. **Create `docs/PHASE_5_ARCHITECTURE.md` & Update `README.md` + `docs/PHASE_5_PROGRESS.md`**:
-   - Document Redis schema, TTLs, replay verification, tie rankings, streaks/community stats, scheduler/trigger/menu safety, `runAs: 'USER'` comment sharing, and production checklist (`enforceDailyLockout: true`, `enableDailyScheduler: true`, `runAs: 'USER'` review).
-   - Keep `PHASE_5_HANDOVER.md` updated or mark completed before final push.
-5. **Run Final Gate After Last Edit & Push**:
-   - Re-run `test:types`, `eslint`, `test:unit`, `build`, and `phase5-e2e.mjs` after the final edit, commit, and push to `origin/feat/daily-game-completion`. Never merge to `main`.
+All Phase 5 code, automated unit/E2E verification, startup benchmarks, private `r/something_isoff_dev` build upload/install (`0.0.7`), and architecture/progress documentation are complete on branch `feat/daily-game-completion`. Do not merge to `main` or run `devvit publish` without explicit user sign-off.

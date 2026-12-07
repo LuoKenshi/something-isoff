@@ -6,7 +6,7 @@ Room polish now includes richer TV/window views, consistent chair and mirror det
 
 **Something isoff** is a daily psychological mystery and environmental anomaly investigation game built for **Reddit Devvit Web**. Explore seemingly ordinary 2.5D rooms, interact with everyday objects, uncover reactive and subtle anomalies, record deductions across shifting realities, and piece together how reality is misbehaving.
 
-**Current Status:** Language and gameplay refinement (`feat/interpreter-and-gameplay-refinement`): 48 physical room anomalies, unlimited preparation, three 150-second investigations, seven reports per reality, up to five compatible anomalies, and a central pause/Reports menu. Local language interpretation uses Compromise, curated WordNet senses and conservative SymSpell (`nl-eval-v3`, `kb-v2.0`). Optional external AI remains disabled by default and restricted to completed sessions from approved testers. Score-v2 is unchanged. See [implementation and measured limitations](docs/INTERPRETER_REFINEMENT_REPORT.md); authoritative daily storage and ranking remain Phase 5 work.
+**Current Status:** Phase 5 Daily Mystery & Reddit integration (`feat/daily-game-completion`): 48 physical room anomalies, unlimited preparation per reality, three 120-second investigations, seven reports per reality, up to five compatible anomalies, progressive startup optimization, spoiler-free missed-anomaly review, Devvit Redis authoritative daily challenges, server-side replay verification, competition-tie leaderboards, UTC streaks, daily community stats, and Reddit Daily Mystery post/scorecard integration. See [Phase 5 architecture](docs/PHASE_5_ARCHITECTURE.md) and [interpreter refinement report](docs/INTERPRETER_REFINEMENT_REPORT.md). External AI evaluation remains disabled by default.
 
 ---
 
@@ -92,7 +92,7 @@ npm ci
 ```bash
 npm run test:types   # TypeScript composite build check (tsc --build)
 npm run lint         # ESLint across src/**/*.{ts,tsx}
-npm run test:unit    # 92 tests (including 1,000-seed, 48-anomaly and mocked server tests)
+npm run test:unit    # 133 tests (anomaly engine, NL interpreter, 1,000-seed generator, Redis daily service & replay verifier)
 npm run build        # Vite client + server production bundle
 npm run prettier     # Format all files with Prettier
 ```
@@ -133,14 +133,35 @@ All four CI checks (`test:types`, `lint`, `test:unit`, `build`) run automaticall
 - [x] **Phase 4 (`v0.4.0`):** Session state machine, start menu, guided tutorial, orientation period, 3-reality progression, draft/stable submissions, transitions & results breakdown
 - [x] **Phase 4.1 / 4.1.1:** Natural-language anomaly deduction pipeline, contextual pronoun resolution, compound symptom aggregation, 150s/30s finalisation lock, clearer Channel Zero visuals, simplified `score-v2` results & scrollable review UI
 - [x] **Phase 4.2:** Expanded 48-anomaly registry (`A01`–`A48`), deterministic + fresh seeded randomisation (`ScenarioGenerator`), unlimited `"Look around"` prep, spoiler-free inspection text, specific NL rejection feedback & disabled-by-default server `/api/evaluate-deduction` boundary
-- [ ] **Phase 5:** Authoritative Daily Challenges (UTC seeded manifests), Redis persistence, server deduction verification & ranked scoring
-- [ ] **Phase 6:** Community discoveries, Echo system, daily Reddit post automation & final polish
+- [x] **Phase 5:** Authoritative Daily Challenges (UTC seeded manifests), Devvit Redis persistence, cross-device Continue, server replay verification, installation-scoped ranked leaderboards, UTC streaks, Reddit Daily Mystery posts & spoiler-free scorecard sharing, and startup optimization
+- [ ] **Phase 6:** Community discoveries & Echo system
 
 ---
 
 ## License
 
 See [LICENSE](LICENSE).
+
+## Phase 5 Daily Mystery & Reddit Integration
+
+Official Daily Mysteries run on a server-authoritative **00:00 UTC** schedule in Devvit Redis (`docs/PHASE_5_ARCHITECTURE.md`):
+
+- **Moderator Subreddit Menu Actions (`r/something_isoff_dev`)**:
+  - **Create / Recover Daily Mystery**: Idempotently creates `"Something isoff — Daily Mystery #NNN"` with one pinned investigator score thread comment.
+  - **Reset My Dev Test Attempt**: Clears only the caller's own attempt records for today's challenge so moderators/testers can replay freshly on the test subreddit.
+- **App Installation Settings (`devvit.json`)**:
+  - `enforceDailyLockout` (default `false`): Set `true` in production for strict one official completion per UTC day; while `false`, subsequent completions run cleanly as isolated `dev-replay` runs.
+  - `enableDailyScheduler` (default `false`): Set `true` for automated `0 0 * * *` daily subreddit posts at UTC midnight.
+  - `dailyEpochUtc` (default `"2026-12-01"`): Base UTC date mapping to `Daily Mystery #001`.
+  - `developerTestingUsers`: Comma-separated Reddit usernames or IDs allowed `dev-replay` when strict lockout is enabled.
+
+### Manual Live Verification Steps on `r/something_isoff_dev`
+
+1. Run `.\dev-local.ps1` (or `npx devvit upload` + `npx devvit install something_isoff_dev`).
+2. Open `r/something_isoff_dev` -> Subreddit Mod Menu -> **Create / Recover Daily Mystery**.
+3. Open the inline launch card -> click **Start**, verify the expanded menu appears quickly, and start **Today's Mystery**.
+4. Pause or reload mid-run to verify **Continue** restores timers/drafts from Devvit Redis across reloads/devices.
+5. Complete all three realities to confirm official rank (`#N`), UTC streak, community stats, **Share to Comments** spoiler-free preview / `Copy Score` fallback, and spoiler-free title-only **Things you missed**.
 
 ## Phase 4.2.1 playtesting
 
