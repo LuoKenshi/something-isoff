@@ -1,0 +1,54 @@
+{
+  "realityIndex": 0,
+  "realityLabel": "Practice",
+  "durationUsedSeconds": 8,
+  "timedOut": false,
+  "declaredStable": false,
+  "scenario": {
+    "id": "A05",
+    "label": "A05",
+    "seed": "A05",
+    "environmentId": "bedroom-01",
+    "anomalies": [
+      {
+        "anomalyId": "A05"
+      }
+    ]
+  },
+  "events": [
+    {
+      "t": 1,
+      "kind": "action",
+      "objectId": "wardrobe",
+      "actionId": "primary",
+      "nextIsOn": false,
+      "nextIsOpen": true
+    },
+    {
+      "t": 2,
+      "kind": "action",
+      "objectId": "wardrobe",
+      "actionId": "primary",
+      "nextIsOn": false,
+      "nextIsOpen": false
+    },
+    {
+      "t": 3,
+      "kind": "action",
+      "objectId": "wardrobe",
+      "actionId": "primary",
+      "nextIsOn": false,
+      "nextIsOpen": true
+    }
+  ],
+  "drafts": [
+    {
+      "id": "draft-1",
+      "objectId": "wardrobe",
+      "deductionId": "",
+      "reportText": "As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "createdAtSeconds": 5,
+      "updatedAtSeconds": 5
+    }
+  ]
+}

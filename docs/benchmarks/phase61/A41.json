@@ -1,0 +1,38 @@
+{
+  "realityIndex": 0,
+  "realityLabel": "Practice",
+  "durationUsedSeconds": 8,
+  "timedOut": false,
+  "declaredStable": false,
+  "scenario": {
+    "id": "A41",
+    "label": "A41",
+    "seed": "A41",
+    "environmentId": "bedroom-01",
+    "anomalies": [
+      {
+        "anomalyId": "A41"
+      }
+    ]
+  },
+  "events": [
+    {
+      "t": 1,
+      "kind": "action",
+      "objectId": "desk",
+      "actionId": "inspect_mug",
+      "nextIsOn": false,
+      "nextIsOpen": true
+    }
+  ],
+  "drafts": [
+    {
+      "id": "draft-1",
+      "objectId": "desk",
+      "deductionId": "",
+      "reportText": "the mug is tilted and no coffee is pouring out",
+      "createdAtSeconds": 5,
+      "updatedAtSeconds": 5
+    }
+  ]
+}

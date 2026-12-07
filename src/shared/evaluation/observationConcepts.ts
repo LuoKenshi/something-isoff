@@ -709,6 +709,24 @@ function composeFrameConcepts(
     }
   }
 
+  if (hasScope(['wardrobe'])) {
+    const recursiveScale =
+      /\b(?:smaller and smaller|progressively smaller|successively smaller|shrinks? (?:each|every))\b/.test(
+        frameText
+      );
+    const repeatedStructure =
+      /\b(?:copies|replicas?|duplicat(?:e|es|ed)|repeating|nested)\b/.test(
+        frameText
+      );
+    if (
+      recursiveScale &&
+      repeatedStructure &&
+      !/\b(?:not|never|no)\b/.test(frameText)
+    ) {
+      concepts.add('nested_interior');
+    }
+  }
+
   // A39, A40, A41, A09 desk compositions across clauses
   if (hasScope(['desk', 'notebook', 'mug'])) {
     const turnedPage = frame.some(
@@ -722,7 +740,13 @@ function composeFrameConcepts(
         c.text
       )
     );
-    if (turnedPage && samePage) {
+    const fixedSpread = frame.some(
+      (c) =>
+        /\b(?:stuck|fixed|trapped|frozen|locked) (?:on|at) (?:the |these |those )?(?:(?:same|two|2|one|1) )*(?:pages?|spread)\b/.test(
+          c.text
+        ) && !/\b(?:not|never|glue|glued|torn)\b/.test(c.text)
+    );
+    if ((turnedPage && samePage) || fixedSpread) {
       concepts.add('desk_subject');
       concepts.add('desk_endless_page');
     }
@@ -749,7 +773,7 @@ function composeFrameConcepts(
     }
 
     const tilted = frame.some((c) =>
-      /\b(?:tilted|tipped|lies\s+sideways|faces\s+sideways|on\s+its\s+side)\b/.test(
+      /\b(?:tilted|tipped|leaning over|sideways|horizontal|lies\s+sideways|faces\s+sideways|on\s+its\s+side)\b/.test(
         c.text
       )
     );
@@ -759,7 +783,16 @@ function composeFrameConcepts(
           c.text
         ) && !/\b(?:came\s+out|spilled\s+normally)\b/.test(c.text)
     );
-    if (tilted && clingsNoSpill) {
+    const retainedContents = frame.some((c) =>
+      /\b(?:no (?:coffee|liquid|drink)|nothing|(?:coffee|liquid|drink|contents) (?:is |are |does |did )?not) (?:is |was )?(?:pour(?:ing|s)?|fall(?:ing|s)?|com(?:e|es|ing)|leak(?:ing|s)?|spill(?:ing|s)?)\b|\bwithout making a mess\b|\b(?:contents|coffee|liquid) (?:remain|stay)(?:s|ed)? (?:inside|in)\b/.test(
+        c.text
+      )
+    );
+    const deniedTilt =
+      /\b(?:not|never) (?:tilted|tipped|sideways|leaning|horizontal)\b/.test(
+        frameText
+      );
+    if (tilted && !deniedTilt && (clingsNoSpill || retainedContents)) {
       concepts.add('desk_subject');
       concepts.add('desk_impossible_mug');
     }

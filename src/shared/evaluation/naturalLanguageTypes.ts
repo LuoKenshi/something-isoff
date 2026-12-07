@@ -1,7 +1,7 @@
 import type { StructuredObservation } from './structuredObservation.ts';
 
 export const MAX_REPORT_LENGTH = 300;
-export const EVALUATOR_VERSION = 'nl-eval-v4';
+export const EVALUATOR_VERSION = 'nl-eval-v5';
 
 export type LanguageMatchOutcome =
   | 'matched'

@@ -1,0 +1,789 @@
+[
+  {
+    "input": {
+      "objectId": "desk",
+      "text": "the mug is tilted and no coffee is pouring out",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A41",
+            "deductionId": "desk:impossible-mug",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "the mug is tilted and no coffee is pouring out",
+      "normalizedText": "the mug is tilted and no coffee is pouring out",
+      "tokens": [
+        "the",
+        "mug",
+        "is",
+        "tilted",
+        "and",
+        "no",
+        "coffee",
+        "is",
+        "pouring",
+        "out"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "desk",
+        "clauses": [
+          {
+            "text": "the mug is tilted and no coffee is pouring out",
+            "contextObjectId": "desk",
+            "nouns": [
+              "mug",
+              "coffee"
+            ],
+            "verbs": [
+              "is",
+              "tilted",
+              "is",
+              "pouring"
+            ],
+            "adjectives": [],
+            "objects": [
+              "mug"
+            ],
+            "actions": [
+              {
+                "kind": "spill",
+                "lemma": "pour",
+                "phrase": "pouring",
+                "index": 35,
+                "negated": false
+              }
+            ],
+            "playerInvolvement": "unspecified",
+            "repeated": false,
+            "causal": false,
+            "relations": []
+          }
+        ],
+        "explicitObjects": [
+          "mug"
+        ]
+      },
+      "sanitizedText": "the mug is tilted and no coffee is pouring out",
+      "normalizedText": "the mug is tilted and no coffee is pouring out",
+      "tokens": [
+        "the",
+        "mug",
+        "is",
+        "tilted",
+        "and",
+        "no",
+        "coffee",
+        "is",
+        "pouring",
+        "out"
+      ],
+      "concepts": [
+        "desk_subject",
+        "desk_items_subject",
+        "desk_impossible_mug"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [
+        "desk"
+      ],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 1,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A41",
+        "canonicalDeductionId": "desk:impossible-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject",
+          "desk_impossible_mug"
+        ],
+        "missingConcepts": [],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.885
+      },
+      {
+        "anomalyId": "A09",
+        "canonicalDeductionId": "desk:rearranges-unobserved",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_items_subject"
+        ],
+        "missingConcepts": [
+          "moved_position"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4512
+      },
+      {
+        "anomalyId": "A42",
+        "canonicalDeductionId": "desk:duplicating-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_duplicating_mug"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "desk_impossible_mug"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.0937
+      },
+      {
+        "anomalyId": "A40",
+        "canonicalDeductionId": "desk:rewriting-book",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_rewriting_book"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "desk_impossible_mug"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.0897
+      },
+      {
+        "anomalyId": "A39",
+        "canonicalDeductionId": "desk:endless-page",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_endless_page"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "desk_impossible_mug"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.0837
+      }
+    ],
+    "interpretation": {
+      "status": "matched",
+      "routingCategory": "clear_match",
+      "canonicalDeductionId": "desk:impossible-mug",
+      "matchedAnomalyId": "A41",
+      "matchedSymptomTag": null,
+      "matchedConcepts": [
+        "desk_subject",
+        "desk_impossible_mug"
+      ],
+      "missingConcepts": [],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A09",
+          "deductionId": "desk:rearranges-unobserved",
+          "score": 0.4512
+        },
+        {
+          "anomalyId": "A42",
+          "deductionId": "desk:duplicating-mug",
+          "score": 0.0937
+        }
+      ],
+      "confidence": 0.885,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v5",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "desk",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": true,
+      "creditedAnomaly": "A41",
+      "decision": "full"
+    },
+    "result": {
+      "languageResult": {
+        "status": "matched",
+        "routingCategory": "clear_match",
+        "canonicalDeductionId": "desk:impossible-mug",
+        "matchedAnomalyId": "A41",
+        "matchedSymptomTag": null,
+        "matchedConcepts": [
+          "desk_subject",
+          "desk_impossible_mug"
+        ],
+        "missingConcepts": [],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A09",
+            "deductionId": "desk:rearranges-unobserved",
+            "score": 0.4512
+          },
+          {
+            "anomalyId": "A42",
+            "deductionId": "desk:duplicating-mug",
+            "score": 0.0937
+          }
+        ],
+        "confidence": 0.885,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v5",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "full",
+      "matchedAnomalyId": "A41",
+      "canonicalDeductionId": "desk:impossible-mug",
+      "matchedSymptomTag": "full",
+      "groundedExplanation": "The desk mug was tilted on its side while the liquid inside defied gravity without spilling.",
+      "evaluationState": "evaluated"
+    }
+  },
+  {
+    "input": {
+      "objectId": "wardrobe",
+      "text": "As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A05",
+            "deductionId": "wardrobe:nested-copies",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "normalizedText": "as i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "tokens": [
+        "as",
+        "i",
+        "keep",
+        "opening",
+        "the",
+        "wardrobe",
+        ",",
+        "i",
+        "keep",
+        "seeing",
+        "duplicate",
+        "frames",
+        "smaller",
+        "and",
+        "smaller"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "wardrobe",
+        "clauses": [
+          {
+            "text": "as i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+            "contextObjectId": "wardrobe",
+            "nouns": [
+              "i",
+              "wardrobe",
+              "i",
+              "duplicate"
+            ],
+            "verbs": [
+              "keep",
+              "opening",
+              "keep",
+              "seeing",
+              "frames"
+            ],
+            "adjectives": [
+              "smaller",
+              "smaller"
+            ],
+            "objects": [
+              "wardrobe"
+            ],
+            "actions": [
+              {
+                "kind": "duplicate",
+                "lemma": "duplicate",
+                "phrase": "duplicate",
+                "index": 46,
+                "negated": false
+              }
+            ],
+            "playerInvolvement": "unspecified",
+            "repeated": true,
+            "causal": true,
+            "relations": []
+          }
+        ],
+        "explicitObjects": [
+          "wardrobe"
+        ]
+      },
+      "sanitizedText": "As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "normalizedText": "as i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller",
+      "tokens": [
+        "as",
+        "i",
+        "keep",
+        "opening",
+        "the",
+        "wardrobe",
+        ",",
+        "i",
+        "keep",
+        "seeing",
+        "duplicate",
+        "frames",
+        "smaller",
+        "and",
+        "smaller"
+      ],
+      "concepts": [
+        "wardrobe_subject",
+        "duplicate_or_disappear",
+        "nested_interior"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [
+        "wardrobe"
+      ],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 1,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A05",
+        "canonicalDeductionId": "wardrobe:nested-copies",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject",
+          "nested_interior"
+        ],
+        "missingConcepts": [],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.9233
+      },
+      {
+        "anomalyId": "A12",
+        "canonicalDeductionId": "compound:time-infection",
+        "matchType": "partial",
+        "partialReason": "You noticed this object reverting on its own. Reversed time was causing your actions on the lamp and wardrobe to undo themselves.",
+        "symptomTag": "auto-revert",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "action_reverted"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.3471
+      },
+      {
+        "anomalyId": "A26",
+        "canonicalDeductionId": "wardrobe:flooded-interior",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "wardrobe_flooded"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "nested_interior"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.1013
+      },
+      {
+        "anomalyId": "A27",
+        "canonicalDeductionId": "wardrobe:changing-contents",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "wardrobe_changing_contents"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "nested_interior"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.0915
+      },
+      {
+        "anomalyId": "A28",
+        "canonicalDeductionId": "wardrobe:floating-clothes",
+        "matchType": "full",
+        "matchedConcepts": [
+          "wardrobe_subject"
+        ],
+        "missingConcepts": [
+          "wardrobe_floating_clothes"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "nested_interior"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.089
+      }
+    ],
+    "interpretation": {
+      "status": "matched",
+      "routingCategory": "clear_match",
+      "canonicalDeductionId": "wardrobe:nested-copies",
+      "matchedAnomalyId": "A05",
+      "matchedSymptomTag": null,
+      "matchedConcepts": [
+        "wardrobe_subject",
+        "nested_interior"
+      ],
+      "missingConcepts": [],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A12",
+          "deductionId": "compound:time-infection",
+          "score": 0.3471
+        },
+        {
+          "anomalyId": "A26",
+          "deductionId": "wardrobe:flooded-interior",
+          "score": 0.1013
+        }
+      ],
+      "confidence": 0.9233,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v5",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "wardrobe",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": true,
+      "creditedAnomaly": "A05",
+      "decision": "full"
+    },
+    "result": {
+      "languageResult": {
+        "status": "matched",
+        "routingCategory": "clear_match",
+        "canonicalDeductionId": "wardrobe:nested-copies",
+        "matchedAnomalyId": "A05",
+        "matchedSymptomTag": null,
+        "matchedConcepts": [
+          "wardrobe_subject",
+          "nested_interior"
+        ],
+        "missingConcepts": [],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A12",
+            "deductionId": "compound:time-infection",
+            "score": 0.3471
+          },
+          {
+            "anomalyId": "A26",
+            "deductionId": "wardrobe:flooded-interior",
+            "score": 0.1013
+          }
+        ],
+        "confidence": 0.9233,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v5",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "full",
+      "matchedAnomalyId": "A05",
+      "canonicalDeductionId": "wardrobe:nested-copies",
+      "matchedSymptomTag": "full",
+      "groundedExplanation": "Opening the wardrobe revealed smaller copies of itself nested inside.",
+      "evaluationState": "evaluated"
+    }
+  },
+  {
+    "input": {
+      "objectId": "desk",
+      "text": "The book is stuck on 2 pages",
+      "evidence": {
+        "isAnomalousReality": true,
+        "activeAnomalies": [
+          {
+            "anomalyId": "A39",
+            "deductionId": "desk:endless-page",
+            "observable": true
+          }
+        ]
+      }
+    },
+    "normalization": {
+      "sanitizedText": "The book is stuck on 2 pages",
+      "normalizedText": "the book is stuck on 2 pages",
+      "tokens": [
+        "the",
+        "book",
+        "is",
+        "stuck",
+        "on",
+        "2",
+        "pages"
+      ],
+      "isAdversarial": false,
+      "spellingCorrections": []
+    },
+    "extraction": {
+      "observation": {
+        "selectedObjectId": "desk",
+        "clauses": [
+          {
+            "text": "the book is stuck on 2 pages",
+            "contextObjectId": "desk",
+            "nouns": [
+              "book",
+              "pages"
+            ],
+            "verbs": [
+              "is",
+              "stuck"
+            ],
+            "adjectives": [],
+            "objects": [
+              "notebook"
+            ],
+            "actions": [],
+            "quantity": 2,
+            "playerInvolvement": "unspecified",
+            "repeated": false,
+            "causal": false,
+            "relations": []
+          }
+        ],
+        "explicitObjects": [
+          "notebook"
+        ]
+      },
+      "sanitizedText": "The book is stuck on 2 pages",
+      "normalizedText": "the book is stuck on 2 pages",
+      "tokens": [
+        "the",
+        "book",
+        "is",
+        "stuck",
+        "on",
+        "2",
+        "pages"
+      ],
+      "concepts": [
+        "desk_subject",
+        "desk_items_subject",
+        "time_frozen",
+        "desk_endless_page"
+      ],
+      "negatedConcepts": [],
+      "contradictionReasons": [],
+      "mentionedObjectIds": [],
+      "isAdversarialOrNoise": false,
+      "unrelatedAnomalyClaimCount": 1,
+      "resolvedObjectContext": false
+    },
+    "candidates": [
+      {
+        "anomalyId": "A39",
+        "canonicalDeductionId": "desk:endless-page",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject",
+          "desk_endless_page"
+        ],
+        "missingConcepts": [],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.8715
+      },
+      {
+        "anomalyId": "A40",
+        "canonicalDeductionId": "desk:rewriting-book",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_rewriting_book"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4465
+      },
+      {
+        "anomalyId": "A42",
+        "canonicalDeductionId": "desk:duplicating-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_duplicating_mug"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4367
+      },
+      {
+        "anomalyId": "A09",
+        "canonicalDeductionId": "desk:rearranges-unobserved",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_items_subject"
+        ],
+        "missingConcepts": [
+          "moved_position"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.4358
+      },
+      {
+        "anomalyId": "A41",
+        "canonicalDeductionId": "desk:impossible-mug",
+        "matchType": "full",
+        "matchedConcepts": [
+          "desk_subject"
+        ],
+        "missingConcepts": [
+          "desk_impossible_mug"
+        ],
+        "disconfirmingHits": [],
+        "wrongBehaviorHits": [
+          "desk_endless_page"
+        ],
+        "negatedRequiredHits": [],
+        "objectScopeMatch": true,
+        "score": 0.085
+      }
+    ],
+    "interpretation": {
+      "status": "matched",
+      "routingCategory": "clear_match",
+      "canonicalDeductionId": "desk:endless-page",
+      "matchedAnomalyId": "A39",
+      "matchedSymptomTag": null,
+      "matchedConcepts": [
+        "desk_subject",
+        "desk_endless_page"
+      ],
+      "missingConcepts": [],
+      "contradictions": [],
+      "alternativeInterpretations": [
+        {
+          "anomalyId": "A40",
+          "deductionId": "desk:rewriting-book",
+          "score": 0.4465
+        },
+        {
+          "anomalyId": "A42",
+          "deductionId": "desk:duplicating-mug",
+          "score": 0.4367
+        }
+      ],
+      "confidence": 0.8715,
+      "method": "deterministic",
+      "evaluatorVersion": "nl-eval-v5",
+      "partialCompoundOnly": false,
+      "inferredAdditionalObjectIds": []
+    },
+    "resolvedSubject": "desk",
+    "evidenceDecision": {
+      "interpretationReachedEvidence": true,
+      "creditedAnomaly": "A39",
+      "decision": "full"
+    },
+    "result": {
+      "languageResult": {
+        "status": "matched",
+        "routingCategory": "clear_match",
+        "canonicalDeductionId": "desk:endless-page",
+        "matchedAnomalyId": "A39",
+        "matchedSymptomTag": null,
+        "matchedConcepts": [
+          "desk_subject",
+          "desk_endless_page"
+        ],
+        "missingConcepts": [],
+        "contradictions": [],
+        "alternativeInterpretations": [
+          {
+            "anomalyId": "A40",
+            "deductionId": "desk:rewriting-book",
+            "score": 0.4465
+          },
+          {
+            "anomalyId": "A42",
+            "deductionId": "desk:duplicating-mug",
+            "score": 0.4367
+          }
+        ],
+        "confidence": 0.8715,
+        "method": "deterministic",
+        "evaluatorVersion": "nl-eval-v5",
+        "partialCompoundOnly": false,
+        "inferredAdditionalObjectIds": []
+      },
+      "outcome": "full",
+      "matchedAnomalyId": "A39",
+      "canonicalDeductionId": "desk:endless-page",
+      "matchedSymptomTag": "full",
+      "groundedExplanation": "Every time you turned a page in the desk notebook, the page count rose while the exact same words repeated.",
+      "evaluationState": "evaluated"
+    }
+  }
+]

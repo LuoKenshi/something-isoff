@@ -7,6 +7,14 @@ import {
 } from '../../shared/evaluation/hybridDeductionEvaluator.ts';
 
 const humanReports = [
+  ['desk', 'A41', 'the mug is tilted and no coffee is pouring out', 'full'],
+  [
+    'wardrobe',
+    'A05',
+    'As i keep opening the wardrobe, i keep seeing duplicate frames smaller and smaller',
+    'full',
+  ],
+  ['desk', 'A39', 'The book is stuck on 2 pages', 'full'],
   ['door', 'A29', 'nighttime with a lake outside', 'full'],
   [
     'lamp',
