@@ -1108,6 +1108,15 @@ function drawWardrobe(
         g.fillStyle(PALETTE.woodSide, 1);
         g.fillRect(nx + 1, ny + 4, 2, nh - 6);
         g.fillRect(nx + nw - 3, ny + 4, 2, nh - 6);
+        if (i === layers - 1) {
+          const leaf = Math.floor((nw - 5) / 2);
+          g.fillStyle(PALETTE.woodFront);
+          g.fillRect(nx + 2, ny + 4, leaf, nh - 6);
+          g.fillRect(nx + 3 + leaf, ny + 4, leaf, nh - 6);
+          g.fillStyle(PALETTE.darkDetailDeep);
+          g.fillRect(nx + leaf, ny + nh / 2, 1, 3);
+          g.fillRect(nx + 4 + leaf, ny + nh / 2, 1, 3);
+        }
       }
     } else if (interiorMode === 'flooded') {
       // A26: Rippling dark water filling the wardrobe bottom

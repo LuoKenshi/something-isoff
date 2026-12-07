@@ -720,6 +720,16 @@ export class InspectionModal {
             g.fillRect(cx - 26, cy - 20, 52, 42);
             g.fillStyle(PALETTE.woodTop, 1);
             g.fillRect(cx - 16, cy - 12, 32, 26);
+            // The inset cabinet repeats the full-size wardrobe's paired doors.
+            g.fillStyle(PALETTE.woodFront);
+            g.fillRect(cx - 14, cy - 9, 13, 21);
+            g.fillRect(cx + 1, cy - 9, 13, 21);
+            g.fillStyle(PALETTE.darkDetailDeep);
+            g.fillRect(cx - 4, cy, 2, 5);
+            g.fillRect(cx + 2, cy, 2, 5);
+            g.fillStyle(PALETTE.woodSide);
+            g.fillRect(cx - 31, cy - 21, 4, 41);
+            g.fillRect(cx + 27, cy - 21, 4, 41);
           } else if (mode === 'flooded') {
             g.fillStyle(0x28567a, 0.92);
             g.fillRect(cx - 48, cy + 2, 96, 38);
