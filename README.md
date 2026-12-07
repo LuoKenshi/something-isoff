@@ -69,11 +69,15 @@ npm ci
    ```bash
    npm run login
    ```
-2. **Start live Reddit playtest on the test subreddit (`r/something_isoff_dev`):**
-   ```bash
-   npm run dev
+2. **Start the Windows playtest on r/something_isoff_dev.** Run in PowerShell:
+
+   ```powershell
+   Set-Location -LiteralPath 'C:\dev\Something isoff'
+   .\dev-local.ps1
    ```
-   This runs `devvit playtest`, watching and bundling client (`dist/client/`) and server (`dist/server/index.cjs`) changes live into Reddit.
+
+   The launcher checks the folder, app name and subreddit before running `npm.cmd run dev`. Its child process uses IPv4-first DNS and skips client source maps. These settings apply only to this playtest. If port 5678 is occupied, the launcher warns and exits. Stop the previous playtest with Ctrl+C in its own terminal before switching projects. Open the Reddit URL printed when Devvit reports **Playtest ready**.
+
 3. **Production build (without uploading):**
    ```bash
    npm run build
