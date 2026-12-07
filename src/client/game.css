@@ -1089,3 +1089,197 @@ body {
   color: #ffe1a9;
   font-size: 16px;
 }
+
+/* Phase 5: Daily Mystery notices, upgraded Leaderboard, Streaks, Community & Share */
+.sio-stage--home-column {
+  position: relative;
+}
+.sio-home-secondary {
+  position: absolute;
+  bottom: max(46px, calc(env(safe-area-inset-bottom) + 42px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 440px);
+}
+.sio-home-secondary-btn {
+  border: 1px solid #ff9d42;
+  border-radius: 999px;
+  background: rgba(16, 24, 38, 0.92);
+  color: #fff6e9;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.sio-home-dev-tag {
+  border: 1px solid #455873;
+  border-radius: 999px;
+  background: rgba(16, 24, 38, 0.88);
+  color: #9aafd6;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+.sio-home-notice {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  max-width: min(92vw, 460px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #455873;
+  background: rgba(15, 23, 37, 0.94);
+  color: #dbe8f8;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.35;
+}
+.sio-leaderboard-personal {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #455873;
+  background: rgba(21, 23, 25, 0.88);
+  color: #ffe0ae;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.4;
+}
+.sio-leaderboard-status,
+.sio-leaderboard-empty {
+  color: #d5e4f5;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.sio-leaderboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sio-leaderboard-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 48px 54px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #304159;
+  background: rgba(21, 23, 25, 0.78);
+  color: #f6f4ef;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sio-leaderboard-row--self {
+  border-color: #ff8213;
+  background: rgba(255, 130, 19, 0.16);
+}
+.sio-lb-rank {
+  font-weight: 750;
+  color: #ffb35d;
+}
+.sio-lb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.sio-lb-acc {
+  text-align: right;
+  color: #9aafd6;
+  font-size: 13px;
+}
+.sio-lb-score {
+  text-align: right;
+  font-weight: 750;
+  color: #fff6e9;
+}
+.sio-leaderboard-caller-box {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #304159;
+}
+.sio-leaderboard-caller-heading {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9aafd6;
+  margin-bottom: 6px;
+}
+.sio-results-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sio-results-badge--official {
+  background: rgba(255, 130, 19, 0.18);
+  border: 1px solid #ff8213;
+  color: #ffd39e;
+}
+.sio-results-badge--dev {
+  background: rgba(154, 175, 214, 0.14);
+  border: 1px solid #526583;
+  color: #b7c9e8;
+}
+.sio-meta-card {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #384a64;
+  background: rgba(21, 23, 25, 0.72);
+  color: #d5e4f5;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+.sio-share-preview {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #ff8213;
+  background: rgba(15, 23, 37, 0.92);
+}
+.sio-share-preview-title {
+  color: #ffb35d;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.sio-share-preview-text {
+  margin: 0 0 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #0b111c;
+  color: #f6f4ef;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sio-share-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sio-share-feedback {
+  margin-top: 10px;
+  color: #ffe0ae;
+  font-size: 13px;
+  text-align: center;
+}

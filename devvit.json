@@ -25,18 +25,18 @@
   "menu": {
     "items": [
       {
-        "label": "Create a new post",
-        "description": "something-isoff",
+        "label": "Create / Recover Daily Mystery",
+        "description": "Create or recover today's Something isoff Daily Mystery post",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
       },
       {
-        "label": "Example form",
-        "description": "Show a simple form",
+        "label": "Reset My Dev Test Attempt",
+        "description": "Reset only your own Daily Mystery attempt for today on the test subreddit",
         "location": "subreddit",
         "forUserType": "moderator",
-        "endpoint": "/internal/menu/example-form"
+        "endpoint": "/internal/menu/reset-test-attempt"
       }
     ]
   },
@@ -46,6 +46,14 @@
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install"
   },
+  "scheduler": {
+    "tasks": {
+      "daily-mystery-post": {
+        "endpoint": "/internal/scheduler/daily-post",
+        "cron": "0 0 * * *"
+      }
+    }
+  },
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch"
@@ -54,12 +62,40 @@
     "subreddit": "something_isoff_dev"
   },
   "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "moderator",
+      "asUser": ["SUBMIT_COMMENT"]
+    },
     "http": {
       "domains": ["api.openai.com"]
     }
   },
   "settings": {
     "global": {
+      "enforceDailyLockout": {
+        "type": "boolean",
+        "label": "Enforce strict once-per-day Daily Mystery lockout",
+        "helpText": "Keep false while running developer tests on r/something_isoff_dev; enable for public daily launch.",
+        "defaultValue": false
+      },
+      "enableDailyScheduler": {
+        "type": "boolean",
+        "label": "Enable automatic UTC midnight Daily Mystery post creation",
+        "helpText": "Keep false in development to prevent automatic scheduled subreddit posts.",
+        "defaultValue": false
+      },
+      "dailyEpochUtc": {
+        "type": "string",
+        "label": "Daily Mystery #001 UTC Epoch Date (YYYY-MM-DD)",
+        "defaultValue": "2026-12-01"
+      },
+      "developerTestingUsers": {
+        "type": "string",
+        "label": "Developer tester Reddit usernames/IDs allowed replay when lockout is enabled (comma separated)",
+        "defaultValue": ""
+      },
       "aiEvaluationEnabled": {
         "type": "boolean",
         "label": "Enable private AI evaluation tests",

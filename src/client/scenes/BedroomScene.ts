@@ -1,9 +1,25 @@
 import { dailyId, DAILY_REPLAY_ENABLED } from '../../shared/daily.ts';
-import { dailySaveKey, currentChallenge } from '../services/daily.ts';
+import type {
+  DailyAttemptStateView,
+  DailyCommunityStats,
+  DailyMode,
+  DailyPausedReason,
+  DailyPersonalStats,
+} from '../../shared/dailyContract.ts';
+import {
+  dailySaveKey,
+  fetchDailyResults,
+  fetchSharePreview,
+  postShareScore,
+} from '../services/daily.ts';
 import {
   readCheckpoint,
   type DailyCheckpoint,
 } from '../services/dailyCheckpoint.ts';
+import {
+  DailySessionSync,
+  type DailyCheckpointSource,
+} from '../services/dailySessionSync.ts';
 import * as Phaser from 'phaser';
 import { measureGroundMotion } from '../core/groundMotion.ts';
 import { BEDROOM_MIRROR_CONFIG } from '../core/reflection.ts';
@@ -109,7 +125,10 @@ import {
   ReportModal,
   type ReportModalSubmitOutcome,
 } from '../ui/reportModal.ts';
-import { ResultsModal } from '../ui/resultsModal.ts';
+import {
+  ResultsModal,
+  type ResultsModalDailyMeta,
+} from '../ui/resultsModal.ts';
 import { completedSessionProvider } from '../services/evaluation.ts';
 import { StartMenuOverlay } from '../ui/startMenuOverlay.ts';
 import { SubmitRealityModal } from '../ui/submitRealityModal.ts';
@@ -225,11 +244,15 @@ export class BedroomScene extends Phaser.Scene {
   private resultsModal: ResultsModal | null = null;
   private evaluationGeneration = 0;
   private checkingEvaluation = false;
+  private pendingCompletionMeta: ResultsModalDailyMeta | null = null;
+  private submittingDailyReality = false;
+  private dailySync: DailySessionSync | null = null;
 
   private async checkCompletedReports(): Promise<void> {
     if (
       this.checkingEvaluation ||
-      this.sessionManager.getState() !== 'completed'
+      this.sessionManager.getState() !== 'completed' ||
+      this.pendingCompletionMeta !== null
     )
       return;
     const generation = this.evaluationGeneration;
@@ -243,7 +266,7 @@ export class BedroomScene extends Phaser.Scene {
           ? this.sessionManager.getFinalSummary()
           : await this.sessionManager.evaluateCompletedSession(provider);
       if (generation === this.evaluationGeneration && summary !== null)
-        this.resultsModal?.open(summary);
+        this.resultsModal?.open(summary, this.pendingCompletionMeta);
     } finally {
       if (generation === this.evaluationGeneration) {
         this.checkingEvaluation = false;
@@ -474,6 +497,9 @@ export class BedroomScene extends Phaser.Scene {
         }
       },
       abandon: () => {
+        if (this.dailySync?.isServerDailyActive()) {
+          void this.dailySync.abandon();
+        }
         this.finishDaily(false);
         this.sessionManager.abandonSession();
         this.returnToReadyMenu('home');
@@ -525,6 +551,7 @@ export class BedroomScene extends Phaser.Scene {
         if (res.ok) {
           this.refreshSubmitModal();
           this.syncSessionHud();
+          void this.flushDailyToServer(true);
         }
       },
       onToggleStable: (declared, clearDrafts) => {
@@ -535,6 +562,7 @@ export class BedroomScene extends Phaser.Scene {
         if (res.ok) {
           this.refreshSubmitModal();
           this.syncSessionHud();
+          void this.flushDailyToServer(true);
         }
       },
       onOpenAddDeduction: () => {
@@ -562,20 +590,57 @@ export class BedroomScene extends Phaser.Scene {
       void this.openDaily();
     });
 
+    this.dailySync = new DailySessionSync({
+      onStatusUpdated: (status) => {
+        this.startMenuOverlay?.setDailyStatus(status);
+      },
+      onNotice: (message) => {
+        this.startMenuOverlay?.setNoticeMessage(message);
+      },
+      onServerAttemptReconcile: (attempt) => {
+        this.reconcileFromServerAttempt(attempt);
+      },
+      onServerSessionCompleted: (payload) => {
+        this.closeAllGameplayModals();
+        this.transitionOverlay?.finish();
+        this.submittingDailyReality = false;
+        this.pendingCompletionMeta = this.buildResultsMeta({
+          challengeNumber: this.dailySync?.getStatus()?.targetDisplayNumber,
+          mode: payload.mode,
+          rank: payload.rank,
+          totalParticipants: payload.totalParticipants,
+          personalStats: payload.personalStats,
+          communityStats: payload.communityStats,
+        });
+        this.resultsModal?.open(payload.summary, this.pendingCompletionMeta);
+        this.syncSessionHud();
+      },
+      onServerAttemptExpired: (message) => {
+        this.submittingDailyReality = false;
+        this.startMenuOverlay?.setNoticeMessage(message);
+        this.returnToReadyMenu('home');
+      },
+    });
+
     this.resultsModal = new ResultsModal(this, {
       onRetryEvaluation: () => {
         void this.checkCompletedReports();
       },
       onMainMenu: () => {
+        this.pendingCompletionMeta = null;
         this.resultsModal?.close();
         this.returnToReadyMenu('home');
+        void this.dailySync?.refreshStatus();
       },
     });
 
     const menuCallbacks = {
       canContinue: () => !!readCheckpoint(dailySaveKey(dailyId()), dailyId()),
-      onStartSession: () => {
-        void this.openDaily();
+      onStartSession: (mode?: DailyMode) => {
+        void this.openDaily(mode);
+      },
+      onViewResults: () => {
+        void this.openCompletedDailyResults();
       },
       onStartTutorial: () => this.startSessionManifest(SESSION_TUTORIAL),
       onToggleReducedMotion: (reduced: boolean) => {
@@ -589,6 +654,7 @@ export class BedroomScene extends Phaser.Scene {
     } else {
       this.startMenuOverlay = new StartMenuOverlay(this, menuCallbacks);
     }
+    void this.dailySync.refreshStatus();
 
     this.debugOverlay = new DebugOverlay(this, this.room, builtRoom.objects, {
       onResetInvestigation: () => this.resetPracticeScenario(),
@@ -652,8 +718,13 @@ export class BedroomScene extends Phaser.Scene {
           if (summary.mode === 'tutorial') {
             this.returnToReadyMenu('home');
           } else {
-            this.resultsModal?.open(summary);
-            if (summary.mode === 'standard') void this.checkCompletedReports();
+            this.resultsModal?.open(summary, this.pendingCompletionMeta);
+            if (
+              summary.mode === 'standard' &&
+              this.pendingCompletionMeta === null
+            ) {
+              void this.checkCompletedReports();
+            }
           }
           this.syncSessionHud();
         },
@@ -784,9 +855,15 @@ export class BedroomScene extends Phaser.Scene {
     this.input.on('pointerdown', this.onWorldPointerDownHandler);
 
     // Suspend investigation simulation when browser tab / WebView hides
-    window.addEventListener('pagehide', this.saveDaily);
+    window.addEventListener('pagehide', this.onPageHideDailySync);
     this.onVisibilityChangeHandler = () => {
-      if (document.hidden) this.saveDaily();
+      if (document.hidden) {
+        if (this.dailySync?.isServerDailyActive()) {
+          void this.flushDailyToServer(true, true);
+        } else {
+          this.saveDaily();
+        }
+      }
       if (typeof document !== 'undefined') {
         this.simulationPaused = document.hidden;
         this.sessionManager.setPaused(document.hidden);
@@ -865,7 +942,13 @@ export class BedroomScene extends Phaser.Scene {
 
     // Clamp delta to prevent large time jumps after focus return
     const wallNow = performance.now();
-    if (this.activeDay && wallNow - this.lastSave >= 1000) this.saveDaily();
+    if (
+      this.dailySync?.isOfflineFallback() &&
+      this.activeDay &&
+      wallNow - this.lastSave >= 1000
+    ) {
+      this.saveDaily();
+    }
     const deadlineDt =
       this.previousFrameWallTime === null
         ? delta / 1000
@@ -1096,11 +1179,24 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     // 3. Step InvestigationSessionManager timer & transitions AFTER AnomalyEngine snapshots update
+    const finalizingServerAutoSubmit =
+      Boolean(this.dailySync?.isServerDailyActive()) &&
+      snapBefore.state === 'finalizing_deductions' &&
+      snapBefore.finalizingRemainingSeconds - deadlineDt <= 0.02;
+
     this.sessionManager.tick(
-      snapBefore.state === 'finalizing_deductions' ? deadlineDt : dt,
+      snapBefore.state === 'finalizing_deductions'
+        ? finalizingServerAutoSubmit
+          ? 0
+          : deadlineDt
+        : dt,
       this.anomalyEngine
     );
     const snapAfter = this.sessionManager.getSnapshot();
+
+    if (finalizingServerAutoSubmit && !this.submittingDailyReality) {
+      void this.submitDailyRealityToServer(true);
+    }
 
     if (
       snapAfter.state === 'finalizing_deductions' &&
@@ -1112,6 +1208,28 @@ export class BedroomScene extends Phaser.Scene {
       if (!(this.reportModal?.isOpen() ?? false)) {
         this.openSubmitRealityModal();
       }
+      void this.flushDailyToServer(true);
+    }
+
+    if (
+      this.dailySync?.isServerDailyActive() &&
+      snapAfter.state === 'investigating' &&
+      !explorationFrozen
+    ) {
+      this.dailySync.recordStep({
+        wallNowMs: wallNow,
+        realityElapsedSeconds: snapAfter.realityElapsedSeconds,
+        ground: { x: groundX, y: groundY },
+        facing: this.facing,
+        moving: isMoving,
+        inspectId: this.inspectionModal?.getActiveObjectId() ?? null,
+        deskNotebookOpen:
+          this.stateStore.getState('desk').deskFocus === 'notebook',
+      });
+    }
+
+    if (this.dailySync?.shouldPeriodicFlush(wallNow)) {
+      void this.flushDailyToServer(false);
     }
 
     if (snapAfter.state === 'reality_transition') {
@@ -1296,7 +1414,76 @@ export class BedroomScene extends Phaser.Scene {
   private dailyStarting = false;
   private lastSave = 0;
   private dailyOwner = '';
+
+  private buildResultsMeta(params: {
+    readonly challengeNumber?: number | undefined;
+    readonly mode: DailyMode | null;
+    readonly rank: number | null;
+    readonly totalParticipants: number;
+    readonly personalStats: DailyPersonalStats | null;
+    readonly communityStats: DailyCommunityStats | null;
+  }): ResultsModalDailyMeta {
+    return {
+      ...(params.challengeNumber !== undefined
+        ? { dailyChallengeNumber: params.challengeNumber }
+        : {}),
+      dailyAttemptMode: params.mode,
+      rank: params.rank,
+      totalParticipants: params.totalParticipants,
+      personalStats: params.personalStats,
+      communityStats: params.communityStats,
+      ...(params.mode === 'official'
+        ? {
+            onRequestSharePreview: () => fetchSharePreview(),
+            onConfirmShare: () => postShareScore(),
+          }
+        : {}),
+    };
+  }
+
+  private buildCheckpointSource(): DailyCheckpointSource | null {
+    if (!this.previousMotionGround) return null;
+    const checkpoint = this.sessionManager.checkpoint();
+    let pausedReason: DailyPausedReason = 'none';
+    if (this.reportModal?.isOpen()) pausedReason = 'report';
+    else if (this.pauseMenu?.isOpen() || this.menuPaused) pausedReason = 'menu';
+    return {
+      snapshot: this.sessionManager.getSnapshot(),
+      ground: this.previousMotionGround,
+      facing: this.facing,
+      objects: [...this.stateStore.getAllStates()],
+      engine: this.anomalyEngine.checkpoint(),
+      draftsByReality: checkpoint.draftsByReality,
+      stableByReality: checkpoint.stableByReality,
+      transitionRemainingSeconds: checkpoint.transitionRemainingSeconds,
+      paused:
+        this.menuPaused ||
+        (this.reportModal?.isOpen() ?? false) ||
+        checkpoint.state === 'reviewing_deductions',
+      pausedReason,
+    };
+  }
+
+  private async flushDailyToServer(
+    force: boolean,
+    keepalive = false
+  ): Promise<void> {
+    if (!this.dailySync?.isServerDailyActive()) return;
+    const source = this.buildCheckpointSource();
+    if (source === null) return;
+    await this.dailySync.flushCheckpoint(source, { force, keepalive });
+  }
+
+  private onPageHideDailySync = (): void => {
+    if (this.dailySync?.isServerDailyActive()) {
+      void this.flushDailyToServer(true, true);
+    } else {
+      this.saveDaily();
+    }
+  };
+
   private saveDaily = (): void => {
+    if (!this.dailySync?.isOfflineFallback()) return;
     if (!this.activeDay || !this.previousMotionGround) return;
     const session = this.sessionManager.checkpoint();
     if (['ready', 'completed', 'tutorial', 'abandoned'].includes(session.state))
@@ -1324,7 +1511,8 @@ export class BedroomScene extends Phaser.Scene {
     }
     this.lastSave = performance.now();
   };
-  private finishDaily(completed: boolean) {
+
+  private finishDaily(completed: boolean): void {
     if (!this.activeDay) return;
     try {
       const key = dailySaveKey(this.activeDay);
@@ -1340,20 +1528,128 @@ export class BedroomScene extends Phaser.Scene {
     }
     this.activeDay = null;
   }
-  private async openDaily() {
+
+  private applyServerAttemptView(attempt: DailyAttemptStateView): void {
+    this.pendingCompletionMeta = null;
+    this.startSessionManifest(attempt.manifest);
+    this.activeDay = attempt.challengeId;
+
+    const current = this.sessionManager.checkpoint();
+    this.sessionManager.resume({
+      ...current,
+      state: attempt.state,
+      currentRealityIndex: attempt.currentRealityIndex,
+      realityElapsedSeconds: attempt.realityElapsedSeconds,
+      realityRemainingSeconds: attempt.realityRemainingSeconds,
+      finalizingRemainingSeconds: attempt.finalizingRemainingSeconds,
+      totalInvestigationSeconds: attempt.totalInvestigationSeconds,
+      transitionRemainingSeconds: attempt.transitionRemainingSeconds,
+      draftsByReality: attempt.draftsByReality.map(([idx, list]) => [
+        idx,
+        [...list],
+      ]),
+      stableByReality: [...attempt.stableByReality],
+      lockedResults: [...attempt.lockedResults],
+    });
+    this.anomalyEngine.resume(attempt.engine);
+    for (const [id, state] of attempt.objects) {
+      this.stateStore.setState(id, state);
+      this.renderedObjectsById.get(id)?.applyRuntimeState(state, false);
+    }
+    this.facing = attempt.facing;
+    this.resetPlayerToPosition(attempt.ground);
+
+    if (attempt.state === 'finalizing_deductions') {
+      this.openSubmitRealityModal();
+    } else if (attempt.paused && attempt.state === 'investigating') {
+      this.openPauseMenu();
+    }
+    this.syncSessionHud();
+  }
+
+  private reconcileFromServerAttempt(attempt: DailyAttemptStateView): void {
+    const localSnap = this.sessionManager.getSnapshot();
+    if (localSnap.state === 'ready' || localSnap.state === 'completed') return;
+    this.closeAllGameplayModals();
+    this.applyServerAttemptView(attempt);
+  }
+
+  private async openCompletedDailyResults(): Promise<void> {
     if (this.dailyStarting) return;
     this.dailyStarting = true;
     try {
-      const day = await currentChallenge().catch(() => dailyId());
+      const results = await fetchDailyResults();
       if (!this.startMenuOverlay?.isVisible()) return;
+      if (results.summary === null) {
+        this.startMenuOverlay?.setNoticeMessage(
+          'No completed Daily Mystery results found yet.'
+        );
+        return;
+      }
+      this.pendingCompletionMeta = this.buildResultsMeta({
+        challengeNumber: results.displayNumber,
+        mode: results.mode,
+        rank: results.rank,
+        totalParticipants: results.totalParticipants,
+        personalStats: results.personalStats,
+        communityStats: results.communityStats,
+      });
+      this.startMenuOverlay?.setVisible(false);
+      this.resultsModal?.open(results.summary, this.pendingCompletionMeta);
+    } catch {
+      this.startMenuOverlay?.setNoticeMessage(
+        'Unable to load Daily Mystery results right now.'
+      );
+    } finally {
+      this.dailyStarting = false;
+    }
+  }
+
+  private async openDaily(requestedMode?: DailyMode): Promise<void> {
+    if (this.dailyStarting || !this.dailySync) return;
+    this.dailyStarting = true;
+    try {
+      const outcome = await this.dailySync.openOrStartDaily(requestedMode);
+      if (!this.startMenuOverlay?.isVisible()) return;
+
+      if (outcome.kind === 'blocked') {
+        this.startMenuOverlay?.setNoticeMessage(outcome.message);
+        return;
+      }
+
+      if (outcome.kind === 'completed' && outcome.status.completedSummary) {
+        this.pendingCompletionMeta = this.buildResultsMeta({
+          challengeNumber: outcome.status.targetDisplayNumber,
+          mode: outcome.status.completedAttemptMode,
+          rank: outcome.status.completedRank,
+          totalParticipants: outcome.status.completedTotalParticipants,
+          personalStats: outcome.status.personalStats,
+          communityStats: outcome.status.communityStats,
+        });
+        this.startMenuOverlay?.setVisible(false);
+        this.resultsModal?.open(
+          outcome.status.completedSummary,
+          this.pendingCompletionMeta
+        );
+        return;
+      }
+
+      if (outcome.kind === 'server') {
+        this.applyServerAttemptView(outcome.attempt);
+        return;
+      }
+
+      // Offline fallback ONLY when backend is completely unreachable (local static dist server)
+      const day = dailyId();
       const key = dailySaveKey(day);
       const saved = readCheckpoint(key, day);
       if (
         !DAILY_REPLAY_ENABLED &&
         !saved &&
         localStorage.getItem(key + ':completed')
-      )
+      ) {
         return;
+      }
       let seed = saved?.seed ?? day;
       if (!saved && DAILY_REPLAY_ENABLED) {
         try {
@@ -1366,6 +1662,7 @@ export class BedroomScene extends Phaser.Scene {
           seed = day + ':' + crypto.randomUUID();
         }
       }
+      this.pendingCompletionMeta = null;
       this.startSessionManifest(createRandomStandardSession(seed));
       this.activeDay = day;
       this.dailyOwner = crypto.randomUUID();
@@ -1402,6 +1699,8 @@ export class BedroomScene extends Phaser.Scene {
   private startSessionManifest(manifest: SessionManifest): void {
     this.evaluationGeneration += 1;
     this.checkingEvaluation = false;
+    this.submittingDailyReality = false;
+    this.dailySync?.clearActiveSession();
     this.resultsModal?.setCheckingEvaluation(false);
     const check = validateSessionManifest(
       manifest,
@@ -1439,6 +1738,8 @@ export class BedroomScene extends Phaser.Scene {
   private returnToReadyMenu(page: 'home' | 'how-to-play'): void {
     this.evaluationGeneration += 1;
     this.checkingEvaluation = false;
+    this.submittingDailyReality = false;
+    this.dailySync?.clearActiveSession();
     this.resultsModal?.setCheckingEvaluation(false);
     this.closeAllGameplayModals();
     this.resultsModal?.close();
@@ -1520,6 +1821,7 @@ export class BedroomScene extends Phaser.Scene {
       state === 'finalizing_deductions'
     );
     this.tutorialController.onMenuOpened();
+    void this.dailySync?.syncPause(true, 'menu');
   }
 
   private resumeInvestigation(): void {
@@ -1534,12 +1836,17 @@ export class BedroomScene extends Phaser.Scene {
       this.sessionManager.closeReview();
     this.inputController?.resetAll();
     this.syncSessionHud();
+    void this.dailySync?.syncPause(false, 'none');
   }
 
   private handleHudSubmitAction(): void {
     const snap = this.sessionManager.getSnapshot();
     if (snap.state === 'orientation') {
+      this.dailySync?.noteBeginInvestigation(
+        this.anomalyEngine.getEffectiveClockSeconds()
+      );
       this.sessionManager.finishOrientation();
+      void this.flushDailyToServer(true);
       return;
     }
 
@@ -1944,6 +2251,19 @@ export class BedroomScene extends Phaser.Scene {
       outcome.nextState.isOpen,
       'player'
     );
+    if (
+      this.dailySync?.isServerDailyActive() &&
+      this.sessionManager.getState() === 'investigating'
+    ) {
+      this.dailySync.recordObjectAction(
+        objectId,
+        actionId,
+        outcome.nextState.isOn,
+        outcome.nextState.isOpen,
+        this.sessionManager.getSnapshot().realityElapsedSeconds
+      );
+      void this.flushDailyToServer(true);
+    }
 
     const rendered = this.renderedObjectsById.get(objectId);
     if (rendered !== undefined) {
@@ -2003,6 +2323,18 @@ export class BedroomScene extends Phaser.Scene {
     if (def === undefined || this.inspectionModal === null) return;
 
     this.anomalyEngine.notifyObjectInspected(objectId);
+    if (
+      this.dailySync?.isServerDailyActive() &&
+      this.sessionManager.getState() === 'investigating' &&
+      this.previousMotionGround
+    ) {
+      this.dailySync.recordInspect(
+        objectId,
+        this.sessionManager.getSnapshot().realityElapsedSeconds,
+        this.previousMotionGround
+      );
+      void this.flushDailyToServer(true);
+    }
     this.soundService?.playCue('desk-inspect');
     if (this.tutorialController.isActive()) {
       this.tutorialController.onObjectInspected();
@@ -2092,6 +2424,9 @@ export class BedroomScene extends Phaser.Scene {
 
     this.sessionManager.setReportWriting(true);
     this.playerBody?.setVelocity(0, 0);
+    if (this.sessionManager.getState() === 'investigating') {
+      void this.dailySync?.syncPause(true, 'report');
+    }
     this.reportModal.open({
       mode,
       ...(initialObjectId !== undefined ? { initialObjectId } : {}),
@@ -2117,6 +2452,7 @@ export class BedroomScene extends Phaser.Scene {
     }
 
     this.virtualControls?.setSuppressed(false);
+    void this.dailySync?.syncPause(false, 'none');
   }
 
   private handleReportModalSubmit(
@@ -2234,6 +2570,7 @@ export class BedroomScene extends Phaser.Scene {
         };
       }
       this.syncSessionHud();
+      void this.flushDailyToServer(true);
       return {
         accepted: true,
         feedbackMessage: 'Deduction draft updated.',
@@ -2262,6 +2599,7 @@ export class BedroomScene extends Phaser.Scene {
       objectId: submission.objectId,
     });
     this.syncSessionHud();
+    void this.flushDailyToServer(true);
 
     return {
       accepted: true,
@@ -2350,6 +2688,12 @@ export class BedroomScene extends Phaser.Scene {
     ) {
       return;
     }
+
+    if (this.dailySync?.isServerDailyActive()) {
+      void this.submitDailyRealityToServer(false);
+      return;
+    }
+
     const capturedSnapshots = this.anomalyEngine.getSnapshots();
 
     if (this.tutorialController.isActive()) {
@@ -2365,6 +2709,60 @@ export class BedroomScene extends Phaser.Scene {
       this.anomalyEngine,
       capturedSnapshots
     );
+  }
+
+  private async submitDailyRealityToServer(timedOut: boolean): Promise<void> {
+    if (!this.dailySync || this.submittingDailyReality) return;
+    this.submittingDailyReality = true;
+    try {
+      const snap = this.sessionManager.getSnapshot();
+      const response = await this.dailySync.submitReality({
+        realityIndex: snap.currentRealityIndex,
+        timedOut,
+        realityElapsedSeconds: snap.realityElapsedSeconds,
+        declaredStable: this.sessionManager.isCurrentRealityDeclaredStable(),
+        drafts: this.sessionManager.getDraftsForCurrentReality(),
+        objects: [...this.stateStore.getAllStates()],
+      });
+
+      this.submitRealityModal?.close();
+      this.pauseMenu?.close();
+      this.menuPaused = false;
+      this.sessionManager.setMenuPaused(false);
+
+      if (response === null) return;
+
+      if (response.completed && response.completedSummary !== null) {
+        this.pendingCompletionMeta = this.buildResultsMeta({
+          challengeNumber: this.dailySync.getStatus()?.targetDisplayNumber,
+          mode: response.completedAttemptMode,
+          rank: response.completedRank,
+          totalParticipants: response.completedTotalParticipants,
+          personalStats: response.personalStats,
+          communityStats: response.communityStats,
+        });
+        this.sessionManager.applyAuthoritativeRealityResult(
+          response.lockedResult,
+          response.completedSummary
+        );
+      } else {
+        this.sessionManager.applyAuthoritativeRealityResult(
+          response.lockedResult
+        );
+      }
+    } catch (error) {
+      console.error('Failed to submit daily reality:', error);
+      this.startMenuOverlay?.setNoticeMessage(
+        'Connection interrupted while submitting reality. Please try again.'
+      );
+      if (this.sessionManager.getState() === 'finalizing_deductions') {
+        this.openSubmitRealityModal();
+      } else {
+        this.openPauseMenu();
+      }
+    } finally {
+      this.submittingDailyReality = false;
+    }
   }
 
   private stepZoom(direction: 'in' | 'out'): void {
@@ -2551,8 +2949,12 @@ export class BedroomScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
-    this.saveDaily();
-    window.removeEventListener('pagehide', this.saveDaily);
+    if (this.dailySync?.isServerDailyActive()) {
+      void this.flushDailyToServer(true, true);
+    } else {
+      this.saveDaily();
+    }
+    window.removeEventListener('pagehide', this.onPageHideDailySync);
     if (this.interpreterWarmupTimerId !== null) {
       window.clearTimeout(this.interpreterWarmupTimerId);
       this.interpreterWarmupTimerId = null;

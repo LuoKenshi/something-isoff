@@ -1,4 +1,11 @@
 import * as Phaser from 'phaser';
+import type {
+  DailyCommunityStats,
+  DailyMode,
+  DailyPersonalStats,
+  DailySharePreviewResponse,
+  DailyShareResponse,
+} from '../../shared/dailyContract.ts';
 import { DEFAULT_ANOMALY_REGISTRY } from '../core/anomalyDefinitions.ts';
 import { getReportableObjectLabel } from '../core/deduction.ts';
 import type {
@@ -6,10 +13,22 @@ import type {
   RealityEvaluationResult,
   SessionEvaluationSummary,
 } from '../core/sessionTypes.ts';
+import { copyScorecardText } from '../services/daily.ts';
 
 export type ResultsModalCallbacks = {
   readonly onMainMenu: () => void;
   readonly onRetryEvaluation?: () => void;
+};
+
+export type ResultsModalDailyMeta = {
+  readonly dailyChallengeNumber?: number;
+  readonly dailyAttemptMode?: DailyMode | null;
+  readonly rank?: number | null;
+  readonly totalParticipants?: number;
+  readonly personalStats?: DailyPersonalStats | null;
+  readonly communityStats?: DailyCommunityStats | null;
+  readonly onRequestSharePreview?: () => Promise<DailySharePreviewResponse>;
+  readonly onConfirmShare?: () => Promise<DailyShareResponse>;
 };
 
 type ResultsViewMode = 'summary' | 'review';
@@ -62,12 +81,8 @@ function getSubjectDisplay(d: LockedDeductionOutcome): string {
 
 /**
  * Simplified primary Results screen paired with a dedicated, bounded, scrollable
- * reality-by-reality Investigation Review overlay.
- *
- * Uses native DOM layout (fixed header, flex scrollable body, fixed footer) so
- * long player reports and multiple explanations wrap and scroll reliably across
- * desktop and mobile WebViews without overflowing footer navigation buttons or
- * using deprecated Phaser masks.
+ * reality-by-reality Investigation Review overlay plus official ranking, streaks,
+ * community overview, and spoiler-free Reddit comment scorecard sharing.
  */
 export class ResultsModal {
   readonly objects: Phaser.GameObjects.GameObject[] = [];
@@ -85,10 +100,15 @@ export class ResultsModal {
   private readonly footerEl: HTMLDivElement;
 
   private summary: SessionEvaluationSummary | null = null;
+  private dailyMeta: ResultsModalDailyMeta | null = null;
   private viewMode: ResultsViewMode = 'summary';
   private realityCursor = 0;
   private openFlag = false;
   private checkingEvaluation = false;
+  private sharePreview: DailySharePreviewResponse | null = null;
+  private sharePreviewOpen = false;
+  private shareBusy = false;
+  private shareResultMessage: string | null = null;
 
   setCheckingEvaluation(checking: boolean): void {
     this.checkingEvaluation = checking;
@@ -119,7 +139,6 @@ export class ResultsModal {
     this.panelEl.setAttribute('aria-modal', 'true');
     this.panelEl.setAttribute('aria-label', 'Investigation Results');
 
-    // 1. Fixed Header
     this.headerEl = document.createElement('div');
     this.headerEl.className = 'nl-results-header';
 
@@ -154,11 +173,9 @@ export class ResultsModal {
     );
     this.headerEl.append(this.titleEl, this.realityNavEl);
 
-    // 2. Scrollable Content Region
     this.scrollEl = document.createElement('div');
     this.scrollEl.className = 'nl-results-scroll';
 
-    // 3. Fixed Footer
     this.footerEl = document.createElement('div');
     this.footerEl.className = 'nl-results-footer';
 
@@ -171,11 +188,19 @@ export class ResultsModal {
     return this.openFlag;
   }
 
-  open(summary: SessionEvaluationSummary): void {
+  open(
+    summary: SessionEvaluationSummary,
+    dailyMeta?: ResultsModalDailyMeta | null
+  ): void {
     this.openFlag = true;
     this.summary = summary;
+    this.dailyMeta = dailyMeta ?? null;
     this.viewMode = 'summary';
     this.realityCursor = 0;
+    this.sharePreview = null;
+    this.sharePreviewOpen = false;
+    this.shareBusy = false;
+    this.shareResultMessage = null;
     this.backdropEl.hidden = false;
     this.render();
   }
@@ -215,6 +240,64 @@ export class ResultsModal {
     this.render();
   }
 
+  private async handleOpenSharePreview(): Promise<void> {
+    if (!this.dailyMeta?.onRequestSharePreview || this.shareBusy) return;
+    this.shareBusy = true;
+    this.shareResultMessage = null;
+    this.render();
+    try {
+      this.sharePreview = await this.dailyMeta.onRequestSharePreview();
+      this.sharePreviewOpen = true;
+    } catch {
+      this.shareResultMessage =
+        'Unable to prepare scorecard preview right now.';
+    } finally {
+      this.shareBusy = false;
+      this.render();
+    }
+  }
+
+  private async handleConfirmSharePost(): Promise<void> {
+    if (!this.dailyMeta?.onConfirmShare || this.shareBusy) return;
+    this.shareBusy = true;
+    this.shareResultMessage = null;
+    this.render();
+    try {
+      const response = await this.dailyMeta.onConfirmShare();
+      if (response.shared) {
+        this.shareResultMessage =
+          'Scorecard posted to the Daily Mystery score thread!';
+        if (this.sharePreview) {
+          this.sharePreview = {
+            ...this.sharePreview,
+            alreadyShared: true,
+            shareBlockedReason: 'Already shared.',
+          };
+        }
+      } else {
+        this.shareResultMessage =
+          response.fallbackReason ??
+          'Unable to post automatically. Use Copy Score below to share manually.';
+        if (response.scoreText && !this.sharePreview) {
+          this.sharePreview = {
+            challengeId: '',
+            displayNumber: this.dailyMeta.dailyChallengeNumber ?? 1,
+            scoreText: response.scoreText,
+            alreadyShared: response.alreadyShared,
+            pinnedCommentExists: true,
+            shareBlockedReason: response.fallbackReason ?? null,
+          };
+        }
+      }
+    } catch {
+      this.shareResultMessage =
+        'Failed to post scorecard comment. You can still copy your scorecard below.';
+    } finally {
+      this.shareBusy = false;
+      this.render();
+    }
+  }
+
   private render(): void {
     const s = this.summary;
     if (s === null) return;
@@ -231,8 +314,17 @@ export class ResultsModal {
   }
 
   private renderSummaryView(s: SessionEvaluationSummary): void {
+    const meta = this.dailyMeta;
+    const dayStr =
+      meta?.dailyChallengeNumber !== undefined
+        ? `#${String(Math.max(1, meta.dailyChallengeNumber)).padStart(3, '0')}`
+        : null;
     this.titleEl.textContent =
-      s.status === 'abandoned' ? 'Session Ended' : 'Your results';
+      s.status === 'abandoned'
+        ? 'Session Ended'
+        : dayStr !== null
+          ? `Daily Mystery ${dayStr}`
+          : 'Your results';
     this.realityNavEl.hidden = true;
 
     const m = s.provisionalMetrics;
@@ -253,6 +345,21 @@ export class ResultsModal {
       : `${m.provisionalScore} / 1000`;
 
     heroEl.appendChild(scoreVal);
+
+    if (meta?.dailyAttemptMode === 'official' && !pending) {
+      const badge = document.createElement('div');
+      badge.className = 'sio-results-badge sio-results-badge--official';
+      badge.textContent =
+        meta.rank !== null && meta.rank !== undefined
+          ? `Official Rank #${meta.rank} of ${meta.totalParticipants ?? meta.rank}`
+          : 'Official Ranked Score';
+      heroEl.appendChild(badge);
+    } else if (meta?.dailyAttemptMode === 'dev-replay') {
+      const badge = document.createElement('div');
+      badge.className = 'sio-results-badge sio-results-badge--dev';
+      badge.textContent = 'Developer Replay (Unranked)';
+      heroEl.appendChild(badge);
+    }
 
     const metricsList = document.createElement('div');
     metricsList.className = 'nl-stats-list';
@@ -282,6 +389,50 @@ export class ResultsModal {
 
     this.scrollEl.append(heroEl);
     if (!pending) this.scrollEl.append(metricsList);
+
+    if (
+      !pending &&
+      meta?.personalStats &&
+      meta.personalStats.totalCompleted > 0
+    ) {
+      const ps = meta.personalStats;
+      const streakCard = document.createElement('div');
+      streakCard.className = 'sio-meta-card';
+      const bestText =
+        ps.personalBestScore !== null ? `${ps.personalBestScore} / 1000` : '—';
+      streakCard.textContent = `Streak: ${ps.currentStreak} ${ps.currentStreak === 1 ? 'day' : 'days'} (Best ${ps.bestStreak}) · Personal Best: ${bestText} · Completed: ${ps.totalCompleted}`;
+      this.scrollEl.append(streakCard);
+    }
+
+    if (
+      !pending &&
+      meta?.communityStats &&
+      meta.communityStats.completions > 0
+    ) {
+      const cs = meta.communityStats;
+      const commCard = document.createElement('div');
+      commCard.className = 'sio-meta-card';
+      const avgScoreText =
+        cs.averageScore !== null ? `${cs.averageScore} / 1,000` : '—';
+      const avgAccText =
+        cs.accuracyAveragePercent !== null
+          ? `${cs.accuracyAveragePercent}%`
+          : '—';
+      commCard.textContent = `Community: ${cs.completions} completed · Avg ${avgScoreText} (${avgAccText} accuracy) · Perfect 1,000s: ${cs.perfectScores}`;
+      this.scrollEl.append(commCard);
+    }
+
+    if (this.sharePreviewOpen && this.sharePreview !== null) {
+      this.renderSharePreviewBox(this.sharePreview);
+    }
+
+    if (this.shareResultMessage !== null) {
+      const msg = document.createElement('p');
+      msg.className = 'sio-share-feedback';
+      msg.textContent = this.shareResultMessage;
+      this.scrollEl.append(msg);
+    }
+
     if (pending) {
       const notice = document.createElement('p');
       notice.className = 'nl-review-note';
@@ -316,7 +467,88 @@ export class ResultsModal {
     menuBtn.textContent = 'Main Menu';
     menuBtn.addEventListener('click', () => this.callbacks.onMainMenu());
 
-    this.footerEl.append(menuBtn, reviewBtn);
+    this.footerEl.append(menuBtn);
+
+    if (
+      !pending &&
+      meta?.dailyAttemptMode === 'official' &&
+      meta.onRequestSharePreview !== undefined
+    ) {
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'nl-btn';
+      shareBtn.textContent = this.shareBusy
+        ? 'Loading...'
+        : 'Share to Comments';
+      shareBtn.disabled = this.shareBusy;
+      shareBtn.addEventListener('click', () => {
+        void this.handleOpenSharePreview();
+      });
+      this.footerEl.append(shareBtn);
+    }
+
+    this.footerEl.append(reviewBtn);
+  }
+
+  private renderSharePreviewBox(preview: DailySharePreviewResponse): void {
+    const box = document.createElement('div');
+    box.className = 'sio-share-preview';
+
+    const title = document.createElement('div');
+    title.className = 'sio-share-preview-title';
+    title.textContent = 'Spoiler-Free Scorecard Preview';
+
+    const pre = document.createElement('pre');
+    pre.className = 'sio-share-preview-text';
+    pre.textContent = preview.scoreText;
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'sio-share-preview-actions';
+
+    if (!preview.alreadyShared && preview.pinnedCommentExists) {
+      const postBtn = document.createElement('button');
+      postBtn.type = 'button';
+      postBtn.className = 'nl-btn nl-btn-primary';
+      postBtn.textContent = this.shareBusy
+        ? 'Posting...'
+        : 'Post to Score Thread';
+      postBtn.disabled = this.shareBusy;
+      postBtn.addEventListener('click', () => {
+        void this.handleConfirmSharePost();
+      });
+      btnRow.append(postBtn);
+    } else if (preview.shareBlockedReason) {
+      const reasonEl = document.createElement('p');
+      reasonEl.className = 'nl-review-note';
+      reasonEl.textContent = preview.shareBlockedReason;
+      box.append(reasonEl);
+    }
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'nl-btn';
+    copyBtn.textContent = 'Copy Score';
+    copyBtn.addEventListener('click', () => {
+      void copyScorecardText(preview.scoreText).then((copied) => {
+        this.shareResultMessage = copied
+          ? 'Scorecard copied to clipboard!'
+          : 'Clipboard unavailable in this browser context.';
+        this.render();
+      });
+    });
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'nl-btn';
+    cancelBtn.textContent = 'Close Preview';
+    cancelBtn.addEventListener('click', () => {
+      this.sharePreviewOpen = false;
+      this.render();
+    });
+
+    btnRow.append(copyBtn, cancelBtn);
+    box.append(title, pre, btnRow);
+    this.scrollEl.append(box);
   }
 
   private renderReviewView(s: SessionEvaluationSummary): void {
@@ -357,7 +589,6 @@ export class ResultsModal {
   }
 
   private renderRealityContent(r: RealityEvaluationResult): void {
-    // Stable realities: prominent concise confirmation without empty Missed sections
     if (r.wasActuallyStable) {
       const banner = document.createElement('div');
       banner.className = 'nl-stable-banner';
@@ -392,7 +623,6 @@ export class ResultsModal {
       return;
     }
 
-    // Anomalous reality: 1. Player deductions first
     const dedHeading = document.createElement('h3');
     dedHeading.className = 'nl-section-heading';
     dedHeading.textContent = 'Your reports';
@@ -418,84 +648,56 @@ export class ResultsModal {
       card.append(statusRow, quote, expl);
       this.scrollEl.appendChild(card);
     } else if (r.lockedDeductions.length === 0) {
-      const noneNote = document.createElement('p');
-      noneNote.className = 'nl-review-note';
-      noneNote.textContent = 'No reports were submitted for this reality.';
-      this.scrollEl.appendChild(noneNote);
+      const empty = document.createElement('p');
+      empty.className = 'nl-review-note';
+      empty.textContent = 'You did not submit any reports for this reality.';
+      this.scrollEl.appendChild(empty);
     } else {
       this.renderDeductionCards(r.lockedDeductions);
     }
 
-    // 2. Missed anomalies second (genuinely missed only; never partial or discovered)
-    const genuinelyMissed = r.anomalyBreakdown.filter(
-      (a) => !a.discovered && !a.partialCompoundOnly
-    );
+    const missed = r.anomalyBreakdown.filter((a) => !a.discovered);
+    if (missed.length > 0) {
+      const missedHeading = document.createElement('h3');
+      missedHeading.className = 'nl-section-heading';
+      missedHeading.textContent = 'Things you missed';
+      this.scrollEl.appendChild(missedHeading);
 
-    if (genuinelyMissed.length === 0) {
-      const allFound = document.createElement('p');
-      allFound.className = 'nl-review-note nl-all-found';
-      allFound.textContent = '✓ You found everything unusual in this reality.';
-      this.scrollEl.appendChild(allFound);
-      return;
-    }
+      for (const anomaly of missed) {
+        const def = DEFAULT_ANOMALY_REGISTRY.get(anomaly.anomalyId);
+        const card = document.createElement('div');
+        card.className = 'nl-missed-card';
 
-    const missedHeading = document.createElement('h3');
-    missedHeading.className = 'nl-section-heading';
-    missedHeading.textContent = 'Things you missed';
-    this.scrollEl.appendChild(missedHeading);
+        const titleEl = document.createElement('div');
+        titleEl.className = 'nl-missed-title';
+        titleEl.textContent = def?.internalName ?? anomaly.internalName;
 
-    for (const anomaly of genuinelyMissed) {
-      const card = document.createElement('div');
-      card.className = 'nl-missed-card';
-
-      const def = DEFAULT_ANOMALY_REGISTRY.get(anomaly.anomalyId);
-
-      const title = document.createElement('div');
-      title.className = 'nl-missed-title';
-      title.textContent = def?.internalName ?? anomaly.internalName;
-
-      card.append(title);
-      this.scrollEl.appendChild(card);
+        card.append(titleEl);
+        this.scrollEl.appendChild(card);
+      }
     }
   }
 
   private renderDeductionCards(
     deductions: readonly LockedDeductionOutcome[]
   ): void {
-    let compoundFullNoteShown = false;
-
     for (const d of deductions) {
+      const status = getStatusBadgeLabel(d);
       const card = document.createElement('div');
       card.className = 'nl-deduction-card';
-
-      const badge = getStatusBadgeLabel(d);
-      card.dataset['tone'] = badge.tone;
+      card.dataset['tone'] = status.tone;
 
       const statusRow = document.createElement('div');
       statusRow.className = 'nl-card-status';
-      statusRow.textContent = `${badge.icon} ${badge.label} — ${getSubjectDisplay(d)}`;
+      statusRow.textContent = `${status.icon} ${status.label} · ${getSubjectDisplay(d)}`;
 
-      const originalText =
-        d.reportText.trim().length > 0 ? d.reportText : d.deductionLabel;
       const quote = document.createElement('div');
       quote.className = 'nl-card-quote';
-      quote.textContent = `"${originalText}"`;
-
-      let explanationText = d.feedbackMessage;
-      if (
-        d.status === 'partial-compound' ||
-        d.status === 'confirmed-compound'
-      ) {
-        if (compoundFullNoteShown && d.status === 'partial-compound') {
-          explanationText =
-            'Contributed an additional verified symptom of the time-infection anomaly.';
-        }
-        compoundFullNoteShown = true;
-      }
+      quote.textContent = d.reportText ? `"${d.reportText}"` : d.deductionLabel;
 
       const expl = document.createElement('div');
       expl.className = 'nl-card-explanation';
-      expl.textContent = explanationText;
+      expl.textContent = d.feedbackMessage;
 
       card.append(statusRow, quote, expl);
       this.scrollEl.appendChild(card);

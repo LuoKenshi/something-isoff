@@ -1,8 +1,12 @@
 import { StartupController } from './core/startupController.ts';
 import { StartMenuOverlay } from './ui/startMenuOverlay.ts';
-import { dailySaveKey } from './services/daily.ts';
+import { dailySaveKey, fetchDailyStatus } from './services/daily.ts';
 import { readCheckpoint } from './services/dailyCheckpoint.ts';
 import { dailyId } from '../shared/daily.ts';
+import type {
+  DailyMode,
+  DailyStatusResponse,
+} from '../shared/dailyContract.ts';
 import './game.css';
 
 type DestroyableGame = {
@@ -279,27 +283,50 @@ function bootstrapGame(): void {
       controller.reportProgress(attemptId, 0.9, 'Opening menu');
       syncUi();
 
-      let pendingDaily = false;
-      let pendingTutorial = false;
+      let pendingDailyMode: DailyMode | undefined;
+      let pendingAction: 'today' | 'tutorial' | 'results' | null = null;
+      let cachedDailyStatus: DailyStatusResponse | null = null;
+
       menuOverlay = new StartMenuOverlay(null, {
         canContinue: () => !!readCheckpoint(dailySaveKey(dailyId()), dailyId()),
-        onStartSession: () => {
-          pendingDaily = true;
+        onStartSession: (mode) => {
+          pendingAction = 'today';
+          pendingDailyMode = mode;
           handlePendingMenuActivation(attemptId, () => {
-            if (pendingDaily) {
-              pendingDaily = false;
+            if (pendingAction === 'today') {
+              pendingAction = null;
+              const target =
+                pendingDailyMode !== undefined
+                  ? document.querySelector<HTMLButtonElement>(
+                      '[data-menu-action="today"]'
+                    )
+                  : document.querySelector<HTMLButtonElement>(
+                      '[data-menu-action="today"]'
+                    );
+              target?.click();
+            }
+          });
+        },
+        onViewResults: () => {
+          pendingAction = 'results';
+          handlePendingMenuActivation(attemptId, () => {
+            if (pendingAction === 'results') {
+              pendingAction = null;
+              const secBtn = document.querySelector<HTMLButtonElement>(
+                '[data-secondary-action="view-results"]'
+              );
               const todayBtn = document.querySelector<HTMLButtonElement>(
                 '[data-menu-action="today"]'
               );
-              todayBtn?.click();
+              (secBtn ?? todayBtn)?.click();
             }
           });
         },
         onStartTutorial: () => {
-          pendingTutorial = true;
+          pendingAction = 'tutorial';
           handlePendingMenuActivation(attemptId, () => {
-            if (pendingTutorial) {
-              pendingTutorial = false;
+            if (pendingAction === 'tutorial') {
+              pendingAction = null;
               const tutBtn = document.querySelector<HTMLButtonElement>(
                 '[data-menu-action="tutorial"]'
               );
@@ -309,6 +336,15 @@ function bootstrapGame(): void {
         },
       });
       menuOverlay.setVisible(true, 'home');
+
+      void fetchDailyStatus()
+        .then((status) => {
+          cachedDailyStatus = status;
+          if (controller.isCurrentAttempt(attemptId)) {
+            menuOverlay?.setDailyStatus(cachedDailyStatus);
+          }
+        })
+        .catch(() => undefined);
 
       if (!controller.markReady(attemptId)) return;
       syncUi();
