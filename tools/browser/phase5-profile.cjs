@@ -188,6 +188,7 @@ async function profilePage(browser, baseUrl, entry, options) {
           canvas.width > 0
         );
       },
+      undefined,
       { timeout: 60000 }
     );
     await page.evaluate(

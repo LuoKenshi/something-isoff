@@ -116,7 +116,7 @@ export class DebugOverlay {
 
     this.panelText = scene.add
       .text(0, 64, '', {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '10.5px',
         lineSpacing: 3,
         color: '#e6e4de',
@@ -199,7 +199,7 @@ export class DebugOverlay {
 
     this.singleAnomalyLabel = scene.add
       .text(0, 0, '', {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '10px',
         color: '#e6cfa0',
       })

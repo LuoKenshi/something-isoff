@@ -47,7 +47,9 @@ const ROOT = path.resolve(
   '..'
 );
 const DIST_CLIENT = path.join(ROOT, 'dist', 'client');
-const SHOT_DIR = path.join(ROOT, 'docs', 'screenshots', 'phase5');
+const SHOT_DIR =
+  process.env.SIO_SCREENSHOT_DIR ??
+  path.join(ROOT, 'docs', 'screenshots', 'phase5');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -632,6 +634,15 @@ async function assertNoHorizontalOverflow(page, label) {
       path: path.join(SHOT_DIR, 'results-summary-1280x800.png'),
     });
 
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await assertNoHorizontalOverflow(page, `${vp.name}:results`);
+      await page.screenshot({
+        path: path.join(SHOT_DIR, `results-summary-${vp.name}.png`),
+      });
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+
     // Click Share to Comments -> verify spoiler-free scorecard preview -> post comment
     await page.getByRole('button', { name: 'Share to Comments' }).click();
     await page
@@ -676,7 +687,7 @@ async function assertNoHorizontalOverflow(page, label) {
       .locator('.sio-home-notice')
       .waitFor({ state: 'visible', timeout: 8000 });
     const lockoutText = await page.locator('.sio-home-notice').innerText();
-    assert.match(lockoutText, /Next mystery arrives tomorrow/);
+    assert.match(lockoutText, /Next mystery arrives at 00:00 UTC/);
     await page.screenshot({
       path: path.join(SHOT_DIR, 'menu-locked-1280x800.png'),
     });

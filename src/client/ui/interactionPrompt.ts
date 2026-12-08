@@ -57,7 +57,7 @@ export class InteractionPromptOverlay {
 
     this.keyBadgeText = scene.add
       .text(0, 0, 'E', {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '10px',
         fontStyle: 'bold',
         color: '#20242b',
@@ -66,7 +66,7 @@ export class InteractionPromptOverlay {
 
     this.actionText = scene.add
       .text(0, 0, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '12px',
         color: PALETTE.hudText,
       })
@@ -80,7 +80,7 @@ export class InteractionPromptOverlay {
 
     this.reportText = scene.add
       .text(0, 0, 'F Report', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '11px',
         color: '#e6cfa0',
       })
@@ -94,7 +94,7 @@ export class InteractionPromptOverlay {
 
     this.noteText = scene.add
       .text(0, 28, 'V Read Note', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '11px',
         color: PALETTE.hudText,
       })

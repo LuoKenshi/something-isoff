@@ -31,7 +31,7 @@ export class TutorialOverlay {
 
     this.stepText = scene.add
       .text(-160, -75, '', {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '10px',
         fontStyle: 'bold',
         color: '#ffb668',
@@ -40,7 +40,7 @@ export class TutorialOverlay {
 
     this.bodyText = scene.add
       .text(-160, -59, '', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '11px',
         color: PALETTE.hudText,
         wordWrap: { width: 256 },
@@ -55,7 +55,7 @@ export class TutorialOverlay {
       .setInteractive({ useHandCursor: true });
     this.skipText = scene.add
       .text(132, -43, 'Skip', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '11px',
         color: PALETTE.hudMuted,
       })

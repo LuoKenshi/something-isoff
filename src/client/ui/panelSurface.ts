@@ -53,7 +53,7 @@ export function panelSurface(
 }
 
 export const panelType = {
-  fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+  fontFamily: 'Barlow, system-ui, sans-serif',
   fontStyle: 'bold',
   color: '#ffffff',
   resolution: 2,

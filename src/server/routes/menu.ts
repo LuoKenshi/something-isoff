@@ -46,7 +46,8 @@ menu.post('/reset-test-attempt', async (c) => {
     });
     return c.json<UiResponse>(
       {
-        showToast: 'Reset your Daily Mystery test attempt for today.',
+        showToast:
+          'Reset your development replay. Your official result is unchanged.',
       },
       200
     );

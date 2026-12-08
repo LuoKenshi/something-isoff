@@ -67,8 +67,14 @@ void describe('expanded loading screen and main menu artwork configuration', () 
       'utf8'
     );
     assert.match(gameHtml, /id="loading-screen"/);
-    assert.match(gameHtml, /src="\/branding\/sio-loading-screen\.png"/);
-    assert.match(gameHtml, /href="\/branding\/sio-loading-screen\.png"/);
+    assert.match(
+      gameHtml,
+      /src="\/branding\/sio-loading-screen\.lossless\.webp"/
+    );
+    assert.match(
+      gameHtml,
+      /href="\/branding\/sio-loading-screen\.lossless\.webp"/
+    );
     assert.match(gameHtml, /id="loading-retry-button"/);
 
     const gameTs = readFileSync(
@@ -83,7 +89,7 @@ void describe('expanded loading screen and main menu artwork configuration', () 
       resolve(ROOT_DIR, 'src/client/ui/startMenuOverlay.ts'),
       'utf8'
     );
-    assert.match(menuTs, /\/branding\/sio-main-menu\.png/);
+    assert.match(menuTs, /\/branding\/sio-main-menu\.lossless\.webp/);
     assert.match(menuTs, /Today's Mystery/);
     assert.match(menuTs, /How to Play/);
     assert.match(menuTs, /Tutorial/);

@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import {
-  ANOMALY_REGISTRY_VERSION,
+  parseRotation,
+  rotateDailyManifest,
+  ROTATION_VERSION,
+} from '../../shared/game/dailyRotation.ts';
+import {
   DAILY_FINALIZING_DURATION_SECONDS,
   DAILY_REALITY_COUNT,
-  GENERATOR_VERSION,
   type DailyChallengeIdentity,
 } from '../../shared/challenge.ts';
 import {
@@ -12,7 +15,6 @@ import {
   dailyChallengeIdFromUtcDate,
   MAX_ACTION_EVENTS_PER_REALITY,
   normalizeDailyEpoch,
-  previousUtcDateString,
   utcDateString,
   type ClientSessionCheckpointPayload,
   type DailyAbandonResponse,
@@ -33,7 +35,6 @@ import {
   evaluateVerifiedReality,
   replayRealityActions,
 } from '../../shared/dailyReplayVerifier.ts';
-import { EVALUATOR_VERSION } from '../../shared/evaluation/naturalLanguageTypes.ts';
 import { DEFAULT_ANOMALY_REGISTRY } from '../../shared/game/anomalyDefinitions.ts';
 import { AnomalyEngine } from '../../shared/game/anomalyEngine.ts';
 import { BEDROOM_ROOM } from '../../shared/game/bedroomRoom.ts';
@@ -45,7 +46,10 @@ import {
   type RuntimeObjectState,
 } from '../../shared/game/objectState.ts';
 import type { Point2D } from '../../shared/game/roomTypes.ts';
-import { generateDailySessionManifest } from '../../shared/game/scenarioGenerator.ts';
+import {
+  generateDailySessionManifest,
+  generateStandardInvestigationManifest,
+} from '../../shared/game/scenarioGenerator.ts';
 import { SCENARIO_NORMAL } from '../../shared/game/scenarios.ts';
 import type {
   DraftDeduction,
@@ -53,7 +57,6 @@ import type {
   SessionEvaluationSummary,
   SessionManifest,
 } from '../../shared/game/sessionTypes.ts';
-import { SCORE_RULES_VERSION } from '../../shared/scoring.ts';
 import {
   leaderboardKey,
   lookupCallerRank,
@@ -119,6 +122,7 @@ type StoredAttemptRecord = {
   userId: string;
   username: string;
   mode: DailyMode;
+  replayManifest?: SessionManifest;
   status: 'in_progress' | 'completed' | 'abandoned' | 'expired';
   revision: number;
   state: DailyAttemptSessionState;
@@ -175,22 +179,12 @@ export function postByIdKey(postId: string): string {
 
 export function isDeveloperTesterIdentity(
   caller: DailyCallerIdentity,
-  settings: DailyServiceSettings
+  _settings: DailyServiceSettings
 ): boolean {
-  if (caller.isModerator) return true;
-  const allowlist = new Set(
-    settings.developerTestingUsers
-      .map((item) => item.trim().toLowerCase())
-      .filter((item) => item.length > 0)
+  // Identity comes from Reddit on the server, never the request body or moderator role.
+  return (
+    Boolean(caller.userId) && caller.username?.toLowerCase() === 'proeplayz'
   );
-  if (allowlist.size === 0) return false;
-  if (caller.username && allowlist.has(caller.username.toLowerCase())) {
-    return true;
-  }
-  if (caller.userId && allowlist.has(caller.userId.toLowerCase())) {
-    return true;
-  }
-  return false;
 }
 
 function defaultObjectsEntries(): [string, RuntimeObjectState][] {
@@ -225,16 +219,6 @@ function defaultStableEntries(): [number, boolean][] {
 
 function retentionExpiryDate(nowMs: number): Date {
   return new Date(nowMs + DAILY_RETENTION_SECONDS * 1000);
-}
-
-function collectManifestAnomalyIds(manifest: SessionManifest): string[] {
-  const ids = new Set<string>();
-  for (const reality of manifest.realities) {
-    for (const anomaly of reality.scenario.anomalies) {
-      ids.add(anomaly.anomalyId);
-    }
-  }
-  return [...ids];
 }
 
 function safeJsonParse<T>(
@@ -289,6 +273,7 @@ function toAttemptView(
   manifest: SessionManifest,
   nowMs: number
 ): DailyAttemptStateView {
+  manifest = record.replayManifest ?? manifest;
   const realityIdx = record.currentRealityIndex;
   const eventCursor = record.eventCursorsByReality[realityIdx] ?? 0;
   const normalClockAtBegin =
@@ -437,54 +422,46 @@ export async function ensureDailyManifest(
     return existing;
   }
 
-  const prevDate = previousUtcDateString(utcDate);
-  const prevKey = manifestRedisKey(dailyChallengeIdFromUtcDate(prevDate));
-  const prevRecord = safeJsonParse(
-    await store.get(prevKey),
-    isStoredManifestRecord
-  );
-  const previousDayAnomalyIds = prevRecord
-    ? collectManifestAnomalyIds(prevRecord.manifest)
-    : undefined;
-
-  const displayNumber = computeDailyDisplayNumber(
-    utcDate,
-    normalizeDailyEpoch(settings.dailyEpochUtc)
-  );
-  const seed = `sio:${challengeId}`;
-  const manifest = generateDailySessionManifest({
-    challengeId,
-    utcDate,
-    displayNumber,
-    seed,
-    ...(previousDayAnomalyIds !== undefined ? { previousDayAnomalyIds } : {}),
+  const rotationKey = 'daily:rotation:v1';
+  return runWatchedTransaction(store, [key, rotationKey], async (tx) => {
+    const raced = safeJsonParse(await store.get(key), isStoredManifestRecord);
+    if (raced) return { abort: true, result: raced };
+    const rotation = parseRotation(await store.get(rotationKey), utcDate);
+    const latestPublished = Object.values(rotation.lastSeen).sort().at(-1);
+    if (latestPublished && utcDate < latestPublished) {
+      throw new DailyServiceError(
+        410,
+        'HISTORICAL_MANIFEST_UNAVAILABLE',
+        "This past mystery is unavailable. Open today's official post."
+      );
+    }
+    const template = generateDailySessionManifest({
+      challengeId,
+      utcDate,
+      displayNumber: computeDailyDisplayNumber(
+        utcDate,
+        normalizeDailyEpoch(settings.dailyEpochUtc)
+      ),
+      seed: `sio:${challengeId}`,
+      generatorVersion: ROTATION_VERSION,
+    });
+    const { manifest, state } = rotateDailyManifest(
+      template,
+      rotation,
+      utcDate
+    );
+    if (!manifest.dailyIdentity) throw new Error('Daily identity missing');
+    const createdRecord: StoredManifestRecord = {
+      identity: manifest.dailyIdentity,
+      manifest,
+      createdAtMs: nowMs,
+    };
+    await tx.multi();
+    // Neither official manifests nor the deck expire: published days must never regenerate.
+    await tx.set(key, JSON.stringify(createdRecord));
+    await tx.set(rotationKey, JSON.stringify(state));
+    return { result: createdRecord };
   });
-
-  const identity: DailyChallengeIdentity = manifest.dailyIdentity ?? {
-    challengeId,
-    utcDate,
-    displayNumber,
-    seed,
-    rulesVersion: manifest.rulesVersion,
-    anomalyRegistryVersion: ANOMALY_REGISTRY_VERSION,
-    generatorVersion: GENERATOR_VERSION,
-    evaluationVersion: EVALUATOR_VERSION,
-    scoringVersion: SCORE_RULES_VERSION,
-  };
-
-  const createdRecord: StoredManifestRecord = {
-    identity,
-    manifest,
-    createdAtMs: nowMs,
-  };
-
-  await store.set(key, JSON.stringify(createdRecord), {
-    nx: true,
-    expiration: retentionExpiryDate(nowMs),
-  });
-
-  const persisted = safeJsonParse(await store.get(key), isStoredManifestRecord);
-  return persisted ?? createdRecord;
 }
 
 async function readTraceFile(
@@ -602,7 +579,8 @@ async function lockCurrentRealityServerSide(params: {
   readonly rank: number | null;
   readonly totalParticipants: number;
 }> {
-  const { record, manifest, realityIndex, nowMs } = params;
+  const { record, realityIndex, nowMs } = params;
+  const manifest = record.replayManifest ?? params.manifest;
   const alreadyLocked = record.lockedResults.find(
     (r) => r.realityIndex === realityIndex
   );
@@ -760,7 +738,8 @@ async function advanceAttemptAuthoritativeClock(params: {
   readonly rank?: number | null;
   readonly totalParticipants?: number;
 }> {
-  const { record, manifest, todayUtcDate, nowMs } = params;
+  const { record, todayUtcDate, nowMs } = params;
+  const manifest = record.replayManifest ?? params.manifest;
   if (record.status !== 'in_progress') {
     return { mutated: false, completedNow: false };
   }
@@ -955,7 +934,7 @@ export async function getDailyStatus(params: {
     params.caller,
     params.settings
   );
-  const lockoutEnforced = params.settings.enforceDailyLockout;
+  const lockoutEnforced = true;
 
   const manifestRec = await ensureDailyManifest(
     params.store,
@@ -1007,7 +986,7 @@ export async function getDailyStatus(params: {
 
   let activeRecord: StoredAttemptRecord | null = null;
   let activeKey: string | null = null;
-  if (dev !== null && dev.status === 'in_progress') {
+  if (isDeveloperTester && dev !== null && dev.status === 'in_progress') {
     activeRecord = dev;
     activeKey = devAttemptKey(context.targetChallengeId, userId);
   } else if (official !== null && official.status === 'in_progress') {
@@ -1037,15 +1016,19 @@ export async function getDailyStatus(params: {
 
   let completedSummary: SessionEvaluationSummary | null = null;
   let completedAttemptMode: DailyMode | null = null;
-  if (dev !== null && dev.status === 'completed' && dev.completedSummary) {
+  if (
+    isDeveloperTester &&
+    dev !== null &&
+    dev.status === 'completed' &&
+    dev.completedSummary
+  ) {
     completedSummary = dev.completedSummary;
     completedAttemptMode = 'dev-replay';
   }
   if (
     official !== null &&
     official.status === 'completed' &&
-    official.completedSummary &&
-    completedSummary === null
+    official.completedSummary
   ) {
     completedSummary = official.completedSummary;
     completedAttemptMode = 'official';
@@ -1069,16 +1052,14 @@ export async function getDailyStatus(params: {
   const canPlayOfficial =
     !context.isPostExpired && !officialDone && activeAttemptView === null;
   const canPlayDevReplay =
-    !context.isPostExpired &&
-    officialDone &&
-    (!lockoutEnforced || isDeveloperTester);
+    !context.isPostExpired && officialDone && isDeveloperTester;
 
   let nextMysteryMessage: string | null = null;
   if (context.isPostExpired) {
     nextMysteryMessage =
       'This Daily Mystery has ended. Open today’s post for the latest mystery.';
   } else if (officialDone && !canPlayDevReplay && activeAttemptView === null) {
-    nextMysteryMessage = 'Next mystery arrives tomorrow.';
+    nextMysteryMessage = 'Next mystery arrives at 00:00 UTC.';
   }
 
   return {
@@ -1155,7 +1136,13 @@ export async function startOrResumeDailyAttempt(params: {
     userId
   );
   const isTester = isDeveloperTesterIdentity(params.caller, params.settings);
-  const canDevReplay = !params.settings.enforceDailyLockout || isTester;
+  const canDevReplay = isTester;
+  if (params.requestedMode === 'dev-replay' && !canDevReplay)
+    throw new DailyServiceError(
+      403,
+      'DEV_REPLAY_FORBIDDEN',
+      'Developer replay mode is disabled.'
+    );
 
   const outcome = await runWatchedTransaction(
     params.store,
@@ -1171,7 +1158,12 @@ export async function startOrResumeDailyAttempt(params: {
       );
       const existingDev = safeJsonParse(rawDev, isStoredAttemptRecord);
 
-      if (existingDev && existingDev.status === 'in_progress') {
+      if (
+        canDevReplay &&
+        params.requestedMode !== 'official' &&
+        existingDev &&
+        existingDev.status === 'in_progress'
+      ) {
         const adv = await advanceAttemptAuthoritativeClock({
           store: params.store,
           record: existingDev,
@@ -1196,7 +1188,11 @@ export async function startOrResumeDailyAttempt(params: {
         }
       }
 
-      if (existingOfficial && existingOfficial.status === 'in_progress') {
+      if (
+        params.requestedMode !== 'dev-replay' &&
+        existingOfficial &&
+        existingOfficial.status === 'in_progress'
+      ) {
         const adv = await advanceAttemptAuthoritativeClock({
           store: params.store,
           record: existingOfficial,
@@ -1232,7 +1228,7 @@ export async function startOrResumeDailyAttempt(params: {
           throw new DailyServiceError(
             409,
             'DAILY_LOCKED',
-            'Next mystery arrives tomorrow.'
+            'Next mystery arrives at 00:00 UTC.'
           );
         }
         modeToCreate = 'dev-replay';
@@ -1260,6 +1256,13 @@ export async function startOrResumeDailyAttempt(params: {
         userId,
         username,
         mode: modeToCreate,
+        ...(modeToCreate === 'dev-replay'
+          ? {
+              replayManifest: generateStandardInvestigationManifest(
+                `dev:${attemptId}`
+              ),
+            }
+          : {}),
         status: 'in_progress',
         revision: 1,
         state: 'orientation',
@@ -1411,6 +1414,17 @@ export async function checkpointDailyAttempt(params: {
     nowMs,
   });
 
+  if (
+    located.record.mode === 'dev-replay' &&
+    !isDeveloperTesterIdentity(params.caller, params.settings)
+  )
+    throw new DailyServiceError(
+      403,
+      'DEV_REPLAY_FORBIDDEN',
+      'Developer replay mode is disabled.'
+    );
+  const attemptManifest = located.record.replayManifest ?? manifestRec.manifest;
+
   return runWatchedTransaction<DailyCheckpointResponse>(
     params.store,
     [located.key],
@@ -1427,7 +1441,7 @@ export async function checkpointDailyAttempt(params: {
             'Session replaced by another device.'
           ),
           fresh,
-          manifestRec.manifest,
+          attemptManifest,
           nowMs
         );
       }
@@ -1440,7 +1454,7 @@ export async function checkpointDailyAttempt(params: {
             'Your session progressed in another tab or device.'
           ),
           fresh,
-          manifestRec.manifest,
+          attemptManifest,
           nowMs
         );
       }
@@ -1448,7 +1462,7 @@ export async function checkpointDailyAttempt(params: {
       const adv = await advanceAttemptAuthoritativeClock({
         store: params.store,
         record: fresh,
-        manifest: manifestRec.manifest,
+        manifest: attemptManifest,
         todayUtcDate: context.todayUtcDate,
         nowMs,
       });
@@ -1458,7 +1472,7 @@ export async function checkpointDailyAttempt(params: {
         await tx.set(located.key, JSON.stringify(fresh), {
           expiration: retentionExpiryDate(nowMs),
         });
-        const latestView = toAttemptView(fresh, manifestRec.manifest, nowMs);
+        const latestView = toAttemptView(fresh, attemptManifest, nowMs);
         return {
           result: {
             ok: true,
@@ -1488,7 +1502,7 @@ export async function checkpointDailyAttempt(params: {
       const trace = await readTraceFile(params.store, fresh.attemptId);
       const targetReality = fresh.currentRealityIndex;
       const realityDuration =
-        manifestRec.manifest.realities[targetReality]?.durationSeconds ?? 120;
+        attemptManifest.realities[targetReality]?.durationSeconds ?? 120;
 
       // Allow orientation -> investigating or investigating -> finalizing_deductions if aligned
       if (
@@ -1614,7 +1628,7 @@ export async function checkpointDailyAttempt(params: {
         expiration: retentionExpiryDate(nowMs),
       });
 
-      const view = toAttemptView(fresh, manifestRec.manifest, nowMs);
+      const view = toAttemptView(fresh, attemptManifest, nowMs);
       return {
         result: {
           ok: true,
@@ -1671,6 +1685,17 @@ export async function pauseOrResumeDailyAttempt(params: {
     nowMs,
   });
 
+  if (
+    located.record.mode === 'dev-replay' &&
+    !isDeveloperTesterIdentity(params.caller, params.settings)
+  )
+    throw new DailyServiceError(
+      403,
+      'DEV_REPLAY_FORBIDDEN',
+      'Developer replay mode is disabled.'
+    );
+  const attemptManifest = located.record.replayManifest ?? manifestRec.manifest;
+
   return runWatchedTransaction<DailyCheckpointResponse>(
     params.store,
     [located.key],
@@ -1683,7 +1708,7 @@ export async function pauseOrResumeDailyAttempt(params: {
         throw attachLatestView(
           new DailyServiceError(409, 'ATTEMPT_SUPERSEDED', 'Attempt changed.'),
           fresh,
-          manifestRec.manifest,
+          attemptManifest,
           nowMs
         );
       }
@@ -1691,7 +1716,7 @@ export async function pauseOrResumeDailyAttempt(params: {
         throw attachLatestView(
           new DailyServiceError(409, 'REVISION_CONFLICT', 'Stale revision.'),
           fresh,
-          manifestRec.manifest,
+          attemptManifest,
           nowMs
         );
       }
@@ -1699,7 +1724,7 @@ export async function pauseOrResumeDailyAttempt(params: {
       const adv = await advanceAttemptAuthoritativeClock({
         store: params.store,
         record: fresh,
-        manifest: manifestRec.manifest,
+        manifest: attemptManifest,
         todayUtcDate: context.todayUtcDate,
         nowMs,
       });
@@ -1724,7 +1749,7 @@ export async function pauseOrResumeDailyAttempt(params: {
         expiration: retentionExpiryDate(nowMs),
       });
 
-      const view = toAttemptView(fresh, manifestRec.manifest, nowMs);
+      const view = toAttemptView(fresh, attemptManifest, nowMs);
       return {
         result: {
           ok: true,
@@ -1790,6 +1815,17 @@ export async function submitDailyReality(params: {
     nowMs,
   });
 
+  if (
+    located.record.mode === 'dev-replay' &&
+    !isDeveloperTesterIdentity(params.caller, params.settings)
+  )
+    throw new DailyServiceError(
+      403,
+      'DEV_REPLAY_FORBIDDEN',
+      'Developer replay mode is disabled.'
+    );
+  const attemptManifest = located.record.replayManifest ?? manifestRec.manifest;
+
   return runWatchedTransaction<DailySubmitRealityResponse>(
     params.store,
     [located.key],
@@ -1802,7 +1838,7 @@ export async function submitDailyReality(params: {
         throw attachLatestView(
           new DailyServiceError(409, 'ATTEMPT_SUPERSEDED', 'Attempt replaced.'),
           fresh,
-          manifestRec.manifest,
+          attemptManifest,
           nowMs
         );
       }
@@ -1829,7 +1865,7 @@ export async function submitDailyReality(params: {
           result: {
             attempt:
               fresh.status === 'in_progress'
-                ? toAttemptView(fresh, manifestRec.manifest, nowMs)
+                ? toAttemptView(fresh, attemptManifest, nowMs)
                 : null,
             lockedResult: existingLocked,
             completed: fresh.status === 'completed',
@@ -1848,7 +1884,7 @@ export async function submitDailyReality(params: {
         throw attachLatestView(
           new DailyServiceError(409, 'REVISION_CONFLICT', 'Stale revision.'),
           fresh,
-          manifestRec.manifest,
+          attemptManifest,
           nowMs
         );
       }
@@ -1856,7 +1892,7 @@ export async function submitDailyReality(params: {
       await advanceAttemptAuthoritativeClock({
         store: params.store,
         record: fresh,
-        manifest: manifestRec.manifest,
+        manifest: attemptManifest,
         todayUtcDate: context.todayUtcDate,
         nowMs,
       });
@@ -1885,7 +1921,7 @@ export async function submitDailyReality(params: {
           result: {
             attempt:
               fresh.status === 'in_progress'
-                ? toAttemptView(fresh, manifestRec.manifest, nowMs)
+                ? toAttemptView(fresh, attemptManifest, nowMs)
                 : null,
             lockedResult: alreadyAfterClock,
             completed: fresh.status === 'completed',
@@ -1915,7 +1951,7 @@ export async function submitDailyReality(params: {
             'Reality index does not match active investigation.'
           ),
           fresh,
-          manifestRec.manifest,
+          attemptManifest,
           nowMs
         );
       }
@@ -1948,7 +1984,7 @@ export async function submitDailyReality(params: {
       );
 
       const realityDuration =
-        manifestRec.manifest.realities[params.request.realityIndex]
+        attemptManifest.realities[params.request.realityIndex]
           ?.durationSeconds ?? 120;
       const durationUsedSeconds = Math.min(
         realityDuration,
@@ -1966,7 +2002,7 @@ export async function submitDailyReality(params: {
       const lockOutcome = await lockCurrentRealityServerSide({
         store: params.store,
         record: fresh,
-        manifest: manifestRec.manifest,
+        manifest: attemptManifest,
         realityIndex: params.request.realityIndex,
         timedOut: params.request.timedOut,
         durationUsedSeconds,
@@ -1986,7 +2022,7 @@ export async function submitDailyReality(params: {
         result: {
           attempt:
             fresh.status === 'in_progress'
-              ? toAttemptView(fresh, manifestRec.manifest, nowMs)
+              ? toAttemptView(fresh, attemptManifest, nowMs)
               : null,
           lockedResult: lockOutcome.lockedResult,
           completed: lockOutcome.completedNow,
@@ -2042,6 +2078,17 @@ export async function abandonDailyAttempt(params: {
     nowMs,
   });
 
+  if (
+    located.record.mode === 'dev-replay' &&
+    !isDeveloperTesterIdentity(params.caller, params.settings)
+  )
+    throw new DailyServiceError(
+      403,
+      'DEV_REPLAY_FORBIDDEN',
+      'Developer replay mode is disabled.'
+    );
+  const attemptManifest = located.record.replayManifest ?? manifestRec.manifest;
+
   return runWatchedTransaction<DailyAbandonResponse>(
     params.store,
     [located.key],
@@ -2061,11 +2108,11 @@ export async function abandonDailyAttempt(params: {
       }
 
       const summary = aggregateSessionEvaluation({
-        sessionId: manifestRec.manifest.id,
-        sessionLabel: manifestRec.manifest.label,
-        mode: manifestRec.manifest.mode,
+        sessionId: attemptManifest.id,
+        sessionLabel: attemptManifest.label,
+        mode: attemptManifest.mode,
         status: 'abandoned',
-        totalRealities: manifestRec.manifest.realities.length,
+        totalRealities: attemptManifest.realities.length,
         totalInvestigationSeconds: fresh.totalInvestigationSeconds,
         realityResults: fresh.lockedResults,
       });
@@ -2128,8 +2175,7 @@ export async function deleteUserDailyData(params: {
 }
 
 /**
- * Resets a developer tester's/moderator's current day attempt so official completion,
- * leaderboard, and Share to Comments can be tested repeatedly on r/something_isoff_dev.
+ * Resets only the trusted owner's isolated replay; official records remain immutable.
  */
 export async function resetDeveloperTestAttempt(params: {
   readonly store: RedisStoreAdapter;
@@ -2143,17 +2189,17 @@ export async function resetDeveloperTestAttempt(params: {
       'Authentication required.'
     );
   }
-  const nowMs = params.settings.nowProvider
-    ? params.settings.nowProvider()
-    : Date.now();
-  const todayUtc = utcDateString(new Date(nowMs));
-  const todayId = dailyChallengeIdFromUtcDate(todayUtc);
-  await deleteUserDailyData({
-    store: params.store,
-    userId: params.caller.userId,
-    challengeIds: [todayId],
-    deletePersonalStats: false,
-  });
+  if (!isDeveloperTesterIdentity(params.caller, params.settings)) {
+    throw new DailyServiceError(
+      403,
+      'DEVELOPER_ONLY',
+      'Developer replay is unavailable.'
+    );
+  }
+  const nowMs = params.settings.nowProvider?.() ?? Date.now();
+  const todayId = dailyChallengeIdFromUtcDate(utcDateString(new Date(nowMs)));
+  // Never reset official progress, rankings, streaks or completion guards.
+  await params.store.del(devAttemptKey(todayId, params.caller.userId));
 }
 
 /**

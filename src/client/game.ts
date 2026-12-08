@@ -13,7 +13,7 @@ type DestroyableGame = {
   destroy: (removeCanvas: boolean, noReturn?: boolean) => void;
 };
 
-const MAIN_MENU_ARTWORK_PATH = '/branding/sio-main-menu.png';
+const MAIN_MENU_ARTWORK_PATH = '/branding/sio-main-menu.lossless.webp';
 
 function prefersReducedMotion(): boolean {
   return (
@@ -157,7 +157,11 @@ function bootstrapGame(): void {
 
     enginePromise = (async () => {
       try {
-        const gameModule = await import('./createGame.ts');
+        const [gameModule] = await Promise.all([
+          import('./createGame.ts'),
+          document.fonts.load('400 16px Barlow'),
+          document.fonts.load('700 16px Barlow'),
+        ]);
         if (!isAttemptActive(attemptId)) return false;
 
         await new Promise<void>((resolve, reject) => {
@@ -269,6 +273,7 @@ function bootstrapGame(): void {
     syncUi();
 
     try {
+      const dailyStatus = fetchDailyStatus().catch(() => null);
       if (loadingImgEl instanceof HTMLImageElement) {
         await decodeElementImage(loadingImgEl);
       }
@@ -335,13 +340,15 @@ function bootstrapGame(): void {
           });
         },
       });
+      menuOverlay.setCheckingDailyStatus(true);
       menuOverlay.setVisible(true, 'home');
 
-      void fetchDailyStatus()
+      void dailyStatus
         .then((status) => {
           cachedDailyStatus = status;
-          if (controller.isCurrentAttempt(attemptId)) {
+          if (isAttemptActive(attemptId)) {
             menuOverlay?.setDailyStatus(cachedDailyStatus);
+            menuOverlay?.setCheckingDailyStatus(false);
           }
         })
         .catch(() => undefined);

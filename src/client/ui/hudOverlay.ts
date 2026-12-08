@@ -34,7 +34,7 @@ export class HudOverlay {
   constructor(scene: Phaser.Scene, callbacks: HudActionCallbacks) {
     const depth = computeRenderDepth('hud', 0, 14);
     const style = {
-      fontFamily: 'system-ui, sans-serif',
+      fontFamily: 'Barlow, system-ui, sans-serif',
       fontSize: '13px',
       color: '#f3eee8',
     };
@@ -56,7 +56,7 @@ export class HudOverlay {
     this.timer = scene.add
       .text(193, 24, '', {
         ...panelType,
-        fontFamily: 'Consolas, monospace',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '22px',
         color: '#ffb659',
       })
@@ -151,7 +151,7 @@ export class HudOverlay {
       .setScale(Math.min(1, (width - 2 * margin - 88) / 206));
     this.menu.setPosition(menuX, margin);
     this.prep
-      .setPosition(width / 2, height - (virtual && width < 520 ? 150 : 38))
+      .setPosition(width / 2, height - (virtual ? 174 : 38))
       .setScale(Math.min(1, (width - 20) / 340));
   }
   destroy(): void {

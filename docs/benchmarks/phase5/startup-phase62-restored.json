@@ -1,0 +1,396 @@
+{
+  "stage": "phase62-restored",
+  "measuredAt": "2026-12-08T19:46:04.282Z",
+  "bundle": {
+    "totalRuntimeBytes": 10722258,
+    "splashEntryJsBytes": 1026,
+    "gameEntryJsBytes": 28906,
+    "deferredEngineJsBytes": 2104447,
+    "deferredInterpreterJsBytes": 0,
+    "brandingAssetsBytes": 6075163,
+    "starterAssetsBytes": 0,
+    "audioAssetsBytes": 51064,
+    "files": [
+      {
+        "path": "createGame.js",
+        "bytes": 2104447
+      },
+      {
+        "path": "branding/sio-main-menu.png",
+        "bytes": 1570790
+      },
+      {
+        "path": "branding/sio-loading-screen.png",
+        "bytes": 1496545
+      },
+      {
+        "path": "controls/interact-original.png",
+        "bytes": 1227912
+      },
+      {
+        "path": "controls/joystick-reference.png",
+        "bytes": 1145731
+      },
+      {
+        "path": "branding/sio-start-screen.jpg",
+        "bytes": 1069224
+      },
+      {
+        "path": "branding/sio-main-menu.lossless.webp",
+        "bytes": 986628
+      },
+      {
+        "path": "branding/sio-loading-screen.lossless.webp",
+        "bytes": 880774
+      },
+      {
+        "path": "branding/sio-start-screen.webp",
+        "bytes": 71202
+      },
+      {
+        "path": "game.js",
+        "bytes": 28906
+      },
+      {
+        "path": "fonts/barlow-latin-700.woff2",
+        "bytes": 22788
+      },
+      {
+        "path": "fonts/barlow-latin-400.woff2",
+        "bytes": 22196
+      },
+      {
+        "path": "game.css",
+        "bytes": 20427
+      },
+      {
+        "path": "client.js",
+        "bytes": 8865
+      },
+      {
+        "path": "audio/door-open.mp3",
+        "bytes": 6140
+      },
+      {
+        "path": "game.html",
+        "bytes": 4948
+      },
+      {
+        "path": "audio/door-close.mp3",
+        "bytes": 4700
+      },
+      {
+        "path": "audio/pillow.mp3",
+        "bytes": 4556
+      },
+      {
+        "path": "audio/wardrobe-open.mp3",
+        "bytes": 4556
+      },
+      {
+        "path": "fonts/OFL-Barlow.txt",
+        "bytes": 4377
+      },
+      {
+        "path": "audio/lamp-switch.mp3",
+        "bytes": 4268
+      },
+      {
+        "path": "audio/wardrobe-close.mp3",
+        "bytes": 4268
+      },
+      {
+        "path": "splash.html",
+        "bytes": 3738
+      },
+      {
+        "path": "audio/curtains.mp3",
+        "bytes": 3404
+      },
+      {
+        "path": "audio/page-turn.mp3",
+        "bytes": 3116
+      },
+      {
+        "path": "audio/report-save.mp3",
+        "bytes": 2396
+      },
+      {
+        "path": "audio/footstep-rug.mp3",
+        "bytes": 2252
+      },
+      {
+        "path": "audio/sources.json",
+        "bytes": 2124
+      },
+      {
+        "path": "audio/footstep-wood.mp3",
+        "bytes": 2108
+      },
+      {
+        "path": "audio/book-close.mp3",
+        "bytes": 1964
+      },
+      {
+        "path": "audio/book-open.mp3",
+        "bytes": 1532
+      },
+      {
+        "path": "audio/tv-power.mp3",
+        "bytes": 1388
+      },
+      {
+        "path": "default.js",
+        "bytes": 1026
+      },
+      {
+        "path": "audio/clock-tick.mp3",
+        "bytes": 812
+      },
+      {
+        "path": "audio/inspect.mp3",
+        "bytes": 812
+      },
+      {
+        "path": "modulepreload-polyfill.js",
+        "bytes": 670
+      },
+      {
+        "path": "audio/tv-channel.mp3",
+        "bytes": 668
+      }
+    ]
+  },
+  "desktop": {
+    "splash": {
+      "cold": {
+        "warm": false,
+        "interactiveMs": 684,
+        "domInteractiveMs": 439,
+        "fcpMs": null,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js",
+          "/client.js"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "interactiveMs": 204,
+        "domInteractiveMs": 116,
+        "fcpMs": null,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js",
+          "/client.js"
+        ]
+      }
+    },
+    "game": {
+      "cold": {
+        "warm": false,
+        "loadingArtMs": 141,
+        "menuInteractiveMs": 417,
+        "menuToPrepMs": 1439,
+        "domInteractiveMs": 30,
+        "fcpMs": 288,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/fonts/barlow-latin-400.woff2",
+          "/api/daily/status",
+          "/branding/sio-main-menu.lossless.webp"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/fonts/barlow-latin-400.woff2",
+          "/api/daily/status",
+          "/branding/sio-main-menu.lossless.webp",
+          "/createGame.js",
+          "/client.js",
+          "/fonts/barlow-latin-700.woff2",
+          "/api/daily/status",
+          "/api/daily/status"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "loadingArtMs": 90,
+        "menuInteractiveMs": 208,
+        "menuToPrepMs": 1372,
+        "domInteractiveMs": 58,
+        "fcpMs": 172,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/api/daily/status",
+          "/fonts/barlow-latin-400.woff2",
+          "/fonts/barlow-latin-700.woff2",
+          "/branding/sio-main-menu.lossless.webp"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/api/daily/status",
+          "/fonts/barlow-latin-400.woff2",
+          "/fonts/barlow-latin-700.woff2",
+          "/branding/sio-main-menu.lossless.webp",
+          "/createGame.js",
+          "/client.js",
+          "/api/daily/status",
+          "/api/daily/status",
+          "/audio/lamp-switch.mp3",
+          "/audio/tv-power.mp3",
+          "/audio/tv-channel.mp3",
+          "/audio/door-open.mp3",
+          "/audio/door-close.mp3",
+          "/audio/wardrobe-open.mp3",
+          "/audio/wardrobe-close.mp3",
+          "/audio/pillow.mp3",
+          "/audio/curtains.mp3",
+          "/audio/book-open.mp3",
+          "/audio/book-close.mp3",
+          "/audio/page-turn.mp3",
+          "/audio/inspect.mp3",
+          "/audio/report-save.mp3",
+          "/audio/footstep-wood.mp3",
+          "/audio/footstep-rug.mp3",
+          "/audio/clock-tick.mp3"
+        ]
+      }
+    }
+  },
+  "mobileSlow": {
+    "splash": {
+      "cold": {
+        "warm": false,
+        "interactiveMs": 5634,
+        "domInteractiveMs": 193,
+        "fcpMs": 372,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js",
+          "/client.js"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "interactiveMs": 302,
+        "domInteractiveMs": 201,
+        "fcpMs": null,
+        "requests": [
+          "/splash.html",
+          "/branding/sio-start-screen.jpg",
+          "/default.js",
+          "/modulepreload-polyfill.js",
+          "/client.js"
+        ]
+      }
+    },
+    "game": {
+      "cold": {
+        "warm": false,
+        "loadingArtMs": 4980,
+        "menuInteractiveMs": 10043,
+        "menuToPrepMs": 13052,
+        "domInteractiveMs": 196,
+        "fcpMs": 752,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/fonts/barlow-latin-400.woff2",
+          "/api/daily/status",
+          "/branding/sio-main-menu.lossless.webp"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/fonts/barlow-latin-400.woff2",
+          "/api/daily/status",
+          "/branding/sio-main-menu.lossless.webp",
+          "/createGame.js",
+          "/client.js",
+          "/fonts/barlow-latin-700.woff2",
+          "/api/daily/status",
+          "/api/daily/status"
+        ]
+      },
+      "warm": {
+        "warm": true,
+        "loadingArtMs": 457,
+        "menuInteractiveMs": 627,
+        "menuToPrepMs": 1549,
+        "domInteractiveMs": 310,
+        "fcpMs": 512,
+        "requestsBeforeMenu": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/api/daily/status",
+          "/fonts/barlow-latin-400.woff2",
+          "/fonts/barlow-latin-700.woff2",
+          "/branding/sio-main-menu.lossless.webp"
+        ],
+        "totalRequests": [
+          "/game.html",
+          "/branding/sio-loading-screen.lossless.webp",
+          "/game.js",
+          "/modulepreload-polyfill.js",
+          "/game.css",
+          "/api/daily/status",
+          "/fonts/barlow-latin-400.woff2",
+          "/fonts/barlow-latin-700.woff2",
+          "/branding/sio-main-menu.lossless.webp",
+          "/createGame.js",
+          "/client.js",
+          "/api/daily/status",
+          "/api/daily/status",
+          "/audio/lamp-switch.mp3",
+          "/audio/tv-power.mp3",
+          "/audio/tv-channel.mp3",
+          "/audio/door-open.mp3",
+          "/audio/door-close.mp3",
+          "/audio/wardrobe-open.mp3",
+          "/audio/wardrobe-close.mp3",
+          "/audio/pillow.mp3",
+          "/audio/curtains.mp3",
+          "/audio/book-open.mp3",
+          "/audio/book-close.mp3",
+          "/audio/page-turn.mp3",
+          "/audio/inspect.mp3",
+          "/audio/report-save.mp3",
+          "/audio/footstep-wood.mp3",
+          "/audio/footstep-rug.mp3",
+          "/audio/clock-tick.mp3"
+        ]
+      }
+    }
+  }
+}

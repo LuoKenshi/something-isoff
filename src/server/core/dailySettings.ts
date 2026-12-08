@@ -45,14 +45,11 @@ export async function loadRuntimeDailySettings(): Promise<
     all = {};
   }
 
-  const enforceDailyLockout = parseBoolSetting(
-    all['enforceDailyLockout'],
-    false
-  );
-  const enableDailyScheduler = parseBoolSetting(
-    all['enableDailyScheduler'],
-    false
-  );
+  // Release policy is mandatory even if an installation retains an old false setting.
+  const enforceDailyLockout = true;
+  const enableDailyScheduler =
+    context.subredditName?.toLowerCase() === 'something_isoff_dev' ||
+    parseBoolSetting(all['enableDailyScheduler'], false);
   const dailyEpochUtc = normalizeDailyEpoch(
     typeof all['dailyEpochUtc'] === 'string'
       ? all['dailyEpochUtc']

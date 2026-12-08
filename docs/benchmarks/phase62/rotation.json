@@ -1,0 +1,306 @@
+{
+  "days": 4000,
+  "completeCycles": 715,
+  "cycleDuration": {
+    "min": 5,
+    "max": 9,
+    "mean": 6.511888111888112
+  },
+  "frequencies": {
+    "A01": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.581818181818182,
+      "consecutive": 0
+    },
+    "A02": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.593006993006993,
+      "consecutive": 0
+    },
+    "A03": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.588235294117647,
+      "consecutive": 0
+    },
+    "A04": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.5874125874125875,
+      "consecutive": 0
+    },
+    "A05": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.583216783216783,
+      "consecutive": 0
+    },
+    "A06": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.584615384615384,
+      "consecutive": 0
+    },
+    "A07": {
+      "appearances": 716,
+      "minInterval": 3,
+      "averageInterval": 5.59020979020979,
+      "consecutive": 0
+    },
+    "A08": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.588235294117647,
+      "consecutive": 0
+    },
+    "A09": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.583216783216783,
+      "consecutive": 0
+    },
+    "A10": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.589635854341736,
+      "consecutive": 0
+    },
+    "A11": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.584615384615384,
+      "consecutive": 0
+    },
+    "A12": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.586834733893557,
+      "consecutive": 0
+    },
+    "A13": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.5874125874125875,
+      "consecutive": 0
+    },
+    "A14": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.59020979020979,
+      "consecutive": 0
+    },
+    "A15": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.5874125874125875,
+      "consecutive": 0
+    },
+    "A16": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.588811188811189,
+      "consecutive": 0
+    },
+    "A17": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.593006993006993,
+      "consecutive": 0
+    },
+    "A18": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.588811188811189,
+      "consecutive": 0
+    },
+    "A19": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.586013986013986,
+      "consecutive": 0
+    },
+    "A20": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.586013986013986,
+      "consecutive": 0
+    },
+    "A21": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.59020979020979,
+      "consecutive": 0
+    },
+    "A22": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.5874125874125875,
+      "consecutive": 0
+    },
+    "A23": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.584615384615384,
+      "consecutive": 0
+    },
+    "A24": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.586013986013986,
+      "consecutive": 0
+    },
+    "A25": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.5874125874125875,
+      "consecutive": 0
+    },
+    "A26": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.589635854341736,
+      "consecutive": 0
+    },
+    "A27": {
+      "appearances": 716,
+      "minInterval": 3,
+      "averageInterval": 5.588811188811189,
+      "consecutive": 0
+    },
+    "A28": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.586013986013986,
+      "consecutive": 0
+    },
+    "A29": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.584615384615384,
+      "consecutive": 0
+    },
+    "A30": {
+      "appearances": 715,
+      "minInterval": 3,
+      "averageInterval": 5.588235294117647,
+      "consecutive": 0
+    },
+    "A31": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.588811188811189,
+      "consecutive": 0
+    },
+    "A32": {
+      "appearances": 716,
+      "minInterval": 3,
+      "averageInterval": 5.586013986013986,
+      "consecutive": 0
+    },
+    "A33": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.588235294117647,
+      "consecutive": 0
+    },
+    "A34": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.592436974789916,
+      "consecutive": 0
+    },
+    "A35": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.59020979020979,
+      "consecutive": 0
+    },
+    "A36": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.593837535014005,
+      "consecutive": 0
+    },
+    "A37": {
+      "appearances": 716,
+      "minInterval": 3,
+      "averageInterval": 5.593006993006993,
+      "consecutive": 0
+    },
+    "A38": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.591036414565826,
+      "consecutive": 0
+    },
+    "A39": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.589635854341736,
+      "consecutive": 0
+    },
+    "A40": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.591608391608392,
+      "consecutive": 0
+    },
+    "A41": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.595238095238095,
+      "consecutive": 0
+    },
+    "A42": {
+      "appearances": 715,
+      "minInterval": 4,
+      "averageInterval": 5.588235294117647,
+      "consecutive": 0
+    },
+    "A43": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.586013986013986,
+      "consecutive": 0
+    },
+    "A44": {
+      "appearances": 715,
+      "minInterval": 3,
+      "averageInterval": 5.586834733893557,
+      "consecutive": 0
+    },
+    "A45": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.59020979020979,
+      "consecutive": 0
+    },
+    "A46": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.584615384615384,
+      "consecutive": 0
+    },
+    "A47": {
+      "appearances": 716,
+      "minInterval": 3,
+      "averageInterval": 5.583216783216783,
+      "consecutive": 0
+    },
+    "A48": {
+      "appearances": 716,
+      "minInterval": 4,
+      "averageInterval": 5.59020979020979,
+      "consecutive": 0
+    }
+  },
+  "consecutiveRepetitions": 0,
+  "repeatedConfigurations": 3277,
+  "repeatedArrangements": 0,
+  "stableDays": 695,
+  "compatibilityViolations": 0,
+  "stalledCycles": 0,
+  "finalPartialCycle": 34
+}

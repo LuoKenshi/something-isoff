@@ -45,6 +45,13 @@ export type RedditPostGateway = {
     readonly runAs: 'APP' | 'USER';
   }): Promise<{ readonly id: string; readonly permalink?: string }>;
   distinguishComment(commentId: string): Promise<void>;
+  findDailyPost?(challengeId: string): Promise<{ readonly id: string } | null>;
+  recoverScoreThread?(
+    postId: string,
+    challengeId: string,
+    text: string,
+    storedId: string | null
+  ): Promise<string | null>;
 };
 
 export function dailyPostRecordKey(challengeId: string): string {
@@ -164,7 +171,12 @@ export async function ensureDailyMysteryPost(params: {
   await ensureDailyManifest(params.store, utcDate, params.settings, nowMs);
 
   const existing = await readDailyPostRecord(params.store, challengeId);
-  if (existing && existing.postId && existing.pinnedCommentId) {
+  if (
+    existing &&
+    existing.postId &&
+    existing.pinnedCommentId &&
+    !params.redditGateway.recoverScoreThread
+  ) {
     return {
       record: existing,
       createdPost: false,
@@ -196,15 +208,19 @@ export async function ensureDailyMysteryPost(params: {
     const expiry = new Date(nowMs + DAILY_RETENTION_SECONDS * 1000);
 
     if (!record) {
-      const created = await params.redditGateway.submitCustomPost({
-        title: formatDailyPostTitle(displayNumber),
-        postData: {
-          challengeId,
-          utcDate,
-          displayNumber,
-        },
-      });
-      createdPost = true;
+      const recoveredPost =
+        await params.redditGateway.findDailyPost?.(challengeId);
+      const created =
+        recoveredPost ??
+        (await params.redditGateway.submitCustomPost({
+          title: formatDailyPostTitle(displayNumber),
+          postData: {
+            challengeId,
+            utcDate,
+            displayNumber,
+          },
+        }));
+      createdPost = !recoveredPost;
       record = {
         challengeId,
         utcDate,
@@ -228,6 +244,20 @@ export async function ensureDailyMysteryPost(params: {
       ]);
     }
 
+    if (params.redditGateway.recoverScoreThread) {
+      const recoveredId = await params.redditGateway.recoverScoreThread(
+        record.postId,
+        challengeId,
+        buildPinnedThreadStarterText(displayNumber),
+        record.pinnedCommentId
+      );
+      record = { ...record, pinnedCommentId: recoveredId };
+      await params.store.set(
+        dailyPostRecordKey(challengeId),
+        JSON.stringify(record),
+        { expiration: expiry }
+      );
+    }
     if (!record.pinnedCommentId) {
       const comment = await params.redditGateway.submitComment({
         parentId: record.postId,
@@ -325,7 +355,7 @@ export async function getSharePreviewForCaller(params: {
       'You have already shared your scorecard for this Daily Mystery.';
   } else if (!pinnedCommentExists) {
     shareBlockedReason =
-      'No official Daily Mystery score thread comment was found for this challenge yet.';
+      'Score sharing is temporarily unavailable. You can still copy your score.';
   }
 
   return {
@@ -334,6 +364,11 @@ export async function getSharePreviewForCaller(params: {
     scoreText,
     alreadyShared: Boolean(alreadyRaw),
     pinnedCommentExists,
+    ...(postRec
+      ? {
+          officialPostUrl: `https://www.reddit.com/comments/${postRec.postId.replace(/^t3_/, '')}`,
+        }
+      : {}),
     shareBlockedReason,
   };
 }
@@ -386,7 +421,8 @@ export async function shareScorecardForCaller(params: {
       shared: false,
       alreadyShared: false,
       scoreText: preview.scoreText,
-      fallbackReason: 'Pinned Daily Mystery score thread is unavailable.',
+      fallbackReason:
+        'Score sharing is temporarily unavailable. You can still copy your score.',
     };
   }
 
@@ -434,10 +470,9 @@ export async function shareScorecardForCaller(params: {
   } catch (error) {
     // Release NX guard so failed permission/network attempts can use Copy Score or retry
     await params.store.del(guardKey).catch(() => undefined);
+    console.warn('User-attributed score sharing failed', error);
     const reason =
-      error instanceof Error && error.message
-        ? error.message
-        : 'Reddit user comment permission is required to post directly.';
+      'Score sharing is temporarily unavailable. You can still copy your score.';
     return {
       shared: false,
       alreadyShared: false,

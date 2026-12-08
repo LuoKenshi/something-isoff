@@ -1,0 +1,18 @@
+{
+  "sceneUpdateMs": {
+    "count": 443,
+    "mean": 5.127990969820432,
+    "p50": 5.4000000059604645,
+    "p95": 7.9000000059604645,
+    "over50": 0
+  },
+  "frameIntervalMs": {
+    "count": 443,
+    "mean": 22.552821670401986,
+    "p50": 16.799999999999272,
+    "p95": 33.500000000000455,
+    "over50": 0
+  },
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "note": "Chrome, 4x CPU throttle; not Android hardware"
+}

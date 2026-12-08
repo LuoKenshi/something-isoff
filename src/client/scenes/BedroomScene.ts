@@ -2855,7 +2855,11 @@ export class BedroomScene extends Phaser.Scene {
       this.virtualControls?.isTouchModeEnabled() ?? false,
       this.cameraMode
     );
-    this.zoomControls?.layout(width);
+    this.zoomControls?.layout(
+      width,
+      height,
+      this.virtualControls?.isTouchModeEnabled() ?? false
+    );
     this.zoomControls?.updateState(
       this.cameraMode,
       framing.zoom,

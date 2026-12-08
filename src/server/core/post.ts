@@ -12,6 +12,52 @@ import {
 
 export function createLiveRedditPostGateway(): RedditPostGateway {
   return {
+    async findDailyPost(challengeId) {
+      const posts = await reddit
+        .getPostsByUser({ username: context.appSlug, limit: 100, sort: 'new' })
+        .all();
+      for (const post of posts) {
+        if (
+          post.subredditName.toLowerCase() !==
+          context.subredditName.toLowerCase()
+        )
+          continue;
+        const data = await post.getPostData();
+        if (data?.['challengeId'] === challengeId) return { id: post.id };
+      }
+      return null;
+    },
+    async recoverScoreThread(postId, challengeId, text, storedId) {
+      if (!isT3(postId)) throw new Error('Invalid official post ID');
+      const post = await reddit.getPostById(postId);
+      const data = await post.getPostData();
+      if (
+        data?.['challengeId'] !== challengeId ||
+        post.subredditName.toLowerCase() !== context.subredditName.toLowerCase()
+      ) {
+        throw new Error('Official post association does not match');
+      }
+      // A failed Reddit read aborts recovery: never treat network failure as deletion.
+      const comments = await reddit
+        .getComments({ postId, depth: 1, limit: 1000, sort: 'old' })
+        .all();
+      const valid = comments.filter(
+        (comment) =>
+          comment.parentId === postId &&
+          comment.authorName.toLowerCase() === context.appSlug.toLowerCase() &&
+          !comment.removed &&
+          comment.body === text
+      );
+      const found =
+        valid.find((comment) => comment.id === storedId) ?? valid[0];
+      if (!found) return null;
+      await found
+        .distinguish(true)
+        .catch((error: unknown) =>
+          console.warn('Score thread distinguish unavailable', error)
+        );
+      return found.id;
+    },
     async submitCustomPost({ title, postData }) {
       const created = await reddit.submitCustomPost({
         title,
@@ -58,6 +104,13 @@ export async function createDailyPostOrRecover(creatorType: string): Promise<{
     loadRuntimeDailySettings(),
     Promise.resolve(createDevvitRedisAdapter()),
   ]);
+  console.info('Daily release policy', {
+    app: context.appSlug,
+    version: context.appVersion,
+    subreddit: context.subredditName,
+    lockout: settings.enforceDailyLockout,
+    scheduler: settings.enableDailyScheduler,
+  });
   return ensureDailyMysteryPost({
     store,
     redditGateway: createLiveRedditPostGateway(),

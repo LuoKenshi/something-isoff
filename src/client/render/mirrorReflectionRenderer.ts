@@ -37,6 +37,8 @@ export class MirrorReflectionRenderer {
   private readonly roomInFront: Phaser.GameObjects.Graphics;
   private roomSurfaces: readonly MirrorSurface[] = [];
   private roomSignature = '';
+  private drawnRoomSignature: string | null = null;
+  private drawnBehindCount = -1;
   private readonly maskGraphics: Phaser.GameObjects.Graphics;
   private readonly leftLeg: Phaser.GameObjects.Image;
   private readonly rightLeg: Phaser.GameObjects.Image;
@@ -174,16 +176,29 @@ export class MirrorReflectionRenderer {
     this.latestState = state;
 
     const groundY = reflectedGroundY(state, this.config);
-    this.roomBehind.clear();
-    this.roomInFront.clear();
-    drawMirrorSurfaces(
-      this.roomBehind,
-      this.roomSurfaces.filter((s) => s.distance >= groundY)
+    const behindCount = this.roomSurfaces.reduce(
+      (count, surface) => count + Number(surface.distance >= groundY),
+      0
     );
-    drawMirrorSurfaces(
-      this.roomInFront,
-      this.roomSurfaces.filter((s) => s.distance < groundY)
-    );
+    // Player movement changes partition membership only when crossing a surface.
+    // Keep static graphics intact between crossings; figure animation remains live.
+    if (
+      this.drawnRoomSignature !== this.roomSignature ||
+      this.drawnBehindCount !== behindCount
+    ) {
+      this.roomBehind.clear();
+      this.roomInFront.clear();
+      drawMirrorSurfaces(
+        this.roomBehind,
+        this.roomSurfaces.filter((surface) => surface.distance >= groundY)
+      );
+      drawMirrorSurfaces(
+        this.roomInFront,
+        this.roomSurfaces.filter((surface) => surface.distance < groundY)
+      );
+      this.drawnRoomSignature = this.roomSignature;
+      this.drawnBehindCount = behindCount;
+    }
     this.figure.setVisible(state.visible);
     if (!state.visible) {
       return state;

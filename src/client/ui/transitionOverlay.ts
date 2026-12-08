@@ -36,7 +36,7 @@ export class TransitionOverlay {
 
     this.messageText = scene.add
       .text(0, 0, 'Reality has shifted.', {
-        fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '19px',
         fontStyle: 'bold',
         color: PALETTE.hudText,
@@ -48,7 +48,7 @@ export class TransitionOverlay {
 
     this.subText = scene.add
       .text(0, 0, '', {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'Barlow, system-ui, sans-serif',
         fontSize: '11px',
         color: '#c7b899',
         align: 'center',

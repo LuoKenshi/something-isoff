@@ -270,7 +270,7 @@ void describe('dailyService authoritative persistence, timing & leaderboards', (
     const nowRef = { ms: Date.UTC(2026, 11, 7, 12, 0, 0) };
     const store = new InMemoryRedisStore(() => nowRef.ms);
     const settings = makeSettings(nowRef, { enforceDailyLockout: true });
-    const carol = makeUser('t2_carol', 'Carol');
+    const carol = makeUser('t2_carol', 'ProEplayz');
 
     // Old post bound to yesterday
     await store.set(
@@ -281,7 +281,7 @@ void describe('dailyService authoritative persistence, timing & leaderboards', (
         displayNumber: 6,
       })
     );
-    const expiredCaller = makeUser('t2_carol', 'Carol', {
+    const expiredCaller = makeUser('t2_carol', 'ProEplayz', {
       postId: 't3_oldpost',
     });
     const oldPostStatus = await getDailyStatus({
@@ -320,13 +320,10 @@ void describe('dailyService authoritative persistence, timing & leaderboards', (
       settings,
     });
     assert.equal(lockedStatus.canPlayOfficial, false);
-    assert.equal(lockedStatus.canPlayDevReplay, false);
-    assert.equal(
-      lockedStatus.nextMysteryMessage,
-      'Next mystery arrives tomorrow.'
-    );
+    assert.equal(lockedStatus.canPlayDevReplay, true);
+    assert.equal(lockedStatus.nextMysteryMessage, null);
 
-    // Enable developer testing -> dev replay starts isolated without changing official record
+    // Trusted owner replay remains isolated even with legacy lockout settings
     const devSettings = makeSettings(nowRef, { enforceDailyLockout: false });
     const devStart = await startOrResumeDailyAttempt({
       store,
@@ -500,10 +497,13 @@ void describe('dailyService authoritative persistence, timing & leaderboards', (
     assert.equal(statsP1AfterGap.bestStreak, 2);
     assert.equal(statsP1AfterGap.totalCompleted, 3);
 
-    // Privacy/test reset clears today's attempt
-    await resetDeveloperTestAttempt({ store, caller: p1, settings });
+    // Ordinary users cannot reset official attempts through the developer action
+    await assert.rejects(
+      () => resetDeveloperTestAttempt({ store, caller: p1, settings }),
+      /Developer replay/
+    );
     const afterReset = await getDailyStatus({ store, caller: p1, settings });
-    assert.equal(afterReset.canPlayOfficial, true);
+    assert.equal(afterReset.canPlayOfficial, false);
 
     await deleteUserDailyData({
       store,

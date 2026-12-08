@@ -258,3 +258,49 @@ void describe('dailyPosts idempotent creation & spoiler-free user sharing', () =
     assert.match(pluralText, /Streak: 4 days$/);
   });
 });
+
+void it('recovers an existing score parent after lost metadata without reposting', async () => {
+  const store = new InMemoryRedisStore();
+  const settings: DailyServiceSettings = {
+    enforceDailyLockout: true,
+    dailyEpochUtc: '2026-12-01',
+    developerTestingUsers: [],
+    nowProvider: () => Date.UTC(2026, 11, 8),
+  };
+  let submitted = 0;
+  const gateway: RedditPostGateway = {
+    async findDailyPost() {
+      return { id: 't3_recovered' };
+    },
+    async recoverScoreThread(postId, challengeId) {
+      assert.equal(postId, 't3_recovered');
+      assert.equal(challengeId, 'daily-v1-2026-12-08');
+      return 't1_existing_parent';
+    },
+    async submitCustomPost() {
+      submitted++;
+      return { id: 't3_new' };
+    },
+    async submitComment() {
+      submitted++;
+      return { id: 't1_new' };
+    },
+    async distinguishComment() {},
+  };
+  const result = await ensureDailyMysteryPost({
+    store,
+    settings,
+    redditGateway: gateway,
+    creatorType: 'recovery',
+  });
+  assert.equal(result.record.pinnedCommentId, 't1_existing_parent');
+  assert.equal(submitted, 0);
+  const again = await ensureDailyMysteryPost({
+    store,
+    settings,
+    redditGateway: gateway,
+    creatorType: 'retry',
+  });
+  assert.deepEqual(again.record, result.record);
+  assert.equal(submitted, 0);
+});

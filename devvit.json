@@ -33,7 +33,7 @@
       },
       {
         "label": "Reset My Dev Test Attempt",
-        "description": "Reset only your own Daily Mystery attempt for today on the test subreddit",
+        "description": "Reset only the app owner?s isolated development replay; official results are preserved",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/reset-test-attempt"
@@ -77,13 +77,13 @@
       "enforceDailyLockout": {
         "type": "boolean",
         "label": "Enforce strict once-per-day Daily Mystery lockout",
-        "helpText": "Keep false while running developer tests on r/something_isoff_dev; enable for public daily launch.",
-        "defaultValue": false
+        "helpText": "Official attempts are always enforced by the release server policy; legacy false settings do not enable replay.",
+        "defaultValue": true
       },
       "enableDailyScheduler": {
         "type": "boolean",
         "label": "Enable automatic UTC midnight Daily Mystery post creation",
-        "helpText": "Keep false in development to prevent automatic scheduled subreddit posts.",
+        "helpText": "Enabled by release policy on r/something_isoff_dev. Other installations require explicit opt-in.",
         "defaultValue": false
       },
       "dailyEpochUtc": {
@@ -93,7 +93,7 @@
       },
       "developerTestingUsers": {
         "type": "string",
-        "label": "Developer tester Reddit usernames/IDs allowed replay when lockout is enabled (comma separated)",
+        "label": "Legacy tester setting (release replay is restricted to trusted u/ProEplayz identity)",
         "defaultValue": ""
       },
       "aiEvaluationEnabled": {

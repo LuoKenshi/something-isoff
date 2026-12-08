@@ -20,12 +20,12 @@ export type MenuPage = 'home' | 'how-to-play' | 'leaderboard';
 
 type HomeMenuAction = 'today' | 'how-to-play' | 'tutorial' | 'leaderboard';
 
-const MAIN_MENU_ARTWORK_SRC = '/branding/sio-main-menu.png';
+const MAIN_MENU_ARTWORK_SRC = '/branding/sio-main-menu.lossless.webp';
 
 const HOW_TO_PLAY_SECTIONS: readonly (readonly [string, string])[] = [
   [
     'Look around',
-    "Move with WASD or the joystick. Press Space or tap Interact near an object. Use Menu to write reports. Press Begin when you're ready.",
+    "Move with WASD or the joystick. Press Space or tap the hand icon near an object. Use Menu to write reports. Press Begin when you're ready.",
   ],
   [
     "Find what's wrong",
@@ -99,6 +99,13 @@ export class StartMenuOverlay {
     this.refreshPrimaryAction();
   }
 
+  private checkingDailyStatus = false;
+
+  setCheckingDailyStatus(checking: boolean): void {
+    this.checkingDailyStatus = checking;
+    this.refreshPrimaryAction();
+  }
+
   setDailyStatus(status: DailyStatusResponse | null): void {
     this.dailyStatus = status;
     this.refreshPrimaryAction();
@@ -134,6 +141,17 @@ export class StartMenuOverlay {
       };
     }
 
+    if (this.checkingDailyStatus && this.dailyStatus === null) {
+      return {
+        label: 'Checking session...',
+        usePillStyle: true,
+        disabled: true,
+        activate: () => {},
+        notice: null,
+        showViewResultsSecondary: false,
+        showDevReplaySecondary: false,
+      };
+    }
     const s = this.dailyStatus;
     if (s !== null) {
       if (s.hasActiveAttempt) {

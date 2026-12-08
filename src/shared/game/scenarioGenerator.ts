@@ -84,7 +84,7 @@ export function createFreshSessionSeed(prefix = 'session'): string {
   return `${prefix}-${Date.now().toString(36)}-${seedSequence}-${entropy.toString(36)}`;
 }
 
-function buildSeededEntry(
+export function buildSeededEntry(
   def: AnomalyDefinition,
   rng: () => number
 ): ScenarioAnomalyEntry {

@@ -57,9 +57,20 @@ export class ZoomControlsOverlay {
     this.container.setVisible(visible);
   }
 
-  layout(width: number): void {
+  layout(width: number, height = 0, touch = false): void {
     const { zoomX, zoomY } = hudLayout(width);
-    this.container.setPosition(zoomX, zoomY);
+    const safe =
+      typeof document === 'undefined'
+        ? 0
+        : parseFloat(
+            getComputedStyle(
+              document.getElementById('app') ?? document.documentElement
+            ).getPropertyValue('--sio-safe-bottom')
+          ) || 0;
+    this.container.setPosition(
+      touch ? (width - 140) / 2 : zoomX,
+      touch ? height - 44 - 8 - safe : zoomY
+    );
   }
 
   updateState(

@@ -1,3 +1,4 @@
+import { navigateTo } from '@devvit/web/client';
 import * as Phaser from 'phaser';
 import type {
   DailyCommunityStats,
@@ -152,7 +153,7 @@ export class ResultsModal {
     this.prevBtnEl = document.createElement('button');
     this.prevBtnEl.type = 'button';
     this.prevBtnEl.className = 'nl-icon-btn';
-    this.prevBtnEl.textContent = '◀';
+    this.prevBtnEl.classList.add('nl-chevron-prev');
     this.prevBtnEl.setAttribute('aria-label', 'Previous reality');
     this.prevBtnEl.addEventListener('click', () => this.stepReality(-1));
 
@@ -162,7 +163,7 @@ export class ResultsModal {
     this.nextBtnEl = document.createElement('button');
     this.nextBtnEl.type = 'button';
     this.nextBtnEl.className = 'nl-icon-btn';
-    this.nextBtnEl.textContent = '▶';
+    this.nextBtnEl.classList.add('nl-chevron-next');
     this.nextBtnEl.setAttribute('aria-label', 'Next reality');
     this.nextBtnEl.addEventListener('click', () => this.stepReality(1));
 
@@ -554,6 +555,15 @@ export class ResultsModal {
       this.render();
     });
 
+    if (preview.officialPostUrl) {
+      const officialBtn = document.createElement('button');
+      officialBtn.type = 'button';
+      officialBtn.className = 'nl-btn';
+      officialBtn.textContent = 'Official Daily Post';
+      const url = preview.officialPostUrl;
+      officialBtn.addEventListener('click', () => navigateTo(url));
+      btnRow.append(officialBtn);
+    }
     btnRow.append(copyBtn, cancelBtn);
     box.append(title, pre, btnRow);
     this.scrollEl.append(box);

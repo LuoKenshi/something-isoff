@@ -3,6 +3,7 @@ import { getDisplayDensity } from '../render/displayDensity.ts';
 import { computeRenderDepth } from '../core/depthSorting.ts';
 import { normalizeAnalogInput } from '../core/movement.ts';
 import { PALETTE } from '../core/palette.ts';
+import { controlTexture } from './controlTexture.ts';
 
 export type VirtualJoystickState = {
   readonly analogX: number;
@@ -33,13 +34,20 @@ export class VirtualControlsOverlay {
   private readonly scene: Phaser.Scene;
   private readonly config: VirtualControlsConfig;
   private readonly container: Phaser.GameObjects.Container;
-  private readonly baseGraphic: Phaser.GameObjects.Arc;
+  private readonly baseGraphic: Phaser.GameObjects.Image;
   private readonly innerRing: Phaser.GameObjects.Arc;
-  private readonly thumbGraphic: Phaser.GameObjects.Arc;
+  private readonly thumbGraphic: Phaser.GameObjects.Image;
   private readonly actionContainer: Phaser.GameObjects.Container;
   private readonly actionCircle: Phaser.GameObjects.Arc;
   private readonly actionLabel: Phaser.GameObjects.Text;
 
+  private readonly actionArt: Phaser.GameObjects.Image;
+  private readonly accessibleAction: HTMLButtonElement;
+  private destroyed = false;
+  private readonly onBlur = () => this.reset();
+  private readonly onVisibility = () => {
+    if (document.hidden) this.reset();
+  };
   private activePointerId: number | null = null;
   private baseCenterX = 96;
   private baseCenterY = 300;
@@ -68,18 +76,12 @@ export class VirtualControlsOverlay {
     this.container = scene.add.container(0, 0).setDepth(hudDepth);
 
     this.baseGraphic = scene.add
-      .circle(0, 0, config.baseRadius, PALETTE.hudPanel, 0.45)
-      .setStrokeStyle(2, PALETTE.hudBorder, 0.7);
-    this.innerRing = scene.add.circle(
-      0,
-      0,
-      config.baseRadius * config.deadZone,
-      PALETTE.hudBorder,
-      0.25
-    );
+      .image(0, 0, controlTexture(scene, false))
+      .setDisplaySize(config.baseRadius * 2, config.baseRadius * 2);
+    this.innerRing = scene.add.circle(0, 0, 1, 0, 0);
     this.thumbGraphic = scene.add
-      .circle(0, 0, config.thumbRadius, PALETTE.playerAccent, 0.85)
-      .setStrokeStyle(2, PALETTE.pillow, 0.65);
+      .image(0, 0, controlTexture(scene, true))
+      .setDisplaySize(config.thumbRadius * 2, config.thumbRadius * 2);
 
     this.container.add([this.baseGraphic, this.innerRing, this.thumbGraphic]);
 
@@ -99,14 +101,33 @@ export class VirtualControlsOverlay {
       })
       .setOrigin(0.5);
 
-    this.actionContainer.add([this.actionCircle, this.actionLabel]);
+    this.actionArt = scene.add
+      .image(0, 0, controlTexture(scene, false))
+      .setDisplaySize(64, 64);
+    this.actionLabel.setVisible(false);
+    this.actionContainer.add([
+      this.actionCircle,
+      this.actionArt,
+      this.actionLabel,
+    ]);
+    this.accessibleAction = document.createElement('button');
+    this.accessibleAction.type = 'button';
+    this.accessibleAction.className = 'sio-interact-accessible';
+    this.accessibleAction.setAttribute('aria-label', 'Interact');
+    this.accessibleAction.addEventListener('click', () => {
+      if (this.isVisible() && this.actionEnabled) this.onActionCallback?.();
+    });
+    document.getElementById('app')?.append(this.accessibleAction);
+    window.addEventListener('blur', this.onBlur);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    if (this.isTouchEnvironment) this.loadInteractionArt();
     this.objects.push(this.container, this.actionContainer);
 
     this.actionCircle.on('pointerdown', () => {
       if (!this.isVisible() || this.suppressed || !this.actionEnabled) return;
       if (this.actionHeld) return;
       this.actionHeld = true;
-      this.actionCircle.setFillStyle(PALETTE.playerAccent, 0.42);
+      this.actionArt.setScale(this.actionArt.scaleX * 0.94);
       this.onActionCallback?.();
     });
     this.actionCircle.on('pointerup', () => {
@@ -193,6 +214,7 @@ export class VirtualControlsOverlay {
 
   setForceVisible(force: boolean): void {
     this.forceVisible = force;
+    if (force) this.loadInteractionArt();
     if (!this.isVisible()) {
       this.reset();
     }
@@ -218,16 +240,31 @@ export class VirtualControlsOverlay {
       : Math.max(68, Math.min(viewportHeight * 0.13, 88));
 
     this.baseCenterX = marginX;
-    this.baseCenterY = viewportHeight - marginY;
+    const safe =
+      typeof document === 'undefined'
+        ? 0
+        : parseFloat(
+            getComputedStyle(
+              document.getElementById('app') ?? document.documentElement
+            ).getPropertyValue('--sio-safe-bottom')
+          ) || 0;
+    const bottom = Math.max(marginY, 100) + safe;
+    this.baseCenterY = viewportHeight - bottom;
 
     this.container.setPosition(this.baseCenterX, this.baseCenterY);
     this.container.setScale(scale);
 
     this.actionContainer.setPosition(
       viewportWidth - marginX,
-      viewportHeight - marginY
+      viewportHeight - bottom
     );
     this.actionContainer.setScale(scale);
+    Object.assign(this.accessibleAction.style, {
+      left: `${viewportWidth - marginX - 32 * scale}px`,
+      top: `${viewportHeight - bottom - 32 * scale}px`,
+      width: `${64 * scale}px`,
+      height: `${64 * scale}px`,
+    });
   }
 
   getState(): VirtualJoystickState {
@@ -249,6 +286,10 @@ export class VirtualControlsOverlay {
   }
 
   destroy(): void {
+    this.destroyed = true;
+    window.removeEventListener('blur', this.onBlur);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.accessibleAction.remove();
     this.scene.input.off('pointerdown', this.onPointerDown);
     this.scene.input.off('pointermove', this.onPointerMove);
     this.scene.input.off('pointerup', this.onPointerUp);
@@ -259,6 +300,10 @@ export class VirtualControlsOverlay {
   }
 
   private syncActionStyle(): void {
+    this.actionArt
+      .setDisplaySize(64, 64)
+      .setAlpha(this.actionEnabled ? 1 : 0.4);
+    this.accessibleAction.disabled = !this.actionEnabled;
     if (this.actionEnabled) {
       this.actionCircle.setFillStyle(PALETTE.hudPanel, 0.78);
       this.actionCircle.setStrokeStyle(2, PALETTE.playerAccent, 0.9);
@@ -278,6 +323,31 @@ export class VirtualControlsOverlay {
     const visible = this.isVisible();
     this.container.setVisible(visible);
     this.actionContainer.setVisible(visible);
+    this.accessibleAction.hidden = !visible;
+  }
+
+  private loadInteractionArt(): void {
+    const key = 'sio-hand-art';
+    if (this.scene.textures.exists(key)) {
+      this.actionArt.setTexture(key).setDisplaySize(64, 64);
+      return;
+    }
+    const image = new Image();
+    image.onload = () => {
+      if (this.destroyed) return;
+      if (!this.scene.textures.exists(key)) {
+        const texture = this.scene.textures.createCanvas(key, 192, 192);
+        if (!texture) return;
+        const ctx = texture.context;
+        ctx.beginPath();
+        ctx.arc(96, 96, 95, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(image, 82, 108, 1055, 1055, 0, 0, 192, 192);
+        texture.refresh();
+      }
+      this.actionArt.setTexture(key).setDisplaySize(64, 64);
+    };
+    image.src = '/controls/interact-original.png';
   }
 
   private updateStickFromPointer(pointerX: number, pointerY: number): void {
@@ -310,5 +380,5 @@ function detectTouchDevice(): boolean {
     window.matchMedia('(pointer: coarse)').matches;
   const hasTouchPoints =
     typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
-  return hasCoarsePointer || hasTouchPoints;
+  return hasCoarsePointer && hasTouchPoints;
 }

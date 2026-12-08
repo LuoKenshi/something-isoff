@@ -21,6 +21,7 @@ export function createGame(
     parent,
     backgroundColor: PALETTE.backgroundCss,
     antialias: true,
+    input: { activePointers: 3 },
     scale: {
       mode: Phaser.Scale.NONE,
       width: Math.max(1, Math.round(parent.clientWidth * density())),

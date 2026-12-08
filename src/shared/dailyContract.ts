@@ -155,6 +155,7 @@ export type DailyLeaderboardResponse = {
 };
 
 export type DailySharePreviewResponse = {
+  readonly officialPostUrl?: string;
   readonly challengeId: string;
   readonly displayNumber: number;
   readonly scoreText: string;

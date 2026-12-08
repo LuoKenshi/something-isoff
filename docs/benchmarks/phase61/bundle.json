@@ -1,0 +1,15 @@
+{
+  "measurement": "Mapped minified UTF-16 columns in createGame.js grouped by source path, excludes line endings",
+  "counts": {
+    "unmapped": 100134,
+    "phaser": 1272222,
+    "other game code": 235572,
+    "src/client/render": 44845,
+    "anomalyDefinitions": 29073,
+    "src/shared/evaluation": 137476,
+    "node_modules": 6210,
+    "mnemonist": 3959,
+    "roomLexicon": 7822,
+    "compromise": 259248
+  }
+}

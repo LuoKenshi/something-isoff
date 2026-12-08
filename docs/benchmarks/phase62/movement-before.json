@@ -1,0 +1,17 @@
+{
+  "sceneUpdateMs": {
+    "count": 37,
+    "mean": 18.41081080726675,
+    "p50": 4.799999982118607,
+    "p95": 49.5,
+    "over50": 1
+  },
+  "frameIntervalMs": {
+    "count": 37,
+    "mean": 267.60540540556644,
+    "p50": 233.3000000000011,
+    "p95": 383.10000000000036,
+    "over50": 36
+  },
+  "renderer": "Chrome SwiftShader, 4x CPU throttle; not Android hardware"
+}

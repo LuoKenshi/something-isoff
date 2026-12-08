@@ -9,3 +9,7 @@ Room audio uses Kenney's CC0 [50 RPG sound effects](https://opengameart.org/cont
 Reproduce the lexical derivative with Node 24: `node tools/generate-room-lexicon.mjs`. Runtime dependencies and their transitive packages retain their upstream licence files in installed distributions. The rejected SymSpell implementations and NLP.js are not application dependencies.
 
 Bundled transitive utility notices are retained for [efrt](licenses/efrt-MIT.txt), [suffix-thumb](licenses/suffix-thumb-MIT.txt), and [obliterator](licenses/obliterator-MIT.txt), all MIT. Installed package-lock versions pin their resolved distributions.
+
+## Barlow typography
+
+Locally hosted Latin regular and bold WOFF2 files, Copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1, included in `public/fonts/OFL-Barlow.txt`. Upstream: https://github.com/jpt/barlow. Distribution: Fontsource Barlow latin-400-normal and latin-700-normal. No external font request is made by the game.

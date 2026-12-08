@@ -1,3 +1,15 @@
+@font-face {
+  font-family: Barlow;
+  src: url('/fonts/barlow-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Barlow;
+  src: url('/fonts/barlow-latin-700.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
 body {
   margin: 0;
   padding: 0;
@@ -14,6 +26,7 @@ body {
   height: 100dvh;
   overflow: hidden;
   font-family:
+    Barlow,
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -574,7 +587,7 @@ body {
   box-sizing: border-box;
   background: #151719;
   color: #f3eee8;
-  font-family: system-ui, sans-serif;
+  font-family: Barlow, system-ui, sans-serif;
 }
 .flow-backdrop[hidden] {
   display: none;
@@ -1293,4 +1306,84 @@ body {
   .sio-lb-acc {
     font-size: 11.5px;
   }
+}
+
+/* Geometric navigation: no platform-dependent emoji glyphs. */
+.nl-chevron-prev::before,
+.nl-chevron-next::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+.nl-chevron-prev::before {
+  transform: rotate(-135deg);
+  margin-right: 0;
+  margin-left: 4px;
+}
+.nl-chevron-prev,
+.nl-chevron-next {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Targeted refinement: retain the original navy surfaces and orange gradients. */
+.nl-results-title {
+  font-size: 19px;
+  font-weight: 700;
+}
+.nl-btn,
+.nl-icon-btn,
+.flow-panel button {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 15px;
+}
+.nl-stat-row {
+  font-size: 15px;
+}
+.nl-stat-val,
+.nl-score-value {
+  font-variant-numeric: tabular-nums;
+}
+.nl-results-header,
+.nl-report-header {
+  border-bottom-color: transparent;
+}
+.nl-results-footer {
+  border-top-color: transparent;
+}
+.nl-reality-nav .nl-icon-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.nl-reality-nav .nl-icon-btn:disabled {
+  opacity: 0.35;
+}
+.sio-share-preview {
+  scroll-margin-block: 12px;
+}
+.sio-share-preview-text {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#app {
+  --sio-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sio-interact-accessible {
+  position: absolute;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 50%;
+}
+.sio-interact-accessible:focus-visible {
+  opacity: 1;
+  background: transparent;
+  outline: 3px solid #fff;
 }
