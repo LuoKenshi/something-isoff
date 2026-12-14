@@ -26,7 +26,7 @@
     "devvit": "0.15.6",
     "hono": "4.13.17",
     "mnemonist": "0.40.8",
-    "phaser": "4.2.1"
+    "phaser": "4.3.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
